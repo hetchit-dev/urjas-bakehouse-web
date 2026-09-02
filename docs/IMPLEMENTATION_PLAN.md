@@ -300,9 +300,23 @@ no colour props — variants only. A development-only gallery of the whole set r
 
 ### 6.2 Layout (`components/layout/`)
 
-`Header` (logo, nav, search, account, cart badge), `MobileNav` (drawer), `Footer`
-(Shop / About / Help / Follow columns per the blueprint), `AnnouncementBar`, `CartDrawer`,
-`SectionHeading`, `Container`.
+**Built:** `Container`, `Section`, `SectionHeading`, `Logo`, `Header`, `MobileNav`, `Footer`.
+
+- `Header` — sticky at every width, translucent with a backdrop blur over cream. Brand lockup,
+  primary navigation (Home / Shop / Cakes / About Us / Contact) and the search, account and
+  cart actions. Navigation collapses into a drawer below 900px. The cart count is part of the
+  link's accessible name ("Cart, 2 items") rather than a bare number beside it.
+- `MobileNav` — the drawer, implementing the dialog pattern by hand: focus moves in on open and
+  returns to the trigger on close, Tab is trapped, Escape dismisses, body scroll is locked
+  (with scrollbar-width compensation so the page does not jump), and a route change closes it.
+  It is only mounted while open, so its links are never in the tab order behind a closed menu.
+- `Footer` — five regions: brand (with pickup location, hours and contact email), Shop,
+  Information, Help and Follow. Business details come from `siteConfig` as visible bracketed
+  placeholders until `site_settings` exists.
+- Navigation structure lives in `src/app/navigation.ts` so header, drawer and footer cannot
+  drift apart.
+
+**Still to build:** `AnnouncementBar`, `Breadcrumbs`, `CartDrawer`.
 
 ### 6.3 Feature components
 

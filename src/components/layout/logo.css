@@ -1,0 +1,62 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-decoration: none;
+  transition: opacity var(--transition-fast);
+}
+
+.logo:hover {
+  opacity: 0.85;
+}
+
+.logo__mark {
+  display: block;
+  flex-shrink: 0;
+  border-radius: var(--radius-circle);
+  background-color: var(--color-pink-wall);
+}
+
+.logo--sm .logo__mark {
+  width: 36px;
+}
+
+.logo--md .logo__mark {
+  width: 44px;
+}
+
+.logo__word {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-display);
+  line-height: var(--leading-none);
+}
+
+.logo__word-top {
+  color: var(--color-accent);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.logo__word-bottom {
+  color: var(--color-text-strong);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.logo--sm .logo__word-top {
+  font-size: var(--text-base);
+}
+
+.logo--sm .logo__word-bottom {
+  font-size: var(--text-2xs);
+}
+
+.logo--md .logo__word-top {
+  font-size: var(--text-lg);
+}
+
+.logo--md .logo__word-bottom {
+  font-size: var(--text-xs);
+}

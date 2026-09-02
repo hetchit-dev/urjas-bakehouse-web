@@ -15,6 +15,10 @@ import { CartPage } from '@/features/cart/pages/CartPage'
 import { CheckoutPage } from '@/features/checkout/pages/CheckoutPage'
 import { AboutPage } from '@/features/content/pages/AboutPage'
 import { ContactPage } from '@/features/content/pages/ContactPage'
+import { FaqPage } from '@/features/content/pages/FaqPage'
+import { PickupInfoPage } from '@/features/content/pages/PickupInfoPage'
+import { PrivacyPage } from '@/features/content/pages/PrivacyPage'
+import { TermsPage } from '@/features/content/pages/TermsPage'
 import { HomePage } from '@/features/home/pages/HomePage'
 import { CakesPage } from '@/features/products/pages/CakesPage'
 import { CategoryPage } from '@/features/products/pages/CategoryPage'
@@ -72,6 +76,10 @@ export const router = createBrowserRouter([
       // Content
       { path: 'about', element: <AboutPage /> },
       { path: 'contact', element: <ContactPage /> },
+      { path: 'pickup', element: <PickupInfoPage /> },
+      { path: 'faq', element: <FaqPage /> },
+      { path: 'privacy', element: <PrivacyPage /> },
+      { path: 'terms', element: <TermsPage /> },
 
       // Purchase
       { path: 'cart', element: <CartPage /> },

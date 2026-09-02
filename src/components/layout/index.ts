@@ -1,5 +1,7 @@
 export { Container } from './Container'
 export { Footer } from './Footer'
 export { Header } from './Header'
+export { Logo } from './Logo'
+export { MobileNav } from './MobileNav'
 export { Section } from './Section'
 export { SectionHeading } from './SectionHeading'

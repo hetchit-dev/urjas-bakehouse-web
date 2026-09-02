@@ -32,7 +32,9 @@ lives* — **never record the value itself**.
 | ESLint | ☑ | Flat config: typescript-eslint (type-checked), react-hooks, jsx-a11y. |
 | Prettier | ☐ | Not installed — formatting by hand until a config is agreed. |
 | Routing, layouts, boundaries | ☑ | React Router 7; root/account/admin layouts; error + loading boundaries; 404; scroll restoration. |
-| Route placeholders (17 routes) | ☑ | Every route renders a `RoutePlaceholder`. None are real pages yet. |
+| Route placeholders (21 routes) | ☑ | Adds /pickup, /faq, /privacy, /terms so every footer link resolves. |
+| Public header + navigation | ☑ | Sticky, responsive, mobile drawer with focus trap. Search and cart are UI-only hooks. |
+| Public footer | ☑ | Brand / Shop / Information / Help / Follow. Business details are bracketed placeholders. |
 | Vitest + Testing Library | ☐ | Phase 1. |
 | Playwright | ☐ | Phase 5. |
 | GitHub Actions CI | ☐ | typecheck → lint → test → build on PR. |
@@ -235,12 +237,12 @@ Names only. Values live in `.env.local` (developers) and the host's dashboard (d
 |------|--------|-------|
 | Brand palette tokens implemented | ☑ | Locked palette from `Assets/Color codes.png`; all other colours derived with `color-mix`. |
 | Display + body typefaces chosen and licensed | ☐ | `--font-display` / `--font-sans` currently resolve to system fonts — no external font request. |
-| Logo exported for web (SVG/PNG, favicon, OG) | ☐ | Source: `Assets/Logo - Urja's Bakehouse.png`. |
+| Logo exported for web (SVG/PNG, favicon, OG) | ☐ | The `Logo` component already reserves the slot — pass a brand-bucket file id when ready. |
 | Placeholder image system | ☑ | `src/components/media/` — AppImage, ProductImage, ContentImage, PlaceholderImage; mark at `public/placeholders/bakehouse-mark.svg`. |
 | Final product photography | ☐ | Not available yet. Upload to the `product-images` bucket and store the file id on the product — no code change needed. |
 | Product copy (names, descriptions, ingredients, allergens) | ☐ | Needed from the business. |
 | Real pricing per product and weight tier | ☐ | Blueprint figures are illustrative. |
-| Pickup address, hours, lead time | ☐ | Goes into `site_settings`. |
+| Pickup address, hours, lead time | ☐ | Needed from the business. Placeholders live in `src/lib/siteConfig.ts` and move to `site_settings`. |
 | Testimonials (with permission to publish) | ☐ | |
 | Legal pages: privacy, terms, returns | ☐ | |
 

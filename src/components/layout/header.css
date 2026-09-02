@@ -1,9 +1,11 @@
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 20;
-  background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  z-index: var(--z-header);
+  background-color: color-mix(in srgb, var(--color-white-warm) 88%, transparent);
+  border-bottom: var(--border-width-hairline) solid var(--color-border);
+  backdrop-filter: blur(10px);
+  transition: box-shadow var(--transition-base);
 }
 
 .site-header__inner {
@@ -14,47 +16,129 @@
   min-height: var(--header-height);
 }
 
-.site-header__brand {
-  color: var(--color-pink);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
+/* Navigation is a drawer until there is room for it inline. */
 .site-header__nav {
   display: none;
 }
 
 .site-header__list {
   display: flex;
-  gap: var(--space-5);
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
 }
 
 .site-header__link {
+  position: relative;
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
   color: var(--color-text);
   font-weight: var(--weight-medium);
   text-decoration: none;
-  transition: color var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .site-header__link:hover {
-  color: var(--color-accent);
+  color: var(--color-text-strong);
+  background-color: var(--color-surface-soft);
 }
 
 .site-header__link--active {
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * A small underline marks the current page. It is decorative — the active state
+ * is carried for assistive technology by NavLink's aria-current.
+ */
+.site-header__link--active::after {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 18px;
+  height: 2px;
+  background-color: var(--color-accent);
+  border-radius: var(--radius-pill);
+  content: '';
+  transform: translateX(-50%);
 }
 
 .site-header__actions {
   display: flex;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-1);
 }
 
-@media (min-width: 768px) {
+.site-header__action-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
+  border-radius: var(--radius-circle);
+  color: var(--color-text-strong);
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.site-header__action-link:hover {
+  background-color: var(--color-surface-soft);
+  color: var(--color-accent-hover);
+}
+
+.site-header__action-link svg {
+  width: 20px;
+  height: 20px;
+}
+
+.site-header__badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 5px;
+  background-color: var(--color-accent);
+  border: 2px solid var(--color-white-warm);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-on-accent);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Search collapses on the narrowest screens; it lives in the drawer instead. */
+.site-header__action {
+  display: none;
+}
+
+@media (min-width: 480px) {
+  .site-header__action {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 900px) {
   .site-header__nav {
     display: block;
+  }
+
+  .site-header__menu-button {
+    display: none;
+  }
+
+  .site-header__actions {
+    gap: var(--space-2);
   }
 }

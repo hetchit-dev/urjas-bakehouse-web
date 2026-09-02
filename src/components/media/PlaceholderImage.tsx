@@ -10,6 +10,10 @@ export interface PlaceholderImageProps {
    * Required even though nothing is displayed yet: the placeholder stands in
    * for real content, so it must announce that content. When the photograph
    * arrives this same string becomes the `alt` of the real `<img>`.
+   *
+   * Pass an empty string only when the image is decorative and the surrounding
+   * control already carries the name — the slot is then hidden entirely rather
+   * than exposed as an unlabelled image.
    */
   alt: string
   ratio?: AspectRatioValue
@@ -43,8 +47,7 @@ export function PlaceholderImage({
     <div
       className={classes}
       style={{ aspectRatio: String(resolveAspectRatio(ratio)) }}
-      role="img"
-      aria-label={alt}
+      {...(alt === '' ? { 'aria-hidden': true } : { role: 'img', 'aria-label': alt })}
     >
       <div className="media__placeholder-inner" aria-hidden="true">
         <img

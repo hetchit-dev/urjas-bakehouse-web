@@ -1,37 +1,55 @@
-import { NavLink, Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+
+import { PRIMARY_NAV } from '@/app/navigation'
+import { CartIcon, MenuIcon, SearchIcon, UserIcon } from '@/components/icons'
+import { IconButton } from '@/components/ui'
+import { useCartCount } from '@/features/cart/hooks/useCartCount'
 
 import { Container } from './Container'
+import { Logo } from './Logo'
+import { MobileNav } from './MobileNav'
 
 import './header.css'
 
-const NAV_ITEMS = [
-  { to: '/shop', label: 'Shop' },
-  { to: '/cakes', label: 'Cakes' },
-  { to: '/about', label: 'About Us' },
-  { to: '/contact', label: 'Contact' },
-] as const
+interface HeaderProps {
+  /**
+   * Opens search. Not wired yet — the button exists so the layout is final and
+   * the integration point is obvious, per the current scope.
+   */
+  onSearchClick?: () => void
+}
 
 /**
- * Site header. Structural for now — search, the account menu, the cart badge
- * and the mobile navigation drawer arrive with their own features.
+ * The public site header: brand, primary navigation, and the search / account /
+ * cart actions.
+ *
+ * Sticky at every width. Navigation collapses into a drawer below the `lg`
+ * breakpoint; the drawer is only mounted while open, so its links are never
+ * silently in the tab order behind the closed menu.
  */
-export function Header() {
+export function Header({ onSearchClick }: HeaderProps) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const cartCount = useCartCount()
+
   return (
     <header className="site-header">
       <Container>
         <div className="site-header__inner">
-          <Link to="/" className="site-header__brand">
-            Urja&rsquo;s Bakehouse
-          </Link>
+          <Logo />
 
           <nav className="site-header__nav" aria-label="Main">
             <ul className="site-header__list" role="list">
-              {NAV_ITEMS.map((item) => (
+              {PRIMARY_NAV.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
+                    end={item.end ?? false}
                     className={({ isActive }) =>
-                      isActive ? 'site-header__link site-header__link--active' : 'site-header__link'
+                      isActive
+                        ? 'site-header__link site-header__link--active'
+                        : 'site-header__link'
                     }
                   >
                     {item.label}
@@ -42,15 +60,63 @@ export function Header() {
           </nav>
 
           <div className="site-header__actions">
-            <Link to="/account" className="site-header__link">
-              Account
+            <IconButton
+              label="Search"
+              variant="ghost"
+              className="site-header__action"
+              {...(onSearchClick ? { onClick: onSearchClick } : {})}
+            >
+              <SearchIcon />
+            </IconButton>
+
+            <Link to="/account" className="site-header__action-link" aria-label="My account">
+              <UserIcon />
             </Link>
-            <Link to="/cart" className="site-header__link">
-              Cart
+
+            {/*
+              The count is part of the link's accessible name rather than a bare
+              number floating next to it, so a screen reader announces
+              "Cart, 2 items" instead of "Cart" followed by "2".
+            */}
+            <Link
+              to="/cart"
+              className="site-header__action-link site-header__cart"
+              aria-label={
+                cartCount === 1 ? 'Cart, 1 item' : `Cart, ${String(cartCount)} items`
+              }
+            >
+              <CartIcon />
+              {cartCount > 0 ? (
+                <span className="site-header__badge" aria-hidden="true">
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              ) : null}
             </Link>
+
+            <IconButton
+              ref={menuButtonRef}
+              label="Open menu"
+              variant="ghost"
+              className="site-header__menu-button"
+              aria-expanded={menuOpen}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setMenuOpen(true)
+              }}
+            >
+              <MenuIcon />
+            </IconButton>
           </div>
         </div>
       </Container>
+
+      <MobileNav
+        open={menuOpen}
+        returnFocusTo={menuButtonRef}
+        onClose={() => {
+          setMenuOpen(false)
+        }}
+      />
     </header>
   )
 }
