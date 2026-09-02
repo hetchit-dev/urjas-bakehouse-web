@@ -1,5 +1,9 @@
 .site-footer {
-  margin-top: var(--space-8);
+  /*
+   * No top margin: every section supplies its own vertical padding, and a
+   * margin here painted a stray band of page background between the last
+   * section and the footer.
+   */
   padding-block: var(--space-7) var(--space-5);
   background-color: var(--color-surface-muted);
   border-top: var(--border-width-hairline) solid

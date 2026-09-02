@@ -115,3 +115,67 @@ export function FacebookIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function SparkleIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3.5c.9 4.3 2.3 5.7 6.6 6.6-4.3.9-5.7 2.3-6.6 6.6-.9-4.3-2.3-5.7-6.6-6.6 4.3-.9 5.7-2.3 6.6-6.6Z" />
+      <path d="M18.5 16.5c.4 1.9 1 2.5 2.9 2.9-1.9.4-2.5 1-2.9 2.9-.4-1.9-1-2.5-2.9-2.9 1.9-.4 2.5-1 2.9-2.9Z" />
+    </svg>
+  )
+}
+
+export function LeafIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M20 4c0 9-5.5 13.5-11 13.5A5 5 0 0 1 4 12.5C4 7 8.5 4 20 4Z" />
+      <path d="M4.5 20C7 15 11 11.5 16 9.5" />
+    </svg>
+  )
+}
+
+export function HandHeartIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 10.5s-3-2-3-4a1.9 1.9 0 0 1 3-1.4 1.9 1.9 0 0 1 3 1.4c0 2-3 4-3 4Z" />
+      <path d="M4 20.5v-5.8a2 2 0 0 1 2-2h1.6l2.2 2.2h3.4a1.4 1.4 0 0 1 0 2.8h-2.4" />
+      <path d="M20 14.5c0 3.3-2.7 6-6 6H8" />
+    </svg>
+  )
+}
+
+export function BagIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 8h14l-1.1 11.2a1.8 1.8 0 0 1-1.8 1.6H7.9a1.8 1.8 0 0 1-1.8-1.6Z" />
+      <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+    </svg>
+  )
+}
+
+export function QuoteIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={className}>
+      <path d="M9.2 5.5c-3 1.6-4.9 4.3-4.9 7.7 0 3.1 1.8 5.3 4.3 5.3 2 0 3.5-1.5 3.5-3.4 0-1.9-1.3-3.3-3.1-3.3-.3 0-.7 0-1 .2.4-1.7 1.6-3.2 3.3-4.3ZM19.2 5.5c-3 1.6-4.9 4.3-4.9 7.7 0 3.1 1.8 5.3 4.3 5.3 2 0 3.5-1.5 3.5-3.4 0-1.9-1.3-3.3-3.1-3.3-.3 0-.7 0-1 .2.4-1.7 1.6-3.2 3.3-4.3Z" />
+    </svg>
+  )
+}
+
+export function ArrowRightIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4.5 12h15M13.5 6l6 6-6 6" />
+    </svg>
+  )
+}
+
+export function NoShippingIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M3.5 7.5h9v8h-9zM12.5 10.5h4l3 3v2h-7z" />
+      <circle cx="7" cy="18" r="1.6" />
+      <circle cx="16.5" cy="18" r="1.6" />
+      <path d="M2.5 2.5l19 19" stroke="currentColor" strokeWidth="2.1" />
+    </svg>
+  )
+}

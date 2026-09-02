@@ -18,6 +18,8 @@ export interface ProductRepository {
   listByCategory(categorySlug: string, limit?: number): Promise<readonly ProductSummary[]>
   /** A single product by slug, or `null` when it does not exist. */
   getBySlug(slug: string): Promise<ProductSummary | null>
+  /** A rotating selection for the "What's Baking" rail on the homepage. */
+  listHighlights(limit?: number): Promise<readonly ProductSummary[]>
 }
 
 /**
@@ -44,6 +46,17 @@ export const staticProductRepository: ProductRepository = {
 
   getBySlug(slug) {
     return Promise.resolve(DEVELOPMENT_PRODUCTS.find((product) => product.slug === slug) ?? null)
+  },
+
+  listHighlights(limit) {
+    /*
+     * Sold-out items are filtered out rather than shown greyed: a highlights
+     * rail is an invitation, and leading with something unavailable is a poor
+     * first impression. The grid still shows sold-out products, where the
+     * information is useful.
+     */
+    const items = DEVELOPMENT_PRODUCTS.filter((product) => product.availability !== 'sold_out')
+    return Promise.resolve(limit === undefined ? items : items.slice(0, limit))
   },
 }
 

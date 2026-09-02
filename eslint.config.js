@@ -41,6 +41,17 @@ export default tseslint.config(
        * practice — the reset stylesheet pairs with it via ul[role='list'].
        */
       'jsx-a11y/no-redundant-roles': 'off',
+
+      /*
+       * Allow tabIndex on role="region". A horizontally scrolling container
+       * that is not focusable cannot be scrolled by keyboard at all, which
+       * fails WCAG 2.1.1 — so a focusable labelled region is the fix, not the
+       * violation. Every other non-interactive element still triggers the rule.
+       */
+      'jsx-a11y/no-noninteractive-tabindex': [
+        'error',
+        { tags: [], roles: ['region'], allowExpressionValues: true },
+      ],
     },
   },
   {

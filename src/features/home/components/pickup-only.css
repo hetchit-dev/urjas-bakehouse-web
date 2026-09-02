@@ -1,0 +1,125 @@
+.pickup {
+  padding-block: var(--space-7);
+  /* Separated from the cream story section above it. */
+  background-color: color-mix(in srgb, var(--color-pink-wall) 38%, var(--color-cream));
+}
+
+.pickup__panel {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+  padding: var(--space-6);
+  background-color: var(--color-surface);
+  border: var(--border-width-base) solid
+    color-mix(in srgb, var(--color-pink-light) 65%, transparent);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.pickup__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.pickup__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  background-color: var(--color-surface-muted);
+  border-radius: var(--radius-circle);
+  color: var(--color-accent);
+}
+
+.pickup__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.pickup__title {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+}
+
+.pickup__statement {
+  max-width: 48ch;
+  color: var(--color-text);
+  line-height: var(--leading-normal);
+}
+
+.pickup__details {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  margin: 0;
+  padding-top: var(--space-5);
+  border-top: var(--border-hairline);
+}
+
+.pickup__detail {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.pickup__detail-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.pickup__detail-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pickup__detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.pickup__detail-label {
+  color: var(--color-text-subtle);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.pickup__detail-value {
+  color: var(--color-text-strong);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.pickup__detail-link {
+  color: inherit;
+}
+
+@media (min-width: 640px) {
+  .pickup__details {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .pickup__panel {
+    align-items: center;
+    gap: var(--space-7);
+    grid-template-columns: 1fr 1.1fr;
+    padding: var(--space-7);
+  }
+
+  .pickup__details {
+    padding-top: 0;
+    padding-left: var(--space-6);
+    border-top: 0;
+    border-left: var(--border-hairline);
+  }
+}

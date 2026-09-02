@@ -38,7 +38,12 @@ lives* — **never record the value itself**.
 | Homepage: hero | ☑ | Split/stacked, both CTAs, decorative CSS+SVG only. |
 | Homepage: Shop by Category | ☑ | Reusable `CategoryCard`, five categories via repository. |
 | Homepage: Best Sellers | ☑ | Reusable `ProductCard`, `ProductGrid`, `PriceDisplay`. |
-| Homepage: remaining sections | ☐ | Who's Urja?, trust badges, About, testimonials. |
+| Homepage: What's Baking rail | ☑ | Scroll-snap rail, keyboard-focusable labelled region. |
+| Homepage: Celebration Cakes CTA | ☑ | The page's one dark band. |
+| Homepage: storytelling sections | ☑ | Who's Urja?, About, Pickup Only. Copy is bracketed placeholder — no biography invented. |
+| Homepage: qualities / testimonials / social / final CTA | ☑ | Testimonials are visibly marked demo data. |
+| Homepage copy from the business | ☐ | Bracketed drafts in `src/features/home/content/homeContent.ts` await real copy. |
+| Real testimonials | ☐ | Demo placeholders shown with an on-page notice until real reviews exist. |
 | Vitest + Testing Library | ☐ | Phase 1. |
 | Playwright | ☐ | Phase 5. |
 | GitHub Actions CI | ☐ | typecheck → lint → test → build on PR. |
@@ -247,7 +252,7 @@ Names only. Values live in `.env.local` (developers) and the host's dashboard (d
 | Product copy (names, descriptions, ingredients, allergens) | ☐ | Needed from the business. Fixtures live in `src/features/products/data/`. |
 | Real pricing per product and weight tier | ☐ | **Fixture prices are illustrative**, taken from the mockup — not approved retail prices. |
 | Pickup address, hours, lead time | ☐ | Needed from the business. Placeholders live in `src/lib/siteConfig.ts` and move to `site_settings`. |
-| Testimonials (with permission to publish) | ☐ | |
+| Testimonials (with permission to publish) | ☐ | Homepage currently shows clearly-labelled demo placeholders. |
 | Legal pages: privacy, terms, returns | ☐ | |
 
 ---

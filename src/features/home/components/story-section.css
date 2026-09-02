@@ -1,0 +1,124 @@
+.story {
+  padding-block: var(--space-8);
+}
+
+.story--cream {
+  background-color: var(--color-cream);
+}
+
+.story--surface {
+  background-color: var(--color-surface);
+}
+
+.story--wall {
+  background-color: color-mix(in srgb, var(--color-pink-wall) 55%, var(--color-cream));
+}
+
+.story__inner {
+  display: grid;
+  align-items: center;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+}
+
+/* ---------- Media ---------- */
+
+.story__media {
+  position: relative;
+  max-width: 460px;
+}
+
+/*
+ * A soft hand-drawn shape offset behind the photograph. Rotated a couple of
+ * degrees so the composition reads as placed, not pasted.
+ */
+.story__media-shape {
+  position: absolute;
+  inset: -5% -6% -7% -5%;
+  z-index: 0;
+  background-color: color-mix(in srgb, var(--color-peach) 30%, var(--color-white-warm));
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  transform: rotate(-3deg);
+}
+
+.story--wall .story__media-shape {
+  background-color: color-mix(in srgb, var(--color-white-warm) 75%, var(--color-pink-wall));
+}
+
+.story__image {
+  position: relative;
+  z-index: var(--z-raised);
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- Content ---------- */
+
+.story__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 56ch;
+}
+
+.story__eyebrow {
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.story__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  letter-spacing: var(--tracking-tight);
+}
+
+.story__lead {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  line-height: var(--leading-normal);
+}
+
+/*
+ * Unwritten copy. Marked with a dashed rule and a muted italic so it is
+ * obviously a gap awaiting real words, not finished text.
+ */
+.story__draft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+  border-left: var(--border-width-base) dashed
+    color-mix(in srgb, var(--color-pink-light) 80%, transparent);
+}
+
+.story__draft-paragraph {
+  color: var(--color-text-muted);
+  font-style: italic;
+  line-height: var(--leading-normal);
+}
+
+.story__content .btn {
+  margin-top: var(--space-2);
+}
+
+/* ---------- Desktop split ---------- */
+
+@media (min-width: 900px) {
+  .story__inner {
+    gap: var(--space-8);
+    grid-template-columns: 0.85fr 1fr;
+  }
+
+  .story--image-end .story__media {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .story--image-end .story__inner {
+    grid-template-columns: 1fr 0.85fr;
+  }
+}
