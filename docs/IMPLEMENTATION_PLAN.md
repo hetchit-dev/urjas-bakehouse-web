@@ -320,18 +320,26 @@ no colour props — variants only. A development-only gallery of the whole set r
 
 ### 6.3 Feature components
 
-- **Products:** `ProductCard`, `ProductGrid`, `ProductFilters` (category, price range, dietary),
-  `SortSelect`, `ProductGallery`, `ProductBadges`, `ProductInfoAccordions`
-  (Ingredients / Allergens / Storage Info / Pickup), `RelatedProducts`.
-- **Customizable cake:** `FlavourSelector`, `WeightPriceSelector`, `CakeMessageField`
-  (with character counter), `CakePriceSummary`.
-- **Cart:** `CartLineItem`, `CartSummary`, `CartEmptyState`, `PickupNotice`.
-- **Checkout:** `CheckoutStepper`, `ContactInformationForm`, `PickupSlotPicker`,
-  `OrderSummaryPanel`, `PaymentForm` (Stripe, later), `OrderConfirmation`.
-- **Account:** `AccountSidebar`, `OrderHistoryTable`, `OrderTimeline`, `ProfileForm`.
-- **Admin:** `AdminSidebar`, `KpiCard`, `RecentOrdersTable`, `OrderStatusSelect`,
-  `ProductTable`, `ProductEditorTabs`, `FlavourManager`, `WeightPricingTable`,
-  `ImageUploader`, `CategoryManager`, `ContentBlockEditor`.
+**Built:**
+- **Home:** `Hero` (split desktop / stacked mobile, decorative `HeroDecor` sprinkles,
+  scalloped edge and headline underline — all CSS and inline SVG, all `aria-hidden`),
+  `ShopByCategory`, `BestSellers`.
+- **Categories:** `CategoryCard` — one link per tile, image decorative inside it so the
+  category name is not announced twice.
+- **Products:** `ProductCard`, `ProductGrid` (with matching skeletons and an empty state),
+  `PriceDisplay` (handles "From", compare-at, and composes a single `aria-label` so a
+  struck-through price is never read as the current one).
+
+**Data layer.** Both features read through an async repository interface
+(`productRepository`, `categoryRepository`) backed by development fixtures in
+`features/*/data/`. Every method returns a Promise and a **domain type**, never an Appwrite
+document, so introducing `appwriteProductRepository` changes one exported constant and no UI.
+`lib/useAsyncData.ts` is a deliberate stand-in for TanStack Query: real loading and error
+states now, replaced by `useQuery` later with the repositories untouched.
+
+**Still to build:** `ProductFilters`, `SortSelect`, `ProductGallery`, `ProductInfoAccordions`,
+`FlavourSelector`, `WeightPriceSelector`, `CakeMessageField`, cart/checkout/account/admin
+components.
 
 ### 6.4 Images and placeholders (per `Plans/CLAUDE.md`)
 

@@ -35,6 +35,10 @@ lives* — **never record the value itself**.
 | Route placeholders (21 routes) | ☑ | Adds /pickup, /faq, /privacy, /terms so every footer link resolves. |
 | Public header + navigation | ☑ | Sticky, responsive, mobile drawer with focus trap. Search and cart are UI-only hooks. |
 | Public footer | ☑ | Brand / Shop / Information / Help / Follow. Business details are bracketed placeholders. |
+| Homepage: hero | ☑ | Split/stacked, both CTAs, decorative CSS+SVG only. |
+| Homepage: Shop by Category | ☑ | Reusable `CategoryCard`, five categories via repository. |
+| Homepage: Best Sellers | ☑ | Reusable `ProductCard`, `ProductGrid`, `PriceDisplay`. |
+| Homepage: remaining sections | ☐ | Who's Urja?, trust badges, About, testimonials. |
 | Vitest + Testing Library | ☐ | Phase 1. |
 | Playwright | ☐ | Phase 5. |
 | GitHub Actions CI | ☐ | typecheck → lint → test → build on PR. |
@@ -240,8 +244,8 @@ Names only. Values live in `.env.local` (developers) and the host's dashboard (d
 | Logo exported for web (SVG/PNG, favicon, OG) | ☐ | The `Logo` component already reserves the slot — pass a brand-bucket file id when ready. |
 | Placeholder image system | ☑ | `src/components/media/` — AppImage, ProductImage, ContentImage, PlaceholderImage; mark at `public/placeholders/bakehouse-mark.svg`. |
 | Final product photography | ☐ | Not available yet. Upload to the `product-images` bucket and store the file id on the product — no code change needed. |
-| Product copy (names, descriptions, ingredients, allergens) | ☐ | Needed from the business. |
-| Real pricing per product and weight tier | ☐ | Blueprint figures are illustrative. |
+| Product copy (names, descriptions, ingredients, allergens) | ☐ | Needed from the business. Fixtures live in `src/features/products/data/`. |
+| Real pricing per product and weight tier | ☐ | **Fixture prices are illustrative**, taken from the mockup — not approved retail prices. |
 | Pickup address, hours, lead time | ☐ | Needed from the business. Placeholders live in `src/lib/siteConfig.ts` and move to `site_settings`. |
 | Testimonials (with permission to publish) | ☐ | |
 | Legal pages: privacy, terms, returns | ☐ | |

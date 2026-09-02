@@ -12,7 +12,7 @@ interface SkeletonProps {
   height?: string
   /** Number of stacked lines. `text` only — the last line is shortened. */
   lines?: number
-  radius?: 'sm' | 'md' | 'card' | 'pill' | 'circle'
+  radius?: 'none' | 'sm' | 'md' | 'card' | 'pill' | 'circle'
   className?: string
 }
 

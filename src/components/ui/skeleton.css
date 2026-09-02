@@ -32,6 +32,10 @@
   height: 48px;
 }
 
+.skeleton--radius-none {
+  border-radius: 0;
+}
+
 .skeleton--radius-sm {
   border-radius: var(--radius-sm);
 }

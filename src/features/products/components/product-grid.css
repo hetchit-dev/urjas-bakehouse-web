@@ -1,0 +1,40 @@
+.product-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  margin: 0;
+}
+
+.product-grid > li {
+  display: flex;
+}
+
+.product-grid > li > * {
+  width: 100%;
+}
+
+.product-grid__skeleton-media {
+  aspect-ratio: 1;
+  height: auto;
+}
+
+.product-grid__skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .product-grid--2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .product-grid--3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .product-grid--4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
