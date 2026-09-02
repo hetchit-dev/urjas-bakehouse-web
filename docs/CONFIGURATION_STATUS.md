@@ -56,10 +56,11 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 
 | Decision | Options | Chosen | Status |
 |----------|---------|--------|--------|
+| **Backend platform** | **Appwrite** (recommended) / Firebase | _(pending — blocks all backend work)_ | ☐ |
 | Styling | **Tailwind v4** / plain CSS + tokens / CSS Modules | Plain CSS + tokens — the design system is now built on it | ◐ |
 | Router | **React Router v7** / TanStack Router | _(pending)_ | ☐ |
 | Client state | **Zustand** / Context + reducer | _(pending)_ | ☐ |
-| Appwrite hosting | **Appwrite Cloud** / self-hosted | _(pending)_ | ☐ |
+| Appwrite hosting *(only if Appwrite is chosen)* | **Appwrite Cloud** / self-hosted | _(pending)_ | ☐ |
 | Separate dev + prod Appwrite projects | **Yes** / single project | _(pending)_ | ☐ |
 | Static host | **Cloudflare Pages** / Netlify / Vercel / Appwrite Sites | _(pending)_ | ☐ |
 | Transactional email | **Resend** / SendGrid / Appwrite Messaging | _(pending)_ | ☐ |
@@ -68,6 +69,10 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 | Custom domain | e.g. `urjasbakehouse.com` | _(pending)_ | ☐ |
 
 ---
+
+> **Sections 3 to 9 assume Appwrite.** If Firebase is chosen instead, follow
+> `docs/FIREBASE_SETUP.md` and replace those sections with its §17 checklist — the collections,
+> fields and permission model are equivalent, but the provisioning steps differ.
 
 ## 3. Appwrite project
 
