@@ -279,14 +279,24 @@ interactive elements get a visible focus ring in `--color-blue`.
 
 ### 6.1 Primitives (`components/ui/`)
 
-`Button` (primary/secondary/ghost/danger × sm/md/lg, `loading`, `asChild`), `IconButton`,
-`Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `OptionPill` (flavour/weight
-selectors), `QuantityStepper`, `Badge`, `Card`, `Modal`, `Drawer`, `Accordion`, `Tabs`,
-`Pagination`, `Breadcrumbs`, `Skeleton`, `Spinner`, `Toast`, `Stepper` (checkout progress),
-`Table` (admin), `StatusPill` (order status), `EmptyState`, `ErrorState`.
+**Built:** `Button` (primary/secondary/outline/ghost/danger × sm/md/lg, loading, icons,
+full-width), `buttonClassName` (so a `<Link>` can look like a button while staying an anchor),
+`IconButton` (accessible `label` required), `Badge` (7 tones × solid/soft), `Card` +
+`CardHeader`/`CardFooter`, `Divider` (incl. labelled), `FormLabel`, `FormField` (centralises
+id generation, `aria-describedby`, `aria-invalid`), `Input`, `Textarea` (with live character
+count for the cake message), `Select` (native), `Checkbox` (incl. indeterminate), `Radio` +
+`RadioGroup` (fieldset/legend), `Skeleton` + `SkeletonGroup`.
 
-All primitives are controlled, forward refs, spread `...rest` onto the DOM node, and expose
-no colour props — variants only.
+Also built: `Container`, `Section`, `SectionHeading` (layout) and `EmptyState`, `ErrorState`,
+`LoadingBoundary`, `NotFound` (feedback).
+
+**Still to build, per feature:** `Modal`, `Drawer`, `Accordion`, `Tabs`, `Pagination`,
+`Breadcrumbs`, `Toast`, `Stepper` (checkout), `Table` (admin), `StatusPill`, `QuantityStepper`,
+`OptionPill` (flavour/weight selectors).
+
+All primitives are controlled, accept a `ref`, spread `...rest` onto the DOM node, and expose
+no colour props — variants only. A development-only gallery of the whole set renders at
+`/dev/design-system`; it is excluded from production builds.
 
 ### 6.2 Layout (`components/layout/`)
 

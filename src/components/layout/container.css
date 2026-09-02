@@ -4,12 +4,16 @@
   padding-inline: var(--container-gutter);
 }
 
-.container--default {
-  max-width: var(--container-max);
-}
-
 .container--narrow {
   max-width: var(--container-narrow);
+}
+
+.container--default {
+  max-width: var(--container-default);
+}
+
+.container--wide {
+  max-width: var(--container-wide);
 }
 
 .container--full {

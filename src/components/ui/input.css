@@ -1,0 +1,32 @@
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-wrap__prefix,
+.input-wrap__suffix {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+.input-wrap__prefix {
+  left: var(--space-4);
+}
+
+.input-wrap__suffix {
+  right: var(--space-4);
+}
+
+.input-wrap__prefix svg,
+.input-wrap__suffix svg {
+  width: 18px;
+  height: 18px;
+}
+
+.input-wrap--has-prefix .input {
+  padding-left: var(--space-8);
+}

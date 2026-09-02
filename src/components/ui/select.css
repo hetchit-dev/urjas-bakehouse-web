@@ -1,0 +1,24 @@
+.select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.select {
+  appearance: none;
+  padding-right: var(--space-8);
+  cursor: pointer;
+}
+
+.select-wrap__chevron {
+  position: absolute;
+  right: var(--space-4);
+  display: inline-flex;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.select-wrap__chevron svg {
+  width: 18px;
+  height: 18px;
+}

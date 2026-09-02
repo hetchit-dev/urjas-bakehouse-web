@@ -1,0 +1,79 @@
+.divider {
+  border: 0;
+}
+
+/* ---------- Horizontal ---------- */
+
+.divider--horizontal {
+  width: 100%;
+  height: var(--border-width-hairline);
+  background-color: var(--color-border);
+}
+
+.divider--horizontal.divider--strong {
+  background-color: var(--color-border-strong);
+}
+
+.divider--horizontal.divider--accent {
+  background-color: var(--color-border-accent);
+}
+
+.divider--space-none {
+  margin-block: 0;
+}
+
+.divider--space-sm {
+  margin-block: var(--space-3);
+}
+
+.divider--space-md {
+  margin-block: var(--space-5);
+}
+
+.divider--space-lg {
+  margin-block: var(--space-7);
+}
+
+/* ---------- Vertical ---------- */
+
+.divider--vertical {
+  align-self: stretch;
+  width: var(--border-width-hairline);
+  min-height: 1em;
+  margin-block: 0;
+  margin-inline: var(--space-3);
+  background-color: var(--color-border);
+}
+
+.divider--vertical.divider--strong {
+  background-color: var(--color-border-strong);
+}
+
+.divider--vertical.divider--accent {
+  background-color: var(--color-border-accent);
+}
+
+/* ---------- Labelled ---------- */
+
+.divider--labelled {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: auto;
+  background-color: transparent;
+}
+
+.divider--labelled::before,
+.divider--labelled::after {
+  height: var(--border-width-hairline);
+  background-color: var(--color-border);
+  content: '';
+  flex: 1;
+}
+
+.divider__label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-transform: lowercase;
+}

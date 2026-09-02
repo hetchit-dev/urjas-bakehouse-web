@@ -2,35 +2,44 @@ import type { ReactNode } from 'react'
 import { useId } from 'react'
 
 import { Container } from './Container'
+import { SectionHeading } from './SectionHeading'
 
 import './section.css'
 
-type SectionTone = 'default' | 'surface' | 'muted'
-type SectionSpacing = 'sm' | 'md' | 'lg'
+type SectionTone = 'default' | 'surface' | 'muted' | 'soft'
+type SectionSpacing = 'none' | 'sm' | 'md' | 'lg'
 
 interface SectionProps {
   children: ReactNode
-  /** Rendered as the section heading and used to label the region for screen readers. */
+  /** Rendered as the section heading and used to label the region. */
   title?: string
-  /** Supporting line shown under the title. */
-  description?: string
+  eyebrow?: ReactNode
+  description?: ReactNode
   /** Optional element aligned opposite the title, e.g. a "View all" link. */
   action?: ReactNode
+  headingAlign?: 'start' | 'center'
+  headingSize?: 'sm' | 'md' | 'lg'
   tone?: SectionTone
   spacing?: SectionSpacing
-  containerWidth?: 'default' | 'narrow' | 'full'
+  containerWidth?: 'default' | 'narrow' | 'wide' | 'full'
   className?: string
 }
 
 /**
  * A vertical page band: background tone, consistent vertical rhythm, an
- * optional heading block, and a Container around the content.
+ * optional SectionHeading, and a Container around the content.
+ *
+ * When a title is given the band is labelled by it, so screen reader users can
+ * navigate between regions by name.
  */
 export function Section({
   children,
   title,
+  eyebrow,
   description,
   action,
+  headingAlign = 'start',
+  headingSize = 'md',
   tone = 'default',
   spacing = 'md',
   containerWidth = 'default',
@@ -45,16 +54,17 @@ export function Section({
     <section className={classes} aria-labelledby={title ? headingId : undefined}>
       <Container width={containerWidth}>
         {title ? (
-          <div className="section__header">
-            <div className="section__heading-group">
-              <h2 id={headingId} className="section__title">
-                {title}
-              </h2>
-              {description ? <p className="section__description">{description}</p> : null}
-            </div>
-            {action ? <div className="section__action">{action}</div> : null}
-          </div>
+          <SectionHeading
+            id={headingId}
+            title={title}
+            size={headingSize}
+            align={headingAlign}
+            {...(eyebrow !== undefined ? { eyebrow } : {})}
+            {...(description !== undefined ? { description } : {})}
+            {...(action !== undefined ? { action } : {})}
+          />
         ) : null}
+
         {children}
       </Container>
     </section>

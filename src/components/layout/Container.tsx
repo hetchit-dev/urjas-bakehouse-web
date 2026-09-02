@@ -2,11 +2,14 @@ import type { ElementType, ReactNode } from 'react'
 
 import './container.css'
 
-type ContainerWidth = 'default' | 'narrow' | 'full'
+type ContainerWidth = 'narrow' | 'default' | 'wide' | 'full'
 
 interface ContainerProps {
   children: ReactNode
-  /** `narrow` suits long-form text; `full` removes the max-width but keeps gutters. */
+  /**
+   * `narrow` suits long-form text, `wide` suits dense admin tables, `full`
+   * removes the max-width but keeps the page gutters.
+   */
   width?: ContainerWidth
   /** Render as a different element when the wrapper carries semantic meaning. */
   as?: ElementType

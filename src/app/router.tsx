@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
+import type { RouteObject } from 'react-router-dom'
 
 import { NotFound } from '@/components/feedback/NotFound'
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary'
@@ -33,6 +34,26 @@ const AdminDashboardPage = lazy(() =>
     default: module.AdminDashboardPage,
   })),
 )
+
+/**
+ * The design system gallery is a review surface, not a product page.
+ *
+ * The dynamic import sits *inside* the DEV branch on purpose. A top-level
+ * `lazy(() => import(...))` would emit the chunk into the production build even
+ * though the route was never registered; keeping it here lets the bundler drop
+ * the branch, and the chunk with it, when DEV is statically false.
+ */
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: 'dev/design-system',
+        lazy: async () => {
+          const { DesignSystemPage } = await import('@/features/dev/pages/DesignSystemPage')
+          return { Component: DesignSystemPage }
+        },
+      },
+    ]
+  : []
 
 export const router = createBrowserRouter([
   {
@@ -79,6 +100,8 @@ export const router = createBrowserRouter([
         element: <AdminLayout />,
         children: [{ index: true, element: <AdminDashboardPage /> }],
       },
+
+      ...devRoutes,
 
       { path: '*', element: <NotFound /> },
     ],

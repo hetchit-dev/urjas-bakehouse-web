@@ -27,7 +27,8 @@ lives* — **never record the value itself**.
 | `.env.local` created locally | ☐ | Gitignored. Each developer creates their own. |
 | Planning docs | ☑ | `IMPLEMENTATION_PLAN.md`, `APPWRITE_SETUP.md`, this file. |
 | Vite + React + TypeScript scaffold | ☑ | Vite 8, React 19, TypeScript 5.9 strict. `build`, `typecheck` and `lint` all pass. |
-| Brand tokens + global CSS + reset | ☑ | Plain CSS custom properties in `src/styles/`. Tailwind **not** installed — decision still open (§2). |
+| Brand tokens + global CSS + reset | ☑ | `src/styles/tokens.css` — colour, type, spacing, borders, radii, shadows, breakpoints, transitions, z-index, content widths. |
+| Design system primitives | ☑ | 16 components in `src/components/ui`, `layout` and `feedback`. Gallery at `/dev/design-system` (dev build only). |
 | ESLint | ☑ | Flat config: typescript-eslint (type-checked), react-hooks, jsx-a11y. |
 | Prettier | ☐ | Not installed — formatting by hand until a config is agreed. |
 | Routing, layouts, boundaries | ☑ | React Router 7; root/account/admin layouts; error + loading boundaries; 404; scroll restoration. |
@@ -44,7 +45,7 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 
 | Decision | Options | Chosen | Status |
 |----------|---------|--------|--------|
-| Styling | **Tailwind v4** / plain CSS + tokens / CSS Modules | Plain CSS shipped in Phase 0, pending this call | ◐ |
+| Styling | **Tailwind v4** / plain CSS + tokens / CSS Modules | Plain CSS + tokens — the design system is now built on it | ◐ |
 | Router | **React Router v7** / TanStack Router | _(pending)_ | ☐ |
 | Client state | **Zustand** / Context + reducer | _(pending)_ | ☐ |
 | Appwrite hosting | **Appwrite Cloud** / self-hosted | _(pending)_ | ☐ |
@@ -232,8 +233,8 @@ Names only. Values live in `.env.local` (developers) and the host's dashboard (d
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Brand palette tokens implemented | ☐ | From `Assets/Color codes.png` (locked palette). |
-| Display + body typefaces chosen and licensed | ☐ | Self-hosted. |
+| Brand palette tokens implemented | ☑ | Locked palette from `Assets/Color codes.png`; all other colours derived with `color-mix`. |
+| Display + body typefaces chosen and licensed | ☐ | `--font-display` / `--font-sans` currently resolve to system fonts — no external font request. |
 | Logo exported for web (SVG/PNG, favicon, OG) | ☐ | Source: `Assets/Logo - Urja's Bakehouse.png`. |
 | Placeholder image system | ☐ | `public/placeholders/` + `PlaceholderImage`/`ProductImage`. |
 | Final product photography | ☐ | Not available yet — placeholders until then. |

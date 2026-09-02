@@ -1,0 +1,82 @@
+/** Shared layout for EmptyState and ErrorState. */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.state--sm {
+  padding-block: var(--space-6);
+}
+
+.state--md {
+  padding-block: var(--space-7);
+}
+
+.state--lg {
+  min-height: 50vh;
+  padding-block: var(--space-8);
+  justify-content: center;
+}
+
+.state--bordered {
+  padding-inline: var(--space-5);
+  background-color: var(--color-surface);
+  border: var(--border-dashed);
+  border-radius: var(--radius-card);
+}
+
+.state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  background-color: var(--color-surface-muted);
+  border-radius: var(--radius-circle);
+  color: var(--color-accent);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-none);
+}
+
+.state__icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.state__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+}
+
+.state__description {
+  max-width: 48ch;
+  color: var(--color-text-muted);
+}
+
+.state__detail {
+  max-width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  background-color: var(--color-surface);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+  color: var(--color-text-strong);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}

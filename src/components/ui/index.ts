@@ -1,0 +1,30 @@
+/**
+ * Public surface of the design system.
+ *
+ * Import primitives from '@/components/ui' rather than reaching into
+ * individual files, so the set stays discoverable and easy to refactor.
+ */
+
+export { Badge } from './Badge'
+export type { BadgeSize, BadgeTone } from './Badge'
+
+export { Button } from './Button'
+export { buttonClassName } from './buttonStyles'
+export type { ButtonSize, ButtonVariant } from './buttonStyles'
+
+export { Card, CardFooter, CardHeader } from './Card'
+export type { CardPadding, CardTone } from './Card'
+
+export { Checkbox } from './Checkbox'
+export { Divider } from './Divider'
+export { FormField } from './FormField'
+export type { FieldAccessibilityProps } from './FormField'
+export { FormLabel } from './FormLabel'
+export { IconButton } from './IconButton'
+export type { IconButtonSize } from './IconButton'
+export { Input } from './Input'
+export { Radio, RadioGroup } from './Radio'
+export { Select } from './Select'
+export { Skeleton, SkeletonGroup } from './Skeleton'
+export type { SkeletonShape } from './Skeleton'
+export { Textarea } from './Textarea'

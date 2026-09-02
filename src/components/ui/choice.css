@@ -1,0 +1,217 @@
+/** Shared styling for Checkbox and Radio. */
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.choice__row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/*
+ * The real input sits on top of the drawn box at full size but fully
+ * transparent. It stays in the accessibility tree and in the tab order, and it
+ * gives the whole box a native-sized hit area.
+ */
+.choice__input {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice__input:disabled {
+  cursor: not-allowed;
+}
+
+.choice__box {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  background-color: var(--color-surface);
+  border: var(--border-width-base) solid var(--color-border-strong);
+  color: var(--color-text-on-accent);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.choice--checkbox .choice__box {
+  border-radius: var(--radius-xs);
+}
+
+.choice--radio .choice__box {
+  border-radius: var(--radius-circle);
+}
+
+.choice__label {
+  color: var(--color-text);
+  cursor: pointer;
+  line-height: var(--leading-snug);
+}
+
+/* ---------- Marks ---------- */
+
+.choice__tick,
+.choice__dash,
+.choice__dot {
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.choice__tick {
+  width: 15px;
+  height: 15px;
+}
+
+.choice__dash {
+  width: 10px;
+  height: 2.5px;
+  background-color: currentcolor;
+  border-radius: var(--radius-pill);
+}
+
+.choice__dot {
+  width: 9px;
+  height: 9px;
+  background-color: currentcolor;
+  border-radius: var(--radius-circle);
+}
+
+/* Only one mark shows at a time. */
+.choice--checkbox .choice__dash {
+  position: absolute;
+}
+
+/* ---------- States, driven by the real input ---------- */
+
+.choice__input:hover:not(:disabled) + .choice__box {
+  border-color: var(--color-accent);
+}
+
+.choice__input:checked + .choice__box,
+.choice__input:indeterminate + .choice__box {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.choice__input:checked + .choice__box .choice__tick,
+.choice__input:checked + .choice__box .choice__dot {
+  opacity: 1;
+}
+
+.choice__input:indeterminate + .choice__box .choice__tick {
+  opacity: 0;
+}
+
+.choice__input:indeterminate + .choice__box .choice__dash {
+  opacity: 1;
+}
+
+/* The invisible input can't show a ring, so it is drawn on the box. */
+.choice__input:focus-visible + .choice__box {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.choice--disabled .choice__label,
+.choice--disabled .choice__description {
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.choice--disabled .choice__box {
+  background-color: var(--color-cream);
+  border-color: var(--color-border);
+}
+
+.choice--invalid .choice__box {
+  border-color: var(--color-danger);
+}
+
+.choice__description {
+  padding-left: calc(22px + var(--space-3));
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.choice__error {
+  display: flex;
+  gap: var(--space-1);
+  padding-left: calc(22px + var(--space-3));
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- RadioGroup ---------- */
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0; /* fieldsets have a default min-width: min-content */
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radio-group__legend {
+  padding: 0;
+  color: var(--color-text-strong);
+  font-weight: var(--weight-semibold);
+}
+
+.radio-group__legend--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.radio-group__required {
+  color: var(--color-accent);
+}
+
+.radio-group__hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.radio-group__options {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.radio-group__options--vertical {
+  flex-direction: column;
+}
+
+.radio-group__options--horizontal {
+  flex-flow: row wrap;
+  gap: var(--space-5);
+}
+
+.radio-group__error {
+  display: flex;
+  gap: var(--space-1);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}

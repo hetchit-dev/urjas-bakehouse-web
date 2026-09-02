@@ -1,119 +1,258 @@
 /**
  * Urja's Bakehouse — design tokens.
  *
- * The colour palette is LOCKED. It comes from `Assets/Color codes.png` and no
- * colour outside this file may be introduced. See docs/IMPLEMENTATION_PLAN.md §5.
+ * The colour palette is LOCKED. The thirteen brand colours below come from
+ * `Assets/Color codes.png` and are the only source colours in the system.
+ * Every other colour in this file is derived from them with `color-mix`.
+ * Do not introduce a raw hex value anywhere else in the codebase.
+ *
+ * See docs/IMPLEMENTATION_PLAN.md §5.
  */
 
 :root {
-  /* ---------------------------------------------------------------------
-     Brand palette (locked)
-     --------------------------------------------------------------------- */
-  --color-pink: #e9788b;
-  --color-pink-light: #f4a9b2;
-  --color-pink-wall: #f8d5d5;
-  --color-cream: #fff3e7;
-  --color-wood: #c98f68;
-  --color-peach: #f2aa78;
-  --color-brown: #493027;
-  --color-chocolate: #70402d;
-  --color-blue: #4776a7;
-  --color-gold: #e7a72c;
-  --color-green: #78986b;
-  --color-outline: #392d2a;
-  --color-white-warm: #fffdf8;
+  /* =========================================================================
+     1. Colour — locked brand palette
+     ========================================================================= */
+  --color-pink: #e9788b; /* Main Bakehouse Pink */
+  --color-pink-light: #f4a9b2; /* Light Pink */
+  --color-pink-wall: #f8d5d5; /* Wall Pink */
+  --color-cream: #fff3e7; /* Background Cream */
+  --color-wood: #c98f68; /* Counter / Wood */
+  --color-peach: #f2aa78; /* Warm Peach */
+  --color-brown: #493027; /* Hair / Dark Brown */
+  --color-chocolate: #70402d; /* Chocolate */
+  --color-blue: #4776a7; /* Jeans / Accent Blue */
+  --color-gold: #e7a72c; /* Gold Accent */
+  --color-green: #78986b; /* Plant Green */
+  --color-outline: #392d2a; /* Outline */
+  --color-white-warm: #fffdf8; /* Warm White */
 
-  /* ---------------------------------------------------------------------
-     Semantic roles
+  /* -------------------------------------------------------------------------
+     1a. Derived tints and shades
 
-     Pink is a FILL colour. #E9788B on cream is roughly 3:1, which is below
-     the 4.5:1 needed for body text — body copy uses brown/chocolate instead.
-     --------------------------------------------------------------------- */
+     Interaction states are mixed toward `--color-outline` (deeper) or
+     `--color-white-warm` (softer) so they stay inside the palette's mood
+     instead of introducing new hues.
+     ------------------------------------------------------------------------- */
+  --color-pink-hover: color-mix(in srgb, var(--color-pink) 86%, var(--color-outline));
+  --color-pink-active: color-mix(in srgb, var(--color-pink) 74%, var(--color-outline));
+  --color-pink-soft: color-mix(in srgb, var(--color-pink-wall) 55%, var(--color-white-warm));
+
+  --color-chocolate-hover: color-mix(in srgb, var(--color-chocolate) 85%, var(--color-outline));
+
+  /*
+   * The locked palette contains no red. Destructive actions still need to read
+   * as destructive, so danger is a muted brick mixed from pink and chocolate —
+   * warm enough to belong here, distinct enough to signal caution, and well
+   * clear of the "intense red" the style guide rules out.
+   * Flagged for design review.
+   */
+  --color-danger: color-mix(in srgb, var(--color-pink) 52%, var(--color-chocolate));
+  --color-danger-hover: color-mix(in srgb, var(--color-danger) 85%, var(--color-outline));
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 12%, var(--color-white-warm));
+
+  --color-green-soft: color-mix(in srgb, var(--color-green) 15%, var(--color-white-warm));
+  --color-gold-soft: color-mix(in srgb, var(--color-gold) 18%, var(--color-white-warm));
+  --color-blue-soft: color-mix(in srgb, var(--color-blue) 12%, var(--color-white-warm));
+
+  /* -------------------------------------------------------------------------
+     1b. Semantic roles
+
+     Contrast note: `--color-pink` on cream is about 3:1. That is fine for
+     large display text and for fills, but NOT for body copy — body text uses
+     `--color-text` / `--color-text-strong`, which clear 4.5:1 comfortably.
+     ------------------------------------------------------------------------- */
   --color-bg: var(--color-cream);
   --color-surface: var(--color-white-warm);
+  --color-surface-raised: var(--color-white-warm);
   --color-surface-muted: var(--color-pink-wall);
+  --color-surface-soft: var(--color-pink-soft);
+
   --color-text: var(--color-brown);
   --color-text-strong: var(--color-chocolate);
-  --color-text-muted: color-mix(in srgb, var(--color-brown) 70%, var(--color-cream));
-  --color-border: color-mix(in srgb, var(--color-outline) 15%, transparent);
-  --color-border-strong: var(--color-outline);
+  --color-text-muted: color-mix(in srgb, var(--color-brown) 68%, var(--color-cream));
+  --color-text-subtle: color-mix(in srgb, var(--color-brown) 48%, var(--color-cream));
+  --color-text-on-accent: var(--color-white-warm);
+  --color-text-on-dark: var(--color-white-warm);
+
+  --color-border: color-mix(in srgb, var(--color-outline) 14%, transparent);
+  --color-border-strong: color-mix(in srgb, var(--color-outline) 38%, transparent);
+  --color-border-heavy: var(--color-outline);
+  --color-border-accent: var(--color-pink-light);
+
   --color-accent: var(--color-pink);
-  --color-accent-hover: color-mix(in srgb, var(--color-pink) 85%, var(--color-outline));
-  --color-focus: var(--color-blue);
+  --color-accent-hover: var(--color-pink-hover);
+  --color-accent-active: var(--color-pink-active);
+
   --color-success: var(--color-green);
+  --color-success-surface: var(--color-green-soft);
   --color-warning: var(--color-gold);
+  --color-warning-surface: var(--color-gold-soft);
   --color-info: var(--color-blue);
+  --color-info-surface: var(--color-blue-soft);
+  --color-danger-surface: var(--color-danger-soft);
 
-  /* ---------------------------------------------------------------------
-     Typography
+  --color-focus: var(--color-blue);
+  --color-overlay: color-mix(in srgb, var(--color-outline) 45%, transparent);
 
-     A rounded display face and a body face will be self-hosted later. Until
-     then both stacks resolve to system fonts — no external font requests.
-     --------------------------------------------------------------------- */
+  /* =========================================================================
+     2. Typography
+
+     A rounded display face and a body face will be self-hosted at the brand
+     phase. Until the licences are settled both stacks resolve to system fonts
+     so the app makes no external font request.
+     ========================================================================= */
   --font-display: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
-  --text-4xl: 3rem;
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-base: 1rem; /* 16px */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.375rem; /* 22px */
+  --text-2xl: 1.75rem; /* 28px */
+  --text-3xl: 2.25rem; /* 36px */
+  --text-4xl: 3rem; /* 48px */
+  --text-5xl: 3.75rem; /* 60px */
 
+  --leading-none: 1;
   --leading-tight: 1.15;
   --leading-snug: 1.35;
   --leading-normal: 1.6;
+  --leading-relaxed: 1.75;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
 
-  /* ---------------------------------------------------------------------
-     Spacing — 4px base
-     --------------------------------------------------------------------- */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-  --space-9: 6rem;
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+  --tracking-caps: 0.08em;
 
-  /* ---------------------------------------------------------------------
-     Radii — soft, rounded shapes
-     --------------------------------------------------------------------- */
+  /* =========================================================================
+     3. Spacing — 4px base scale
+     ========================================================================= */
+  --space-0: 0;
+  --space-px: 1px;
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 */
+  --space-6: 2rem; /* 32 */
+  --space-7: 3rem; /* 48 */
+  --space-8: 4rem; /* 64 */
+  --space-9: 6rem; /* 96 */
+  --space-10: 8rem; /* 128 */
+
+  /* =========================================================================
+     4. Borders
+     ========================================================================= */
+  --border-width-hairline: 1px;
+  --border-width-base: 2px;
+  --border-width-thick: 3px;
+
+  --border-hairline: var(--border-width-hairline) solid var(--color-border);
+  --border-base: var(--border-width-base) solid var(--color-border-strong);
+  --border-accent: var(--border-width-base) solid var(--color-border-accent);
+  --border-dashed: var(--border-width-base) dashed var(--color-border-accent);
+
+  /* =========================================================================
+     5. Radii — soft, rounded, handmade
+     ========================================================================= */
+  --radius-none: 0;
+  --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-card: 20px;
-  --radius-lg: 28px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
+  --radius-circle: 50%;
 
-  /* ---------------------------------------------------------------------
-     Elevation — light shadows only, never dramatic
-     --------------------------------------------------------------------- */
-  --shadow-sm: 0 1px 2px rgb(57 45 42 / 6%);
-  --shadow-md: 0 4px 12px rgb(57 45 42 / 8%);
-  --shadow-lg: 0 12px 32px rgb(57 45 42 / 10%);
+  /* =========================================================================
+     6. Shadows — light and soft only. Never dramatic or high-contrast.
+     ========================================================================= */
+  --shadow-color: 57 45 42; /* --color-outline as an RGB triplet */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 5%);
+  --shadow-sm: 0 2px 6px rgb(var(--shadow-color) / 6%);
+  --shadow-md: 0 4px 14px rgb(var(--shadow-color) / 8%);
+  --shadow-lg: 0 12px 32px rgb(var(--shadow-color) / 10%);
+  --shadow-xl: 0 20px 48px rgb(var(--shadow-color) / 12%);
+  --shadow-inset: inset 0 1px 2px rgb(var(--shadow-color) / 6%);
 
-  /* ---------------------------------------------------------------------
-     Layout
-     --------------------------------------------------------------------- */
-  --container-max: 1200px;
+  /* Focus ring — one definition, used everywhere. */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --focus-ring-color: var(--color-focus);
+
+  /* =========================================================================
+     7. Breakpoints
+
+     CSS custom properties cannot be used inside a media query, so these are
+     documentation plus a source of truth for JavaScript. The matching values
+     live in `src/styles/breakpoints.ts` — change both together.
+     ========================================================================= */
+  --breakpoint-xs: 480px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 900px;
+  --breakpoint-xl: 1200px;
+  --breakpoint-2xl: 1440px;
+
+  /* =========================================================================
+     8. Transitions
+     ========================================================================= */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+
+  --transition-fast: var(--duration-fast) var(--ease-soft);
+  --transition-base: var(--duration-base) var(--ease-soft);
+  --transition-slow: var(--duration-slow) var(--ease-out);
+
+  /* =========================================================================
+     9. Z-index — a single ordered scale. Never write a raw z-index.
+     ========================================================================= */
+  --z-below: -1;
+  --z-base: 0;
+  --z-raised: 1;
+  --z-dropdown: 10;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-drawer: 40;
+  --z-overlay: 50;
+  --z-modal: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+  --z-max: 90;
+
+  /* =========================================================================
+     10. Content widths and layout
+     ========================================================================= */
+  --width-prose: 65ch;
   --container-narrow: 760px;
+  --container-default: 1200px;
+  --container-wide: 1400px;
+  --container-max: var(--container-default); /* legacy alias */
   --container-gutter: var(--space-4);
 
   --header-height: 72px;
 
-  /* ---------------------------------------------------------------------
-     Motion
-     --------------------------------------------------------------------- */
-  --transition-fast: 120ms ease;
-  --transition-base: 200ms ease;
+  /* Control sizing, shared by buttons and form fields so they line up. */
+  --control-height-sm: 36px;
+  --control-height-md: 44px;
+  --control-height-lg: 52px;
 }
 
 @media (min-width: 768px) {

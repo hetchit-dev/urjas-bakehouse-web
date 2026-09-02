@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
 
 import { Container } from '@/components/layout/Container'
+import { Button } from '@/components/ui/Button'
+import { buttonClassName } from '@/components/ui/buttonStyles'
 import { env } from '@/lib/env'
 
-import './error-state.css'
+import './state.css'
 
 interface ErrorStateProps {
   error?: unknown
@@ -13,6 +15,10 @@ interface ErrorStateProps {
   onRetry?: () => void
   /** Shows a link back to the homepage. */
   showHomeLink?: boolean
+  /** Skips the Container wrapper when already inside one. */
+  bare?: boolean
+  size?: 'sm' | 'md' | 'lg'
+  className?: string
 }
 
 function getErrorMessage(error: unknown): string | null {
@@ -22,49 +28,56 @@ function getErrorMessage(error: unknown): string | null {
 }
 
 /**
- * The shared error presentation, used by both the React error boundary and the
- * router's error element.
+ * The shared failure state, used by the React error boundary and the router's
+ * error element.
  *
- * The underlying error message is shown in development only — in production it
- * could leak internal detail, and it means nothing to a customer.
+ * `role="alert"` announces the failure as soon as it renders. The underlying
+ * message is shown in development only: in production it risks leaking internal
+ * detail and means nothing to a customer.
  */
 export function ErrorState({
   error,
   title = 'Something went wrong',
-  description = "Sorry about that. The page didn't load properly. Please try again — if it keeps happening, get in touch and we'll help.",
+  description = "Sorry about that — the page didn't load properly. Please try again. If it keeps happening, get in touch and we'll help.",
   onRetry,
   showHomeLink = true,
+  bare = false,
+  size = 'lg',
+  className,
 }: ErrorStateProps) {
   const message = env.isDev ? getErrorMessage(error) : null
 
-  return (
-    <Container width="narrow">
-      <div className="error-state" role="alert">
-        <p className="error-state__mark" aria-hidden="true">
-          ✻
-        </p>
-        <h1 className="error-state__title">{title}</h1>
-        <p className="error-state__description">{description}</p>
-
-        {message ? (
-          <pre className="error-state__detail">
-            <code>{message}</code>
-          </pre>
-        ) : null}
-
-        <div className="error-state__actions">
-          {onRetry ? (
-            <button type="button" className="error-state__button" onClick={onRetry}>
-              Try again
-            </button>
-          ) : null}
-          {showHomeLink ? (
-            <Link to="/" className="error-state__link">
-              Back to home
-            </Link>
-          ) : null}
-        </div>
+  const content = (
+    <div className={['state', `state--${size}`, className].filter(Boolean).join(' ')} role="alert">
+      <div className="state__icon" aria-hidden="true">
+        ✻
       </div>
-    </Container>
+
+      <h1 className="state__title">{title}</h1>
+      <p className="state__description">{description}</p>
+
+      {message ? (
+        <pre className="state__detail">
+          <code>{message}</code>
+        </pre>
+      ) : null}
+
+      <div className="state__actions">
+        {onRetry ? (
+          <Button variant="primary" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+        {showHomeLink ? (
+          <Link to="/" className={buttonClassName({ variant: 'ghost' })}>
+            Back to home
+          </Link>
+        ) : null}
+      </div>
+    </div>
   )
+
+  if (bare) return content
+
+  return <Container width="narrow">{content}</Container>
 }

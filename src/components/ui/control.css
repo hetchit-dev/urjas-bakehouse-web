@@ -1,0 +1,64 @@
+/**
+ * Shared appearance for text-entry controls: Input, Textarea and Select.
+ * Keeping it in one file means the three can never drift apart.
+ */
+
+.control {
+  width: 100%;
+  padding-inline: var(--space-4);
+  background-color: var(--color-surface);
+  border: var(--border-width-base) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.control::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.control:hover:not(:disabled):not([aria-invalid='true']) {
+  border-color: var(--color-border-accent);
+}
+
+.control:focus {
+  border-color: var(--color-accent);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+.control:disabled {
+  background-color: color-mix(in srgb, var(--color-cream) 70%, var(--color-white-warm));
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-surface);
+}
+
+.control[readonly] {
+  background-color: var(--color-cream);
+}
+
+/* ---------- Sizes ---------- */
+
+.control--sm {
+  min-height: var(--control-height-sm);
+  font-size: var(--text-sm);
+}
+
+.control--md {
+  min-height: var(--control-height-md);
+  font-size: var(--text-base);
+}
+
+.control--lg {
+  min-height: var(--control-height-lg);
+  font-size: var(--text-lg);
+}

@@ -1,0 +1,113 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: var(--border-width-hairline) solid transparent;
+  border-radius: var(--radius-pill);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-none);
+  white-space: nowrap;
+}
+
+.badge--sm {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+}
+
+.badge--md {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+}
+
+.badge__icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.badge__icon svg {
+  width: 1em;
+  height: 1em;
+}
+
+/* ---------- Soft (default) ---------- */
+
+.badge--soft.badge--neutral {
+  background-color: var(--color-surface-soft);
+  border-color: var(--color-border);
+  color: var(--color-text-strong);
+}
+
+.badge--soft.badge--pink {
+  background-color: var(--color-pink-wall);
+  border-color: var(--color-pink-light);
+  color: var(--color-text-strong);
+}
+
+.badge--soft.badge--gold {
+  background-color: var(--color-warning-surface);
+  border-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
+  color: var(--color-text-strong);
+}
+
+.badge--soft.badge--green {
+  background-color: var(--color-success-surface);
+  border-color: color-mix(in srgb, var(--color-green) 40%, transparent);
+  color: color-mix(in srgb, var(--color-green) 70%, var(--color-outline));
+}
+
+.badge--soft.badge--blue {
+  background-color: var(--color-info-surface);
+  border-color: color-mix(in srgb, var(--color-blue) 35%, transparent);
+  color: color-mix(in srgb, var(--color-blue) 80%, var(--color-outline));
+}
+
+.badge--soft.badge--chocolate {
+  background-color: color-mix(in srgb, var(--color-chocolate) 10%, var(--color-white-warm));
+  border-color: color-mix(in srgb, var(--color-chocolate) 25%, transparent);
+  color: var(--color-text-strong);
+}
+
+.badge--soft.badge--danger {
+  background-color: var(--color-danger-surface);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+  color: var(--color-danger);
+}
+
+/* ---------- Solid ---------- */
+
+.badge--solid.badge--neutral {
+  background-color: var(--color-chocolate);
+  color: var(--color-text-on-dark);
+}
+
+.badge--solid.badge--pink {
+  background-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.badge--solid.badge--gold {
+  background-color: var(--color-gold);
+  color: var(--color-outline);
+}
+
+.badge--solid.badge--green {
+  background-color: var(--color-green);
+  color: var(--color-text-on-dark);
+}
+
+.badge--solid.badge--blue {
+  background-color: var(--color-blue);
+  color: var(--color-text-on-dark);
+}
+
+.badge--solid.badge--chocolate {
+  background-color: var(--color-chocolate);
+  color: var(--color-text-on-dark);
+}
+
+.badge--solid.badge--danger {
+  background-color: var(--color-danger);
+  color: var(--color-text-on-accent);
+}

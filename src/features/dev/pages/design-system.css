@@ -1,0 +1,123 @@
+/** Layout for the development-only design system gallery. */
+
+.swatch-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  margin: 0;
+}
+
+.swatch {
+  height: 88px;
+  border-bottom: var(--border-hairline);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.swatch__meta {
+  padding: var(--space-3);
+}
+
+.swatch__name {
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.swatch__code {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.swatch__token {
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+  border: var(--border-hairline);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+
+.chip__dot {
+  width: 16px;
+  height: 16px;
+  border: var(--border-width-hairline) solid var(--color-border);
+  border-radius: var(--radius-circle);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.type-label {
+  display: inline-block;
+  min-width: 8ch;
+  margin-right: var(--space-3);
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.ruler {
+  display: flex;
+  align-items: center;
+}
+
+.ruler__bar {
+  height: 16px;
+  background-color: var(--color-pink-light);
+  border-radius: var(--radius-xs);
+}
+
+.radius-demo,
+.shadow-demo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 90px;
+  height: 70px;
+  background-color: var(--color-surface);
+  border: var(--border-hairline);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.shadow-demo {
+  border-radius: var(--radius-card);
+  border-color: transparent;
+}
+
+.card-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.form-grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.skeleton-row {
+  display: flex;
+  gap: var(--space-3);
+}
