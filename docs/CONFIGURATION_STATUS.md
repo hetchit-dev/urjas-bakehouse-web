@@ -48,7 +48,7 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 | Separate dev + prod Appwrite projects | **Yes** / single project | _(pending)_ | ☐ |
 | Static host | **Cloudflare Pages** / Netlify / Vercel / Appwrite Sites | _(pending)_ | ☐ |
 | Transactional email | **Resend** / SendGrid / Appwrite Messaging | _(pending)_ | ☐ |
-| HST itemised at checkout | Yes / **included in price** | _(pending)_ | ☐ |
+| HST itemised at checkout | Yes / **included in price** | Included in price | ☑ |
 | Guest checkout allowed | **Yes** / account required | _(pending)_ | ☐ |
 | Custom domain | e.g. `urjasbakehouse.com` | _(pending)_ | ☐ |
 

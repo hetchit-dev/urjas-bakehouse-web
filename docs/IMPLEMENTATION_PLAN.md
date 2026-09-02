@@ -729,8 +729,11 @@ Assumptions made in this plan (flag any that are wrong before Phase 0):
 1. Pickup only — no shipping, no delivery zones, no shipping-rate logic. (Blueprint says so.)
 2. Currency is CAD only; single storefront locale `en-CA`; no i18n framework in v1.
 3. Guest checkout is allowed; accounts are optional but encouraged.
-4. Taxes are treated as included in displayed prices for v1; if HST must be itemised, it
-   belongs in the server-side total calculation (`create-order`) and the order summary UI.
+4. **Confirmed:** prices are tax-inclusive. HST is not itemised at checkout for v1, so no
+   tax line appears in the cart, checkout summary, order confirmation, or order emails.
+   `taxRateBps` on `site_settings` stays `0` and `taxCents` on every order is `0`. The fields
+   exist so tax can be switched on later without a schema migration — the calculation would
+   then live in `create-order` (server-side) and surface as one extra summary line.
 5. Inventory is a simple per-product / per-variant counter with no reservations before payment.
 6. SPA (no SSR). If organic search becomes a priority, prerendering is the additive next step.
 
@@ -741,4 +744,3 @@ Decisions that need sign-off (tracked in `CONFIGURATION_STATUS.md`):
 - Appwrite **Cloud** vs self-hosted.
 - Hosting target (Cloudflare Pages / Netlify / Appwrite Sites).
 - Transactional email provider for order confirmations (Resend / SendGrid / Appwrite Messaging).
-- Whether HST must be itemised separately at checkout.

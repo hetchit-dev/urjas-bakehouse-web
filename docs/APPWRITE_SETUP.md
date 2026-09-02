@@ -488,7 +488,9 @@ Exactly one document, created manually with **Document ID = `default`**.
 | `tiktokUrl` | URL | No | — | No |
 | `youtubeUrl` | URL | No | — | No |
 
-`taxRateBps` is basis points (`1300` = 13 % HST). `openingHours` is a JSON string.
+`taxRateBps` is basis points (`1300` = 13 % HST). **Leave it at `0` — v1 prices are
+tax-inclusive and HST is not itemised.** The attribute exists so tax can be enabled later
+without a schema change. `openingHours` is a JSON string.
 **Indexes:** none required (single document read by ID).
 
 → `VITE_APPWRITE_COLLECTION_SITE_SETTINGS`
