@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Container } from '@/components/layout/Container'
+import { AppImage, ContentImage, PlaceholderImage, ProductImage } from '@/components/media'
 import { Section } from '@/components/layout/Section'
 import { SectionHeading } from '@/components/layout/SectionHeading'
 import { EmptyState } from '@/components/feedback/EmptyState'
@@ -303,6 +304,94 @@ export function DesignSystemPage() {
               <a href="#main">link</a> inside.
             </p>
           </Card>
+        </div>
+      </Section>
+
+      {/* ---------------- Images ---------------- */}
+      <Section
+        title="Images"
+        description="Final photography does not exist yet. Every slot reserves its space and falls back to the branded placeholder."
+      >
+        <SectionHeading as="h3" size="sm" title="Aspect ratios" />
+        <div className="media-grid">
+          {(
+            [
+              ['square', 'Kunafa Pistachio Cheesecake'],
+              ['portrait', 'Three-tier celebration cake'],
+              ['landscape', 'Assorted celebration cakes'],
+              ['wide', "Urja's Bakehouse storefront"],
+            ] as const
+          ).map(([ratio, description]) => (
+            <div key={ratio}>
+              <PlaceholderImage ratio={ratio} alt={description} rounded="card" />
+              <p className="media-caption">
+                <span className="type-label">{ratio}</span>
+                {description}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <Divider spacing="lg" />
+
+        <SectionHeading
+          as="h3"
+          size="sm"
+          title="Fallback behaviour"
+          description="A missing file id and a broken URL both resolve to the same placeholder, at the same size."
+        />
+        <div className="media-grid">
+          <div>
+            <ProductImage alt="Chocolate Walnut Brownie with Nutella" />
+            <p className="media-caption">
+              <span className="type-label">no fileId</span>ProductImage
+            </p>
+          </div>
+
+          <div>
+            <ContentImage ratio="square" alt="Urja holding a tray of freshly baked cupcakes" />
+            <p className="media-caption">
+              <span className="type-label">no fileId</span>ContentImage
+            </p>
+          </div>
+
+          <div>
+            <AppImage
+              src="/placeholders/this-file-does-not-exist.jpg"
+              alt="Deliberately broken image source"
+              rounded="card"
+            />
+            <p className="media-caption">
+              <span className="type-label">onError</span>Broken URL
+            </p>
+          </div>
+
+          <div>
+            <AppImage
+              src="/placeholders/bakehouse-mark.svg"
+              alt="The placeholder mark loaded as a real image"
+              fit="contain"
+              rounded="card"
+            />
+            <p className="media-caption">
+              <span className="type-label">loads</span>Real &lt;img&gt;, fit=contain
+            </p>
+          </div>
+        </div>
+
+        <Divider spacing="lg" />
+
+        <SectionHeading as="h3" size="sm" title="Small slots" />
+        <div className="chip-row">
+          <div style={{ width: 64 }}>
+            <PlaceholderImage ratio="square" alt="Cart line item thumbnail" rounded="sm" />
+          </div>
+          <div style={{ width: 96 }}>
+            <PlaceholderImage ratio="square" alt="Gallery thumbnail" rounded="sm" />
+          </div>
+          <div style={{ width: 72 }}>
+            <PlaceholderImage ratio="square" alt="Urja's avatar" rounded="circle" label={false} />
+          </div>
         </div>
       </Section>
 

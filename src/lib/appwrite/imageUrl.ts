@@ -1,0 +1,103 @@
+/**
+ * Builds Appwrite Storage image URLs.
+ *
+ * This is deliberately a pure string builder rather than a wrapper around the
+ * Appwrite SDK: image URLs end up in `src` and `srcSet` attributes, so they
+ * must be cheap to produce during render and must not require a configured
+ * client. Nothing here performs a request.
+ *
+ * Every value used is public — the endpoint, the project id and a file id. See
+ * docs/APPWRITE_SETUP.md §12.
+ */
+
+import { optionalEnv } from '@/lib/env'
+
+export type ImageOutputFormat = 'webp' | 'jpg' | 'png' | 'avif'
+
+export interface AppwriteImageOptions {
+  /** Requested width in CSS pixels. Appwrite scales and caches per size. */
+  width?: number
+  /** Requested height. Omit to let the width drive the aspect ratio. */
+  height?: number
+  /** 0–100. Defaults to 80, which is a sensible balance for food photography. */
+  quality?: number
+  /** Defaults to webp — broadly supported and much smaller than jpg. */
+  output?: ImageOutputFormat
+  /** How the image is fitted when both dimensions are given. */
+  gravity?: 'center' | 'top' | 'bottom' | 'left' | 'right'
+}
+
+/** Default responsive widths. Covers a product card through a full-bleed hero. */
+export const DEFAULT_IMAGE_WIDTHS = [320, 480, 640, 960, 1280, 1920] as const
+
+function getConfig(): { endpoint: string; projectId: string } | null {
+  const endpoint = optionalEnv('VITE_APPWRITE_ENDPOINT', '')
+  const projectId = optionalEnv('VITE_APPWRITE_PROJECT_ID', '')
+
+  if (endpoint.length === 0 || projectId.length === 0) return null
+
+  return { endpoint: endpoint.replace(/\/+$/, ''), projectId }
+}
+
+/**
+ * Returns a preview URL for a stored file, or `null` when Appwrite is not
+ * configured or no file id was given.
+ *
+ * `null` is a normal result, not an error — during development no bucket is
+ * configured and no product has images yet, so callers fall back to the
+ * placeholder.
+ */
+export function buildAppwriteImageUrl(
+  bucketId: string | undefined,
+  fileId: string | undefined,
+  options: AppwriteImageOptions = {},
+): string | null {
+  if (!bucketId || !fileId) return null
+
+  const config = getConfig()
+  if (!config) return null
+
+  const { width, height, quality = 80, output = 'webp', gravity } = options
+
+  const url = new URL(
+    `${config.endpoint}/storage/buckets/${encodeURIComponent(bucketId)}/files/${encodeURIComponent(fileId)}/preview`,
+  )
+
+  url.searchParams.set('project', config.projectId)
+  if (width !== undefined) url.searchParams.set('width', String(Math.round(width)))
+  if (height !== undefined) url.searchParams.set('height', String(Math.round(height)))
+  if (gravity !== undefined) url.searchParams.set('gravity', gravity)
+  url.searchParams.set('quality', String(quality))
+  url.searchParams.set('output', output)
+
+  return url.toString()
+}
+
+/**
+ * Builds a `srcSet` across the given widths so the browser can pick the
+ * cheapest image that fits. Returns `null` when a URL cannot be built.
+ */
+export function buildAppwriteSrcSet(
+  bucketId: string | undefined,
+  fileId: string | undefined,
+  widths: readonly number[] = DEFAULT_IMAGE_WIDTHS,
+  options: Omit<AppwriteImageOptions, 'width'> = {},
+): string | null {
+  if (!bucketId || !fileId) return null
+
+  const entries = widths
+    .map((width) => {
+      const url = buildAppwriteImageUrl(bucketId, fileId, { ...options, width })
+      return url ? `${url} ${width}w` : null
+    })
+    .filter((entry): entry is string => entry !== null)
+
+  return entries.length > 0 ? entries.join(', ') : null
+}
+
+/** Bucket ids, read from the environment. Empty until Appwrite is provisioned. */
+export const imageBuckets = {
+  product: optionalEnv('VITE_APPWRITE_BUCKET_PRODUCT_IMAGES', ''),
+  content: optionalEnv('VITE_APPWRITE_BUCKET_CONTENT_IMAGES', ''),
+  brand: optionalEnv('VITE_APPWRITE_BUCKET_BRAND_ASSETS', ''),
+} as const

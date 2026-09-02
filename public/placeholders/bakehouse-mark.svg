@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Urja's Bakehouse — neutral placeholder mark.
+
+  Deliberately plain: a simple cupcake outline in the brand pink, drawn to sit
+  quietly behind an "Image coming soon" caption. This is scaffolding, not
+  artwork — final imagery is produced once the layout is settled.
+
+  Colours are the locked brand palette (#E9788B pink, #C98F68 wood).
+-->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 64 64"
+  fill="none"
+  stroke="#E9788B"
+  stroke-width="2.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role="img"
+  aria-label="Urja's Bakehouse placeholder"
+>
+  <!-- cupcake case -->
+  <path d="M17 34h30l-3.5 19a3 3 0 0 1-3 2.5H23.5a3 3 0 0 1-3-2.5L17 34Z" />
+  <!-- case pleats -->
+  <path d="M27 36.5 25.5 55M37 36.5 38.5 55" stroke="#C98F68" stroke-width="2" opacity="0.6" />
+  <!-- frosting swirl -->
+  <path d="M17 34c0-5 3.5-8 7-8 0-4.5 3.5-8 8-8s8 3.5 8 8c3.5 0 7 3 7 8" />
+  <!-- cherry -->
+  <circle cx="32" cy="12" r="3.25" />
+</svg>

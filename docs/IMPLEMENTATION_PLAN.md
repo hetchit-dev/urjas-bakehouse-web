@@ -322,22 +322,36 @@ no colour props — variants only. A development-only gallery of the whole set r
 ### 6.4 Images and placeholders (per `Plans/CLAUDE.md`)
 
 Final photography does not exist. **No stock images, no downloads, no external URLs.**
+Everything lives in `src/components/media/` and is built so that replacing placeholders with
+real photography is a *data* change, never a markup or layout change.
 
-- `PlaceholderImage` — renders a locally generated SVG/PNG placeholder from
-  `public/placeholders/` (soft cream ground, pink outline, small cupcake mark), sized by a
-  required `aspectRatio` prop.
-- `ProductImage` — takes an optional Appwrite `fileId`; when absent (which is every product
-  today) it falls back to `PlaceholderImage`. When real images land, only this component's
-  URL builder changes.
-- Every image requires descriptive `alt` text — decorative art passes `alt=""` plus
-  `aria-hidden`. Examples: "Kunafa Pistachio Cheesecake", "Urja holding a tray of freshly
-  baked cupcakes", "Urja's Bakehouse storefront".
-- Aspect ratios are fixed per slot (product card 1:1, hero 16:9, category tile 4:3) to
-  prevent layout shift when real photography replaces placeholders.
-- `Assets/*.png` are 1.7–2.3 MB source files. They are **not** shipped as-is; web-optimised
-  derivatives (WebP, responsive widths) go in `public/` or an Appwrite bucket later.
+- `AppImage` — the primitive the others are built on. The wrapper owns the `aspect-ratio`, so
+  a slot is the correct size before the file arrives or if it never does; the `<img>` fills it
+  absolutely. Lazy by default, `priority` opts a hero into `loading="eager"` plus
+  `fetchpriority="high"`. Supports `object-fit` and `object-position`. A missing or failed
+  `src` falls back to the placeholder at identical dimensions.
+- `ProductImage` — takes an Appwrite `fileId` from `product.imageFileIds` and resolves a
+  responsive WebP `srcSet`. Defaults to a square slot.
+- `ContentImage` — the same for CMS and marketing imagery, reading the content or brand
+  bucket. Defaults to a wide slot.
+- `PlaceholderImage` — the branded stand-in: a plain cupcake mark
+  (`public/placeholders/bakehouse-mark.svg`) over a tinted ground with an "Image coming soon"
+  caption. Deliberately not artwork.
+- `lib/appwrite/imageUrl.ts` — a pure URL builder for Appwrite's preview endpoint. It performs
+  no request and needs no configured client, and returns `null` when Appwrite is unconfigured,
+  which is what makes the placeholder fallback work in an empty project.
 
----
+**Alt text is a required prop everywhere**, including on the placeholder: the stand-in carries
+the description of the image that will replace it, so a screen reader hears "Kunafa Pistachio
+Cheesecake" rather than "image coming soon" repeated down the page. Decorative art passes
+`alt=""`, which also sets `aria-hidden`.
+
+Aspect ratios are named (`square`, `portrait`, `landscape`, `wide`, `ultrawide`) rather than
+free numbers, so every product card on the site is the same shape and a ratio can be changed
+in one place.
+
+`Assets/*.png` are 1.7–2.3 MB source files. They are **not** shipped as-is; web-optimised
+derivatives go in an Appwrite bucket once the real artwork exists.
 
 ## 7. State management
 

@@ -236,8 +236,8 @@ Names only. Values live in `.env.local` (developers) and the host's dashboard (d
 | Brand palette tokens implemented | ☑ | Locked palette from `Assets/Color codes.png`; all other colours derived with `color-mix`. |
 | Display + body typefaces chosen and licensed | ☐ | `--font-display` / `--font-sans` currently resolve to system fonts — no external font request. |
 | Logo exported for web (SVG/PNG, favicon, OG) | ☐ | Source: `Assets/Logo - Urja's Bakehouse.png`. |
-| Placeholder image system | ☐ | `public/placeholders/` + `PlaceholderImage`/`ProductImage`. |
-| Final product photography | ☐ | Not available yet — placeholders until then. |
+| Placeholder image system | ☑ | `src/components/media/` — AppImage, ProductImage, ContentImage, PlaceholderImage; mark at `public/placeholders/bakehouse-mark.svg`. |
+| Final product photography | ☐ | Not available yet. Upload to the `product-images` bucket and store the file id on the product — no code change needed. |
 | Product copy (names, descriptions, ingredients, allergens) | ☐ | Needed from the business. |
 | Real pricing per product and weight tier | ☐ | Blueprint figures are illustrative. |
 | Pickup address, hours, lead time | ☐ | Goes into `site_settings`. |

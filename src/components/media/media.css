@@ -1,0 +1,127 @@
+/**
+ * Shared image styling.
+ *
+ * Every image slot is a ratio box: the wrapper owns the `aspect-ratio`, and the
+ * `<img>` fills it absolutely. That reserves the space before the file loads,
+ * so an image arriving late never pushes the page around.
+ */
+
+.media {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--color-pink-wall) 45%, var(--color-cream));
+
+  /*
+   * Makes the slot a query container so its contents can respond to the space
+   * they were given rather than to the viewport — a product card thumbnail and
+   * a hero use the same component at very different sizes.
+   */
+  container: media / inline-size;
+}
+
+.media__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Fades in once decoded, so a slow image does not pop. */
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+
+.media__img--loaded {
+  opacity: 1;
+}
+
+/* ---------- object-fit ---------- */
+
+.media__img--cover {
+  object-fit: cover;
+}
+
+.media__img--contain {
+  object-fit: contain;
+}
+
+.media__img--fill {
+  object-fit: fill;
+}
+
+.media__img--none {
+  object-fit: none;
+}
+
+.media__img--scale-down {
+  object-fit: scale-down;
+}
+
+/* ---------- Radii ---------- */
+
+.media--rounded-none {
+  border-radius: 0;
+}
+
+.media--rounded-sm {
+  border-radius: var(--radius-sm);
+}
+
+.media--rounded-md {
+  border-radius: var(--radius-md);
+}
+
+.media--rounded-card {
+  border-radius: var(--radius-card);
+}
+
+.media--rounded-lg {
+  border-radius: var(--radius-lg);
+}
+
+.media--rounded-circle {
+  border-radius: var(--radius-circle);
+}
+
+/* ---------- Placeholder ---------- */
+
+.media--placeholder {
+  border: var(--border-width-hairline) dashed
+    color-mix(in srgb, var(--color-pink-light) 70%, transparent);
+}
+
+.media__placeholder-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.media__placeholder-mark {
+  width: clamp(28px, 22%, 56px);
+  height: auto;
+  opacity: 0.75;
+}
+
+.media__placeholder-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-snug);
+}
+
+/*
+ * Below roughly 120px the caption competes with the mark, so the mark stands
+ * alone. Container queries keep this tied to the slot, not the viewport.
+ */
+@container media (max-width: 120px) {
+  .media__placeholder-label {
+    display: none;
+  }
+}

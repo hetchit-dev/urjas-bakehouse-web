@@ -15,6 +15,10 @@ interface ImportMetaEnv {
   readonly VITE_APPWRITE_ENDPOINT?: string
   readonly VITE_APPWRITE_PROJECT_ID?: string
   readonly VITE_APPWRITE_DATABASE_ID?: string
+
+  readonly VITE_APPWRITE_BUCKET_PRODUCT_IMAGES?: string
+  readonly VITE_APPWRITE_BUCKET_CONTENT_IMAGES?: string
+  readonly VITE_APPWRITE_BUCKET_BRAND_ASSETS?: string
 }
 
 interface ImportMeta {
