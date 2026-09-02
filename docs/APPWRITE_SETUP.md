@@ -1,0 +1,823 @@
+# Appwrite Setup — Urja's Bakehouse
+
+Step-by-step provisioning guide. Follow it top to bottom; each section tells you exactly
+where in the console to click and which value to copy into which environment variable.
+
+**Before you start:** nothing here requires application code. When you finish, every ID in
+`.env.example` will have a real value and the app can be built against a working backend.
+
+> **Console naming note.** Appwrite renamed some concepts in recent versions. If your console
+> shows **Tables / Columns / Rows** instead of **Collections / Attributes / Documents**, they
+> are the same things:
+> `Database → Collection → Attribute → Document` ≡ `TablesDB → Table → Column → Row`.
+> This guide uses the Collections/Attributes wording and notes the alternative where it matters.
+
+**Golden rule:** the only Appwrite values allowed in the frontend are the **endpoint**, the
+**project ID**, and non-secret **resource IDs**. An **API key never goes into a `VITE_*`
+variable** — it lives only in Appwrite Function environment variables.
+
+---
+
+## 1. Create the Appwrite project
+
+1. Go to <https://cloud.appwrite.io> and sign in (or create an account).
+   *Self-hosting instead? Everything below is identical except the endpoint in §3.*
+2. Pick or create an **Organization** (e.g. `Hetchit`).
+3. Click **Create project**.
+4. **Name:** `urjas-bakehouse-prod`
+5. **Project ID:** click the edit (pencil) icon next to the auto-generated ID and set it to
+   `urjas-bakehouse-prod`. A readable ID makes every later step easier.
+6. **Region:** choose the region closest to Toronto (e.g. `Frankfurt`/`New York` — pick the
+   nearest available; latency matters for the admin screens).
+7. Click **Create**.
+
+**Recommended:** repeat steps 3–7 to create a second project named `urjas-bakehouse-dev`.
+Use it for local development and preview deploys so test orders never touch live data. Every
+section of this guide must then be performed twice, once per project.
+
+---
+
+## 2. Add the Web platform (required — without this, CORS blocks everything)
+
+1. In the project, open **Overview** (or **Settings → Platforms**).
+2. Click **Add platform → Web App**.
+3. **Name:** `Local development`
+4. **Hostname:** `localhost`
+   Enter the hostname only — no protocol, no port, no trailing slash.
+5. Click **Next / Skip optional steps → Done**.
+
+Repeat **Add platform → Web App** for every hostname the site will run on:
+
+| Name | Hostname |
+|------|----------|
+| Local development | `localhost` |
+| Preview deploys | `*.pages.dev` (Cloudflare) or `*.netlify.app` (Netlify) |
+| Production | `urjasbakehouse.com` |
+| Production (www) | `www.urjasbakehouse.com` |
+
+> If the app ever fails with a CORS error in the browser console, the cause is almost always a
+> missing hostname here.
+
+---
+
+## 3. Find the Project ID and API Endpoint
+
+**Project ID**
+- Console → **Settings** (project settings, gear icon) → **Project ID** field. Copy it.
+- It is also visible in the browser URL: `https://cloud.appwrite.io/console/project-<PROJECT_ID>/…`
+- → `VITE_APPWRITE_PROJECT_ID`
+
+**API Endpoint**
+- Console → **Settings** → **API Endpoint**, or **Overview → Integrations / Web SDK snippet**.
+- Appwrite Cloud value: `https://cloud.appwrite.io/v1`
+  (some regions show `https://<region>.cloud.appwrite.io/v1` — copy exactly what the console shows)
+- Self-hosted value: `https://<your-domain>/v1`
+- → `VITE_APPWRITE_ENDPOINT`
+
+---
+
+## 4. Create the database
+
+1. Left sidebar → **Databases** (labelled **TablesDB** in newer versions).
+2. Click **Create database**.
+3. **Name:** `Urja's Bakehouse`
+4. **Database ID:** click the pencil icon and set it to `bakehouse` (do not accept the random ID).
+5. Click **Create**.
+
+- Copy the Database ID → `VITE_APPWRITE_DATABASE_ID`
+- Find it later at: **Databases → Urja's Bakehouse → Settings → Database ID**
+
+---
+
+## 5. Collections
+
+Create each collection below inside the `bakehouse` database:
+**Databases → bakehouse → Create collection**, set the **Name**, then click the pencil icon on
+the **Collection ID** and type the ID given here (do not use the random ID — the IDs below are
+what `.env.example` expects).
+
+For each collection, then:
+- add every attribute in its table (**Attributes** tab → **Create attribute**),
+- add every index (**Indexes** tab → **Create index**),
+- set permissions (**Settings** tab → **Permissions**) per §6.
+
+**Attribute-type cheat sheet**
+
+| Table says | Console choice | Notes |
+|-----------|----------------|-------|
+| `String(n)` | String, Size = `n` | Size is max characters; you cannot shrink it later. |
+| `Integer` | Integer | Optional Min/Max. **All money is stored in cents** (`4200` = `$42.00`). |
+| `Boolean` | Boolean | |
+| `Datetime` | Datetime | ISO 8601, stored UTC. |
+| `Email` | Email | Format-validated string. |
+| `Url` | URL | Format-validated string. |
+| `Enum[a,b]` | Enum, one element per line | |
+| `String(n)[]` | String, Size = `n`, toggle **Array** on | Arrays cannot be `required` and cannot have a default. |
+
+> Appwrite rule: an attribute cannot be both **required** and have a **default**. Where the
+> table shows both, choose **required = off** and set the default.
+
+---
+
+### 5.1 `categories` — Collection ID: `categories`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `name` | String(128) | Yes | — | No |
+| `slug` | String(128) | Yes | — | No |
+| `description` | String(500) | No | — | No |
+| `imageFileId` | String(64) | No | — | No |
+| `sortOrder` | Integer (min 0) | No | `0` | No |
+| `isActive` | Boolean | No | `true` | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_slug` | Unique | `slug` | ASC |
+| `idx_active_sort` | Key | `isActive`, `sortOrder` | ASC, ASC |
+
+Seed rows: Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
+→ `VITE_APPWRITE_COLLECTION_CATEGORIES`
+
+---
+
+### 5.2 `products` — Collection ID: `products`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `name` | String(200) | Yes | — | No |
+| `slug` | String(200) | Yes | — | No |
+| `shortDescription` | String(300) | No | — | No |
+| `description` | String(5000) | No | — | No |
+| `categoryId` | String(64) | Yes | — | No |
+| `type` | Enum[`standard`,`customizable`] | No | `standard` | No |
+| `basePriceCents` | Integer (min 0, max 10000000) | Yes | — | No |
+| `compareAtPriceCents` | Integer (min 0) | No | — | No |
+| `currency` | String(3) | No | `CAD` | No |
+| `sku` | String(64) | No | — | No |
+| `stock` | Integer (min 0) | No | `0` | No |
+| `lowStockThreshold` | Integer (min 0) | No | `5` | No |
+| `trackInventory` | Boolean | No | `true` | No |
+| `imageFileIds` | String(64)[] | No | — | **Yes** |
+| `badges` | String(32)[] | No | — | **Yes** |
+| `dietaryTags` | String(32)[] | No | — | **Yes** |
+| `ingredients` | String(2000) | No | — | No |
+| `allergens` | String(1000) | No | — | No |
+| `storageInfo` | String(1000) | No | — | No |
+| `pickupInfo` | String(1000) | No | — | No |
+| `isActive` | Boolean | No | `true` | No |
+| `isFeatured` | Boolean | No | `false` | No |
+| `isBestSeller` | Boolean | No | `false` | No |
+| `sortOrder` | Integer | No | `0` | No |
+| `seoTitle` | String(200) | No | — | No |
+| `seoDescription` | String(300) | No | — | No |
+
+Allowed `badges` values: `best_seller`, `eggless`, `handmade`, `no_preservatives`, `pickup_only`.
+Allowed `dietaryTags` values: `eggless`, `nut_free`, `gluten_free`, `vegetarian`, `contains_nuts`, `contains_dairy`.
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_slug` | Unique | `slug` | ASC |
+| `idx_category_active` | Key | `categoryId`, `isActive` | ASC, ASC |
+| `idx_active_sort` | Key | `isActive`, `sortOrder` | ASC, ASC |
+| `idx_price` | Key | `basePriceCents` | ASC |
+| `idx_type` | Key | `type` | ASC |
+| `idx_bestseller` | Key | `isBestSeller` | ASC |
+| `idx_search` | Fulltext | `name` | ASC |
+
+→ `VITE_APPWRITE_COLLECTION_PRODUCTS`
+
+---
+
+### 5.3 `product_variants` — Collection ID: `product_variants`
+
+Weight tiers for customizable cakes (500 g … 4 kg), one document per tier per product.
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `productId` | String(64) | Yes | — | No |
+| `label` | String(64) | Yes | — | No |
+| `weightGrams` | Integer (min 0) | No | — | No |
+| `priceCents` | Integer (min 0) | Yes | — | No |
+| `sku` | String(64) | No | — | No |
+| `stock` | Integer (min 0) | No | `0` | No |
+| `isActive` | Boolean | No | `true` | No |
+| `sortOrder` | Integer | No | `0` | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_product` | Key | `productId` | ASC |
+| `idx_product_sort` | Key | `productId`, `sortOrder` | ASC, ASC |
+| `idx_sku` | Key | `sku` | ASC |
+
+> `sku` uses a **Key** index, not Unique: Appwrite unique indexes conflict across multiple
+> empty values. SKU uniqueness is enforced in the admin form instead.
+
+→ `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS`
+
+---
+
+### 5.4 `product_flavours` — Collection ID: `product_flavours`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `productId` | String(64) | Yes | — | No |
+| `name` | String(64) | Yes | — | No |
+| `slug` | String(64) | Yes | — | No |
+| `priceDeltaCents` | Integer | No | `0` | No |
+| `isActive` | Boolean | No | `true` | No |
+| `sortOrder` | Integer | No | `0` | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_product` | Key | `productId` | ASC |
+| `idx_product_sort` | Key | `productId`, `sortOrder` | ASC, ASC |
+
+→ `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS`
+
+---
+
+### 5.5 `orders` — Collection ID: `orders`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `orderNumber` | String(32) | Yes | — | No |
+| `userId` | String(64) | No | — | No |
+| `email` | Email | Yes | — | No |
+| `firstName` | String(100) | Yes | — | No |
+| `lastName` | String(100) | Yes | — | No |
+| `phone` | String(32) | Yes | — | No |
+| `status` | Enum[`pending_payment`,`confirmed`,`preparing`,`ready`,`completed`,`cancelled`,`refunded`] | No | `pending_payment` | No |
+| `paymentStatus` | Enum[`unpaid`,`processing`,`paid`,`failed`,`refunded`] | No | `unpaid` | No |
+| `paymentMethod` | Enum[`stripe`,`pay_at_pickup`] | No | — | No |
+| `subtotalCents` | Integer (min 0) | Yes | — | No |
+| `pickupFeeCents` | Integer (min 0) | No | `0` | No |
+| `taxCents` | Integer (min 0) | No | `0` | No |
+| `discountCents` | Integer (min 0) | No | `0` | No |
+| `totalCents` | Integer (min 0) | Yes | — | No |
+| `currency` | String(3) | No | `CAD` | No |
+| `itemCount` | Integer (min 0) | No | `0` | No |
+| `pickupDate` | Datetime | Yes | — | No |
+| `pickupSlotId` | String(64) | No | — | No |
+| `pickupWindow` | String(64) | No | — | No |
+| `pickupLocation` | String(300) | No | — | No |
+| `customerNote` | String(1000) | No | — | No |
+| `adminNote` | String(1000) | No | — | No |
+| `marketingOptIn` | Boolean | No | `false` | No |
+| `idempotencyKey` | String(64) | Yes | — | No |
+| `stripePaymentIntentId` | String(64) | No | — | No |
+| `stripeChargeId` | String(64) | No | — | No |
+| `confirmedAt` | Datetime | No | — | No |
+| `readyAt` | Datetime | No | — | No |
+| `completedAt` | Datetime | No | — | No |
+| `cancelledAt` | Datetime | No | — | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_order_number` | Unique | `orderNumber` | ASC |
+| `idx_idempotency` | Unique | `idempotencyKey` | ASC |
+| `idx_user` | Key | `userId` | ASC |
+| `idx_status_pickup` | Key | `status`, `pickupDate` | ASC, ASC |
+| `idx_pickup_date` | Key | `pickupDate` | DESC |
+| `idx_email` | Key | `email` | ASC |
+| `idx_payment_intent` | Key | `stripePaymentIntentId` | ASC |
+
+`orderNumber` format: `UB-YYYY-NNNNN` (e.g. `UB-2026-00125`), generated server-side from the
+`counters` collection.
+
+→ `VITE_APPWRITE_COLLECTION_ORDERS`
+
+---
+
+### 5.6 `order_items` — Collection ID: `order_items`
+
+Values are **snapshots** taken at purchase time. They must never be recalculated from the live
+product later — a price change must not rewrite history.
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `orderId` | String(64) | Yes | — | No |
+| `orderNumber` | String(32) | Yes | — | No |
+| `productId` | String(64) | Yes | — | No |
+| `productName` | String(200) | Yes | — | No |
+| `productSlug` | String(200) | No | — | No |
+| `imageFileId` | String(64) | No | — | No |
+| `type` | Enum[`standard`,`customizable`] | No | `standard` | No |
+| `variantId` | String(64) | No | — | No |
+| `variantLabel` | String(64) | No | — | No |
+| `flavourId` | String(64) | No | — | No |
+| `flavourLabel` | String(64) | No | — | No |
+| `message` | String(200) | No | — | No |
+| `unitPriceCents` | Integer (min 0) | Yes | — | No |
+| `quantity` | Integer (min 1) | Yes | — | No |
+| `lineTotalCents` | Integer (min 0) | Yes | — | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_order` | Key | `orderId` | ASC |
+| `idx_order_number` | Key | `orderNumber` | ASC |
+| `idx_product` | Key | `productId` | ASC |
+
+→ `VITE_APPWRITE_COLLECTION_ORDER_ITEMS`
+
+---
+
+### 5.7 `customer_profiles` — Collection ID: `customer_profiles`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `userId` | String(64) | Yes | — | No |
+| `firstName` | String(100) | Yes | — | No |
+| `lastName` | String(100) | Yes | — | No |
+| `email` | Email | Yes | — | No |
+| `phone` | String(32) | No | — | No |
+| `marketingOptIn` | Boolean | No | `false` | No |
+| `stripeCustomerId` | String(64) | No | — | No |
+| `adminNote` | String(1000) | No | — | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_user` | Unique | `userId` | ASC |
+| `idx_email` | Key | `email` | ASC |
+
+→ `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES`
+
+---
+
+### 5.8 `addresses` — Collection ID: `addresses`
+
+Not used for shipping (pickup only) — it backs the **Addresses** screen in the account area and
+future billing needs.
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `userId` | String(64) | Yes | — | No |
+| `label` | String(64) | No | — | No |
+| `line1` | String(200) | Yes | — | No |
+| `line2` | String(200) | No | — | No |
+| `city` | String(100) | Yes | — | No |
+| `province` | String(100) | Yes | — | No |
+| `postalCode` | String(20) | Yes | — | No |
+| `country` | String(2) | No | `CA` | No |
+| `isDefault` | Boolean | No | `false` | No |
+
+**Indexes:** `idx_user` — Key — `userId` ASC
+
+→ `VITE_APPWRITE_COLLECTION_ADDRESSES`
+
+---
+
+### 5.9 `pickup_slots` — Collection ID: `pickup_slots`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `date` | Datetime | Yes | — | No |
+| `startTime` | String(8) | Yes | — | No |
+| `endTime` | String(8) | Yes | — | No |
+| `label` | String(64) | Yes | — | No |
+| `capacity` | Integer (min 0) | No | `10` | No |
+| `bookedCount` | Integer (min 0) | No | `0` | No |
+| `isActive` | Boolean | No | `true` | No |
+
+`startTime`/`endTime` are 24-hour `HH:MM` strings; `label` is the display form
+(`"2:00 PM – 4:00 PM"`).
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_date_active` | Key | `date`, `isActive` | ASC, ASC |
+| `idx_date` | Key | `date` | ASC |
+
+→ `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS`
+
+---
+
+### 5.10 `testimonials` — Collection ID: `testimonials`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `authorName` | String(100) | Yes | — | No |
+| `quote` | String(600) | Yes | — | No |
+| `rating` | Integer (min 1, max 5) | No | `5` | No |
+| `location` | String(100) | No | — | No |
+| `isPublished` | Boolean | No | `false` | No |
+| `sortOrder` | Integer | No | `0` | No |
+
+**Indexes:** `idx_published_sort` — Key — `isPublished`, `sortOrder` ASC, ASC
+
+→ `VITE_APPWRITE_COLLECTION_TESTIMONIALS`
+
+---
+
+### 5.11 `content_blocks` — Collection ID: `content_blocks`
+
+Keyed CMS blocks for homepage sections and chrome.
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `key` | String(100) | Yes | — | No |
+| `payload` | String(20000) | Yes | — | No |
+| `isPublished` | Boolean | No | `true` | No |
+| `updatedBy` | String(64) | No | — | No |
+
+`payload` holds JSON validated against a per-key schema in the app. Planned keys:
+`home.hero`, `home.categories`, `home.best_sellers`, `home.whos_urja`, `home.badges`,
+`home.about`, `home.testimonials`, `footer.columns`, `announcement.bar`.
+
+**Indexes:** `idx_key` — Unique — `key` ASC
+
+→ `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS`
+
+---
+
+### 5.12 `pages` — Collection ID: `pages`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `slug` | String(100) | Yes | — | No |
+| `title` | String(200) | Yes | — | No |
+| `body` | String(50000) | Yes | — | No |
+| `seoTitle` | String(200) | No | — | No |
+| `seoDescription` | String(300) | No | — | No |
+| `isPublished` | Boolean | No | `true` | No |
+
+Seed slugs: `about`, `faq`, `ingredients`, `returns`, `privacy`, `terms`, `contact`.
+
+**Indexes:** `idx_slug` — Unique — `slug` ASC
+
+→ `VITE_APPWRITE_COLLECTION_PAGES`
+
+---
+
+### 5.13 `site_settings` — Collection ID: `site_settings`
+
+Exactly one document, created manually with **Document ID = `default`**.
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `businessName` | String(120) | No | `Urja's Bakehouse` | No |
+| `pickupAddress` | String(300) | Yes | — | No |
+| `pickupCity` | String(100) | No | `Toronto` | No |
+| `pickupProvince` | String(100) | No | `ON` | No |
+| `pickupPostalCode` | String(20) | No | — | No |
+| `openingHours` | String(2000) | No | — | No |
+| `contactEmail` | Email | Yes | — | No |
+| `contactPhone` | String(32) | No | — | No |
+| `pickupFeeCents` | Integer (min 0) | No | `0` | No |
+| `taxRateBps` | Integer (min 0, max 10000) | No | `0` | No |
+| `currency` | String(3) | No | `CAD` | No |
+| `orderLeadTimeHours` | Integer (min 0) | No | `48` | No |
+| `announcementText` | String(300) | No | — | No |
+| `announcementEnabled` | Boolean | No | `false` | No |
+| `instagramUrl` | URL | No | — | No |
+| `facebookUrl` | URL | No | — | No |
+| `tiktokUrl` | URL | No | — | No |
+| `youtubeUrl` | URL | No | — | No |
+
+`taxRateBps` is basis points (`1300` = 13 % HST). `openingHours` is a JSON string.
+**Indexes:** none required (single document read by ID).
+
+→ `VITE_APPWRITE_COLLECTION_SITE_SETTINGS`
+
+---
+
+### 5.14 `contact_messages` — Collection ID: `contact_messages`
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `name` | String(120) | Yes | — | No |
+| `email` | Email | Yes | — | No |
+| `phone` | String(32) | No | — | No |
+| `subject` | String(200) | No | — | No |
+| `message` | String(3000) | Yes | — | No |
+| `status` | Enum[`new`,`read`,`replied`,`archived`] | No | `new` | No |
+| `source` | String(64) | No | `contact_form` | No |
+
+**Indexes:** `idx_status` — Key — `status` ASC
+
+→ `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES`
+
+---
+
+### 5.15 `counters` — Collection ID: `counters`
+
+Backs sequential order numbers. **Server-only — no client role may read or write it.**
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `key` | String(64) | Yes | — | No |
+| `value` | Integer (min 0) | No | `0` | No |
+
+**Indexes:** `idx_key` — Unique — `key` ASC
+
+Seed one document per year with Document ID = the key, e.g. `order_number_2026` with
+`key = "order_number_2026"`, `value = 0`.
+
+→ `VITE_APPWRITE_COLLECTION_COUNTERS` *(optional in the frontend env — the Function needs it,
+the browser does not)*
+
+---
+
+## 6. Permissions
+
+Set these on each collection: **Collection → Settings → Permissions**.
+Where the table says "document-level", also enable **Settings → Document Security** on that
+collection, so per-document permissions written at creation time apply.
+
+Roles you will see in the console picker: **Any** (guests included), **Users** (any signed-in
+user), **Team** (pick `admins` — created in §8), **User** (a specific user ID), **Label**.
+
+### 6.1 Public catalogue & content
+`products`, `product_variants`, `product_flavours`, `categories`, `testimonials`,
+`content_blocks`, `pages`, `site_settings`, `pickup_slots`
+
+| Permission | Role |
+|-----------|------|
+| Read | **Any** |
+| Create | **Team → admins** |
+| Update | **Team → admins** |
+| Delete | **Team → admins** |
+
+Document Security: **off**.
+
+### 6.2 `orders` and `order_items`
+
+| Permission | Role |
+|-----------|------|
+| Read | **Team → admins** |
+| Create | *(none — leave empty)* |
+| Update | **Team → admins** |
+| Delete | **Team → admins** |
+
+Document Security: **ON**.
+
+Leaving **Create** empty is deliberate: no browser session can create an order. The
+`create-order` Function uses a server API key, which bypasses collection permissions, and
+writes per-document read permission for the buyer:
+`Permission.read(Role.user(userId))` for signed-in customers. Guest orders carry no user role
+and are retrieved by order number + email through a Function.
+
+### 6.3 `customer_profiles` and `addresses`
+
+| Permission | Role |
+|-----------|------|
+| Read | **Team → admins** |
+| Create | **Users** |
+| Update | **Team → admins** |
+| Delete | **Team → admins** |
+
+Document Security: **ON**. Each document is created with
+`Permission.read(Role.user(uid))`, `Permission.update(Role.user(uid))`,
+`Permission.delete(Role.user(uid))`, so customers manage only their own records.
+
+### 6.4 `contact_messages`
+
+| Permission | Role |
+|-----------|------|
+| Read | **Team → admins** |
+| Create | **Any** |
+| Update | **Team → admins** |
+| Delete | **Team → admins** |
+
+Document Security: **off**. (If the form attracts spam, move creation behind a Function with a
+rate limit / captcha.)
+
+### 6.5 `counters`
+
+Leave **all four permissions empty** and Document Security **off**. Only the server API key
+touches it.
+
+---
+
+## 7. Storage buckets
+
+**Storage → Create bucket** for each. Click the pencil on the Bucket ID and set it exactly.
+
+| Bucket ID | Name | Max file size | Allowed extensions | Read | Create/Update/Delete |
+|-----------|------|---------------|--------------------|------|----------------------|
+| `product-images` | Product Images | 5 MB | `jpg, jpeg, png, webp, avif` | **Any** | **Team → admins** |
+| `content-images` | Content Images | 5 MB | `jpg, jpeg, png, webp, avif` | **Any** | **Team → admins** |
+| `brand-assets` | Brand Assets | 10 MB | `jpg, jpeg, png, webp, avif, svg, ico` | **Any** | **Team → admins** |
+
+For every bucket also enable: **File security = off**, **Encryption = on**,
+**Antivirus = on**, **Compression = gzip**.
+
+Bucket IDs are found at **Storage → <bucket> → Settings → Bucket ID**.
+
+→ `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES`, `VITE_APPWRITE_BUCKET_CONTENT_IMAGES`,
+`VITE_APPWRITE_BUCKET_BRAND_ASSETS`
+
+---
+
+## 8. Authentication
+
+### 8.1 Auth methods
+**Auth → Settings**:
+
+1. **Email/Password** — **Enabled** (the primary method).
+2. **Phone (SMS)** — Disabled.
+3. **Anonymous** — Disabled (guest checkout works without sessions).
+4. **Magic URL / Email OTP** — Disabled for v1.
+5. **OAuth2 → Google** — Disabled for v1; enable later by adding the Google client ID/secret
+   and the redirect URL Appwrite displays.
+
+### 8.2 Security settings
+**Auth → Security**:
+
+- **Session length:** 1 year (customers) — acceptable for a low-risk storefront.
+- **Sessions limit:** 10.
+- **Password history:** 3. **Password dictionary:** enabled. **Personal data in password:** disallowed.
+- **Max sessions / user limit:** leave default.
+
+### 8.3 Email templates
+**Auth → Templates** — customise sender name/address and the copy for:
+`Account verification`, `Password reset`, `Magic URL` (unused), `Invitation` (team invites).
+
+On Appwrite Cloud the default sender is a shared Appwrite address. For production, configure a
+custom **SMTP** provider under **Settings → SMTP** so verification and reset emails come from
+`hello@urjasbakehouse.com` and don't land in spam.
+
+### 8.4 Verification redirect URLs
+The app passes redirect URLs to `createVerification()` / `createRecovery()`:
+`https://<host>/verify-email` and `https://<host>/reset-password`. These hosts must be
+registered as Web platforms (§2).
+
+---
+
+## 9. Admin authorization (Teams)
+
+Admin rights are **team membership**, checked by the Appwrite server on every write. There is
+no "isAdmin" field on a user document, because a field the client can read is not a security
+boundary.
+
+1. Left sidebar → **Auth → Teams → Create team**.
+2. **Name:** `Admins`
+3. Click the pencil on the **Team ID** and set it to `admins`.
+4. Click **Create**.
+5. Open the team → **Members → Create membership**.
+   - **Email:** the admin's email address.
+   - **Roles:** `owner` (or `manager` for staff who should not manage other admins).
+   - Appwrite emails an invitation; the invitee accepts to activate the membership.
+   - The redirect URL for the invite must be a registered platform hostname (§2).
+6. In every collection's permission picker, the role **Team → Admins** is now selectable — go
+   back through §6 if you set permissions before creating the team.
+
+In code, `RequireAdmin` verifies membership via the Teams API; the collection permissions are
+the actual enforcement.
+
+- Team ID → `VITE_APPWRITE_TEAM_ADMINS` (value: `admins`)
+
+---
+
+## 10. API key (server-side only — never in the frontend)
+
+Needed by the Appwrite Functions in §11.
+
+1. **Settings → API keys → Create API key** (called **Integrations → API keys** in some versions).
+2. **Name:** `functions-server-key`
+3. **Expiration:** never (or rotate annually).
+4. **Scopes** — enable only:
+   - `databases.read`, `databases.write`
+   - `documents.read`, `documents.write`
+   - `collections.read`
+   - `users.read`
+   - `teams.read`
+   - `files.read`
+5. **Create**, then copy the secret **once** — it is shown only at creation.
+6. Store it as the `APPWRITE_API_KEY` environment variable **on the Function** (§11.4).
+   Never put it in `.env`, `.env.local`, `.env.example`, the repo, or any `VITE_*` variable.
+   An API key shipped to the browser gives any visitor full database access.
+
+---
+
+## 11. Functions (needed later — not in the initial build)
+
+Create under **Functions → Create function**, runtime **Node.js 20**, deployed from
+`functions/<name>/` in this repository via the Appwrite CLI.
+
+### 11.1 `create-order`
+- **Trigger:** HTTP execute, callable by role **Any** (guest checkout) — with rate limiting.
+- **Does:** re-reads products/variants/flavours, recomputes every total from database prices,
+  validates stock and pickup-slot capacity, atomically increments `counters` to produce
+  `UB-YYYY-NNNNN`, writes `orders` + `order_items`, decrements stock, sets per-document read
+  permission for the buyer, enforces `idempotencyKey`.
+- **Why a Function:** the client must never be able to set a price, an order status, or a
+  stock level.
+- **Env vars:** `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, all collection IDs.
+
+### 11.2 `stripe-payment-intent` *(Stripe phase only)*
+- Creates a Stripe PaymentIntent for the **server-computed** total in CAD, attaches
+  `orderId`/`orderNumber` as metadata, returns only `client_secret`.
+- **Env vars:** `STRIPE_SECRET_KEY`, `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, `ORDERS_COLLECTION_ID`.
+
+### 11.3 `stripe-webhook` *(Stripe phase only)*
+- **Trigger:** HTTP, called by Stripe. Verifies the signature with `STRIPE_WEBHOOK_SECRET`.
+- The **only** thing that marks an order paid: `payment_intent.succeeded` → `paymentStatus=paid`,
+  `status=confirmed`; `payment_intent.payment_failed` → `paymentStatus=failed`;
+  `charge.refunded` → `refunded`.
+- **Env vars:** `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `APPWRITE_API_KEY`,
+  `APPWRITE_DATABASE_ID`, `ORDERS_COLLECTION_ID`.
+
+### 11.4 `send-order-email`
+- **Trigger:** event `databases.*.collections.orders.documents.*.create` and status-change updates.
+- Sends the customer confirmation and a new-order alert to the bakery.
+- **Env vars:** `EMAIL_PROVIDER_API_KEY` (Resend/SendGrid), `EMAIL_FROM`, `BAKERY_NOTIFY_EMAIL`.
+
+### 11.5 `admin-metrics` *(optional, when order volume grows)*
+- Scheduled (CRON, e.g. `*/15 * * * *`) rollup of dashboard KPIs into a `metrics_daily`
+  document so the admin dashboard reads one document instead of scanning orders.
+
+### 11.6 `guest-order-lookup` *(optional)*
+- Returns a guest order given `orderNumber` + `email`, so guests can view an order without an
+  account.
+
+**Setting Function env vars:** Functions → `<function>` → **Settings → Environment variables →
+Create variable**. These are server-side only and are never exposed to the browser.
+
+---
+
+## 12. Environment variables
+
+`.env.example` in the repository root is the authoritative list. Copy it to `.env.local`
+(gitignored) and fill in real values.
+
+### Frontend (safe to expose — they are public identifiers)
+
+| Variable | Where the value comes from |
+|----------|---------------------------|
+| `VITE_APPWRITE_ENDPOINT` | §3 — project **Settings → API Endpoint** |
+| `VITE_APPWRITE_PROJECT_ID` | §3 — project **Settings → Project ID** |
+| `VITE_APPWRITE_DATABASE_ID` | §4 — `bakehouse` |
+| `VITE_APPWRITE_COLLECTION_PRODUCTS` | §5.2 — `products` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS` | §5.3 — `product_variants` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS` | §5.4 — `product_flavours` |
+| `VITE_APPWRITE_COLLECTION_CATEGORIES` | §5.1 — `categories` |
+| `VITE_APPWRITE_COLLECTION_ORDERS` | §5.5 — `orders` |
+| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS` | §5.6 — `order_items` |
+| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES` | §5.7 — `customer_profiles` |
+| `VITE_APPWRITE_COLLECTION_ADDRESSES` | §5.8 — `addresses` |
+| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS` | §5.9 — `pickup_slots` |
+| `VITE_APPWRITE_COLLECTION_TESTIMONIALS` | §5.10 — `testimonials` |
+| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS` | §5.11 — `content_blocks` |
+| `VITE_APPWRITE_COLLECTION_PAGES` | §5.12 — `pages` |
+| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | §5.13 — `site_settings` |
+| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | §5.14 — `contact_messages` |
+| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` | §7 — `product-images` |
+| `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | §7 — `content-images` |
+| `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | §7 — `brand-assets` |
+| `VITE_APPWRITE_TEAM_ADMINS` | §9 — `admins` |
+| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | §11.1 — Functions → `<function>` → Settings → Function ID |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Stripe Dashboard → Developers → API keys → **Publishable** key (`pk_…`) — Stripe phase only |
+| `VITE_SITE_URL` | Your deployed origin, e.g. `https://urjasbakehouse.com` |
+| `VITE_CURRENCY` | `CAD` |
+| `VITE_ENABLE_PAYMENTS` | `false` until the Stripe phase |
+
+### Server-side only (NEVER prefixed `VITE_`, never committed)
+
+Set these as **Appwrite Function environment variables** (§11.4) or in your CI secret store:
+
+| Variable | Source |
+|----------|--------|
+| `APPWRITE_API_KEY` | §10 — shown once at key creation |
+| `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID` | same values as the `VITE_` equivalents |
+| `STRIPE_SECRET_KEY` | Stripe Dashboard → Developers → API keys → **Secret** key (`sk_…`) |
+| `STRIPE_WEBHOOK_SECRET` | Stripe Dashboard → Developers → Webhooks → your endpoint → **Signing secret** (`whsec_…`) |
+| `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM`, `BAKERY_NOTIFY_EMAIL` | Your transactional email provider |
+
+> Anything prefixed `VITE_` is compiled into the JavaScript bundle and is readable by anyone
+> who opens the site. Treat that prefix as "publish this to the internet".
+
+---
+
+## 13. Verification checklist
+
+After completing every section, confirm:
+
+- [ ] `localhost` is registered as a Web platform.
+- [ ] All 15 collections exist with the exact IDs above.
+- [ ] Every required attribute shows status **available** (not "processing" or "failed").
+- [ ] Every index shows status **available**.
+- [ ] `orders` and `order_items` have an **empty Create permission** and Document Security **on**.
+- [ ] `counters` has **no** permissions at all.
+- [ ] The `admins` team exists with at least one accepted member.
+- [ ] Three storage buckets exist with public read and admin write.
+- [ ] `site_settings` has one document with ID `default`.
+- [ ] `counters` has a document `order_number_<current year>`.
+- [ ] The API key secret is stored only in Function environment variables.
+- [ ] `.env.local` is filled in and is **not** tracked by git.
+
+Track progress in `docs/CONFIGURATION_STATUS.md`.

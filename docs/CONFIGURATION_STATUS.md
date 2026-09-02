@@ -1,0 +1,276 @@
+# Configuration Status — Urja's Bakehouse
+
+Living checklist of what is configured and what is still outstanding.
+
+**Update this file whenever you provision something.** Record *status* and *where a value
+lives* — **never record the value itself**.
+
+> **No secrets in this file.** No API keys, no Stripe keys, no passwords, no session tokens,
+> no `.env` contents. If a value must be shared, share it through a password manager and note
+> here only that it exists and who holds it.
+
+**Legend:** ☐ not started · ◐ in progress · ☑ done · ⊘ not applicable / deferred
+
+**Last reviewed:** 2026-09-02 · **Reviewed by:** _(name)_
+
+---
+
+## 1. Repository & tooling
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Git repository initialised | ☑ | Local repo created, default branch `main`. |
+| GitHub remote configured | ☑ | `github.com/hetchit-dev/urjas-bakehouse-web` |
+| Initial commit pushed | ☐ | Requires push access from this machine. |
+| `.gitignore` | ☑ | Ignores `node_modules`, `dist`, `.env*` (keeps `.env.example`), `.DS_Store`. |
+| `.env.example` | ☑ | Committed. Contains **names only**, no values. |
+| `.env.local` created locally | ☐ | Gitignored. Each developer creates their own. |
+| Planning docs | ☑ | `IMPLEMENTATION_PLAN.md`, `APPWRITE_SETUP.md`, this file. |
+| Vite + React + TypeScript scaffold | ☐ | Phase 0. Not started — planning only so far. |
+| Tailwind v4 + brand tokens | ☐ | Phase 0. |
+| ESLint + Prettier | ☐ | Phase 0. |
+| Vitest + Testing Library | ☐ | Phase 1. |
+| Playwright | ☐ | Phase 5. |
+| GitHub Actions CI | ☐ | typecheck → lint → test → build on PR. |
+
+---
+
+## 2. Architecture decisions awaiting sign-off
+
+Each blocks or reshapes Phase 0. Recommended option is listed first.
+
+| Decision | Options | Chosen | Status |
+|----------|---------|--------|--------|
+| Styling | **Tailwind v4** / CSS Modules / vanilla-extract | _(pending)_ | ☐ |
+| Router | **React Router v7** / TanStack Router | _(pending)_ | ☐ |
+| Client state | **Zustand** / Context + reducer | _(pending)_ | ☐ |
+| Appwrite hosting | **Appwrite Cloud** / self-hosted | _(pending)_ | ☐ |
+| Separate dev + prod Appwrite projects | **Yes** / single project | _(pending)_ | ☐ |
+| Static host | **Cloudflare Pages** / Netlify / Vercel / Appwrite Sites | _(pending)_ | ☐ |
+| Transactional email | **Resend** / SendGrid / Appwrite Messaging | _(pending)_ | ☐ |
+| HST itemised at checkout | Yes / **included in price** | _(pending)_ | ☐ |
+| Guest checkout allowed | **Yes** / account required | _(pending)_ | ☐ |
+| Custom domain | e.g. `urjasbakehouse.com` | _(pending)_ | ☐ |
+
+---
+
+## 3. Appwrite project
+
+| Item | Status | Where the value lives |
+|------|--------|----------------------|
+| Production project created | ☐ | Console → Settings → Project ID |
+| Development project created | ☐ | Console → Settings → Project ID |
+| Region selected | ☐ | Console → Settings |
+| Web platform: `localhost` | ☐ | Console → Settings → Platforms |
+| Web platform: preview domain | ☐ | Console → Settings → Platforms |
+| Web platform: production domain | ☐ | Console → Settings → Platforms |
+| Endpoint recorded in `.env.local` | ☐ | `VITE_APPWRITE_ENDPOINT` |
+| Project ID recorded in `.env.local` | ☐ | `VITE_APPWRITE_PROJECT_ID` |
+
+---
+
+## 4. Database
+
+| Item | Status | ID |
+|------|--------|-----|
+| Database created | ☐ | `bakehouse` |
+| Database ID in `.env.local` | ☐ | `VITE_APPWRITE_DATABASE_ID` |
+
+### 4.1 Collections
+
+| Collection | Created | Attributes | Indexes | Permissions | Seeded |
+|-----------|---------|------------|---------|-------------|--------|
+| `categories` | ☐ | ☐ | ☐ | ☐ | ☐ (5 categories) |
+| `products` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `product_variants` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `product_flavours` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `orders` | ☐ | ☐ | ☐ | ☐ (create empty, doc security on) | ⊘ |
+| `order_items` | ☐ | ☐ | ☐ | ☐ (create empty, doc security on) | ⊘ |
+| `customer_profiles` | ☐ | ☐ | ☐ | ☐ (doc security on) | ⊘ |
+| `addresses` | ☐ | ☐ | ☐ | ☐ (doc security on) | ⊘ |
+| `pickup_slots` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `testimonials` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `content_blocks` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `pages` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `site_settings` | ☐ | ☐ | ⊘ | ☐ | ☐ (doc `default`) |
+| `contact_messages` | ☐ | ☐ | ☐ | ☐ | ⊘ |
+| `counters` | ☐ | ☐ | ☐ | ☐ (no permissions) | ☐ (`order_number_<year>`) |
+
+Verify every attribute and index shows status **available** before ticking a row.
+
+---
+
+## 5. Storage
+
+| Bucket | Created | Size/type limits | Permissions | ID in `.env.local` |
+|--------|---------|------------------|-------------|--------------------|
+| `product-images` | ☐ | ☐ 5 MB, image types | ☐ read Any / write admins | ☐ |
+| `content-images` | ☐ | ☐ 5 MB, image types | ☐ read Any / write admins | ☐ |
+| `brand-assets` | ☐ | ☐ 10 MB, + svg/ico | ☐ read Any / write admins | ☐ |
+| Encryption + antivirus + compression on all | ☐ | | | |
+
+---
+
+## 6. Authentication
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Email/Password enabled | ☐ | |
+| Anonymous sessions disabled | ☐ | Guest checkout does not need them. |
+| Phone auth disabled | ☐ | |
+| Google OAuth | ⊘ | Deferred past v1. |
+| Session length & limits reviewed | ☐ | |
+| Password policy (dictionary, history, personal data) | ☐ | |
+| Verification email template branded | ☐ | |
+| Password reset template branded | ☐ | |
+| Custom SMTP configured | ☐ | Required before launch so mail isn't from a shared sender. |
+| Verification/reset redirect hosts registered as platforms | ☐ | |
+
+---
+
+## 7. Admin authorization
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Team `admins` created | ☐ | Team ID must be `admins`. |
+| First admin member invited | ☐ | Record *who*, not credentials. |
+| Invitation accepted | ☐ | |
+| Team role applied to all admin-writable collections | ☐ | See setup guide §6. |
+| Team role applied to all buckets | ☐ | |
+| `RequireAdmin` guard implemented | ☐ | Phase 6. |
+
+**Current admins:** _(list names/emails of people who hold admin access — no passwords)_
+
+---
+
+## 8. API key
+
+| Item | Status | Notes |
+|------|--------|-------|
+| `functions-server-key` created | ☐ | Scopes limited per setup guide §10. |
+| Secret stored in a password manager | ☐ | Record **who** holds it, not the key. |
+| Secret set as Function env var | ☐ | |
+| Confirmed **absent** from repo and all `VITE_*` vars | ☐ | Non-negotiable. |
+| Rotation reminder scheduled | ☐ | |
+
+---
+
+## 9. Appwrite Functions
+
+| Function | Status | Needed by phase |
+|----------|--------|-----------------|
+| `create-order` | ☐ | Phase 5 — required before any real order. |
+| `send-order-email` | ☐ | Phase 5. |
+| `stripe-payment-intent` | ⊘ | Phase 7 — deferred. |
+| `stripe-webhook` | ⊘ | Phase 7 — deferred. |
+| `admin-metrics` | ⊘ | Optional, when volume warrants. |
+| `guest-order-lookup` | ⊘ | Optional. |
+| Appwrite CLI configured for deploys | ☐ | |
+
+---
+
+## 10. Stripe
+
+**Deferred — do not implement until explicitly requested.**
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Stripe account created | ☐ | |
+| Business verification | ☐ | Required before live payments. |
+| CAD as settlement currency | ☐ | |
+| Test-mode publishable key in dev env | ☐ | Name only: `VITE_STRIPE_PUBLISHABLE_KEY`. |
+| Secret key in Function env | ☐ | Never in the frontend. |
+| Webhook endpoint registered | ☐ | Points at the `stripe-webhook` Function URL. |
+| Webhook signing secret in Function env | ☐ | |
+| Live keys swapped in at launch | ☐ | |
+
+---
+
+## 11. Environment variables
+
+Names only. Values live in `.env.local` (developers) and the host's dashboard (deploys).
+
+| Variable | Local dev | Preview | Production |
+|----------|-----------|---------|------------|
+| `VITE_APPWRITE_ENDPOINT` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_PROJECT_ID` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_DATABASE_ID` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_PRODUCTS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_CATEGORIES` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_ORDERS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_ADDRESSES` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_TESTIMONIALS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_PAGES` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_TEAM_ADMINS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | ☐ | ☐ | ☐ |
+| `VITE_SITE_URL` | ☐ | ☐ | ☐ |
+| `VITE_CURRENCY` | ☐ | ☐ | ☐ |
+| `VITE_ENABLE_PAYMENTS` | ☐ | ☐ | ☐ |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | ⊘ | ⊘ | ⊘ |
+
+**Server-side only** (Appwrite Function env vars / CI secrets — never `VITE_`, never committed):
+`APPWRITE_API_KEY` ☐ · `STRIPE_SECRET_KEY` ⊘ · `STRIPE_WEBHOOK_SECRET` ⊘ ·
+`EMAIL_PROVIDER_API_KEY` ☐ · `EMAIL_FROM` ☐ · `BAKERY_NOTIFY_EMAIL` ☐
+
+---
+
+## 12. Content & assets
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Brand palette tokens implemented | ☐ | From `Assets/Color codes.png` (locked palette). |
+| Display + body typefaces chosen and licensed | ☐ | Self-hosted. |
+| Logo exported for web (SVG/PNG, favicon, OG) | ☐ | Source: `Assets/Logo - Urja's Bakehouse.png`. |
+| Placeholder image system | ☐ | `public/placeholders/` + `PlaceholderImage`/`ProductImage`. |
+| Final product photography | ☐ | Not available yet — placeholders until then. |
+| Product copy (names, descriptions, ingredients, allergens) | ☐ | Needed from the business. |
+| Real pricing per product and weight tier | ☐ | Blueprint figures are illustrative. |
+| Pickup address, hours, lead time | ☐ | Goes into `site_settings`. |
+| Testimonials (with permission to publish) | ☐ | |
+| Legal pages: privacy, terms, returns | ☐ | |
+
+---
+
+## 13. Deployment
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Host account created | ☐ | |
+| Repo connected, build command `npm run build`, output `dist` | ☐ | |
+| SPA rewrite `/* → /index.html` | ☐ | Without this, deep links 404. |
+| Environment variables set in host dashboard | ☐ | |
+| Preview deploys enabled for PRs | ☐ | |
+| Custom domain + DNS | ☐ | |
+| HTTPS / HSTS | ☐ | |
+| Security headers (CSP, nosniff, referrer policy) | ☐ | |
+| Production domain added as Appwrite Web platform | ☐ | Required or all requests fail CORS. |
+| Lighthouse + axe pass on key pages | ☐ | |
+| Error monitoring | ☐ | Optional (Sentry). |
+
+---
+
+## 14. Pre-launch gate
+
+Nothing goes live until all of these are ☑:
+
+- [ ] No secret is present anywhere in the git history.
+- [ ] `orders` / `order_items` cannot be created by a browser session (verified by attempt).
+- [ ] Order totals are computed server-side and a tampered client price is rejected.
+- [ ] A non-admin account cannot read another customer's order (verified by attempt).
+- [ ] A non-admin account cannot write to `products` (verified by attempt).
+- [ ] Stock cannot go negative under concurrent checkout.
+- [ ] Order confirmation email delivers to a real inbox, not spam.
+- [ ] Full purchase flow completed end-to-end on production with a real card (then refunded).
+- [ ] Every placeholder image replaced with final artwork.
+- [ ] `npm run typecheck`, `lint`, `test`, and `build` all pass on `main`.

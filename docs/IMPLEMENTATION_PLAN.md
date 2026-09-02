@@ -1,0 +1,744 @@
+# Urja's Bakehouse — Implementation Plan
+
+**Status:** Planning foundation. No application code exists yet.
+**Last updated:** 2026-09-02
+
+---
+
+## 1. Repository inspection (as-found)
+
+The repository was inspected before writing this plan. Current contents:
+
+```
+.
+├── .DS_Store
+├── Assets/
+│   ├── Color codes.png                  (master palette + visual style guide)
+│   ├── Logo - Urja's Bakehouse.png
+│   └── Website plan.png                 (15-screen UX blueprint)
+└── Plans/
+    └── CLAUDE.md                        (working rules, brand, constraints)
+```
+
+Findings:
+
+| Item                | Present | Notes                                                                       |
+| ------------------- | ------- | --------------------------------------------------------------------------- |
+| `package.json`      | No      | Project not scaffolded yet.                                                 |
+| Source folders      | No      | No `src/`, no entry point.                                                  |
+| Vite configuration  | No      | To be created in Phase 0.                                                   |
+| TypeScript config   | No      | To be created in Phase 0.                                                   |
+| Existing CSS        | No      | No stylesheets or tokens yet.                                               |
+| Routing             | No      | No router installed.                                                        |
+| Assets              | Yes     | 6 brand PNGs in `Assets/` — brand/style reference only, not web-optimised.  |
+| Environment files   | No      | `.env.example` created alongside this plan.                                 |
+| Appwrite code       | No      | No SDK, no client, no collection definitions.                               |
+| Existing components | No      | Nothing to reuse; everything is greenfield.                                 |
+| Dependencies        | None    | `node_modules/` absent. Node v24.4.1, npm 11.4.2 available locally.         |
+| Git                 | No      | Initialised as part of this task; remote `hetchit-dev/urjas-bakehouse-web`. |
+
+**Consequence:** there is no existing architecture to preserve, so this document is the
+authoritative architecture rather than a description of one. Every later prompt should
+reuse what is defined here instead of inventing a parallel structure.
+
+---
+
+## 2. Product scope (derived from `Assets/Website plan.png`)
+
+The blueprint defines 15 screens. This plan covers all of them.
+
+| #   | Screen                                                            | Surface |
+| --- | ----------------------------------------------------------------- | ------- |
+| 01  | Homepage (desktop + mobile)                                       | Public  |
+| 02  | Shop / Category listing with filters, sort, pagination            | Public  |
+| 03  | Product detail — standard item                                    | Public  |
+| 04  | Product detail — customizable cake (flavour, weight, message)     | Public  |
+| 05  | Cart                                                              | Public  |
+| 06  | Checkout — Information → Pickup → Payment                         | Public  |
+| 07  | Payment (Stripe)                                                  | Public  |
+| 08  | Order confirmed                                                   | Public  |
+| 09  | Login / Signup                                                    | Auth    |
+| 10  | My Orders + Order detail                                          | Account |
+| 12  | Profile                                                           | Account |
+| 13  | Admin dashboard (KPIs, recent orders)                             | Admin   |
+| 14  | Products management                                               | Admin   |
+| 15  | Edit product — Basic Info / Flavours & Weights / Images / Details | Admin   |
+
+Business rules visible in the blueprint, treated as requirements:
+
+- **Pickup only.** No shipping/delivery. Checkout collects a pickup date + time window,
+  location is the bakehouse (Toronto, ON). "Pickup Only" badges appear site-wide.
+- **Currency is CAD.** Prices display as `$42.00` with CAD as the settlement currency.
+- **Two product types.** `standard` (fixed price, e.g. brownies, cheesecakes) and
+  `customizable` (cakes: choose flavour, choose weight tier, optional message; price is
+  derived from the selected weight, displayed as "From $48.00").
+- **Categories:** Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
+- **Dietary filters:** Eggless, Nut Free (extensible). **Badges:** Best Seller, Eggless,
+  Handmade, No Preservatives, Pickup Only.
+- **Order lifecycle:** `pending_payment → confirmed → preparing → ready → completed`,
+  with `cancelled` and `refunded` as terminal exits.
+- **Order numbers** are human-readable: `UB-YYYY-NNNNN` (e.g. `UB-2024-00125`).
+- **Admin KPIs:** total orders, new orders, preparing, ready for pickup, today's revenue,
+  low-stock items.
+
+---
+
+## 3. Proposed frontend architecture
+
+### 3.1 Stack
+
+| Concern      | Choice                                                      | Rationale                                                                                                           |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Build tool   | **Vite 6** + `@vitejs/plugin-react`                         | Required by the brief; fast HMR, first-class TS.                                                                    |
+| Framework    | **React 19** + TypeScript (strict)                          | Team standard; ecosystem support for everything below.                                                              |
+| Routing      | **React Router v7** (declarative/data router, SPA mode)     | Nested layouts map directly onto the public/account/admin split; no SSR requirement for a pickup-only local bakery. |
+| Server state | **TanStack Query v5**                                       | Mandated by the brief. Caching, invalidation, optimistic updates.                                                   |
+| Client state | **Zustand** (cart + UI slices)                              | ~1 kB, no provider boilerplate, trivial `persist` middleware for the cart.                                          |
+| Forms        | **react-hook-form** + **zod** (`@hookform/resolvers`)       | Checkout and admin product forms are large; zod schemas are shared with runtime validation.                         |
+| Styling      | **Tailwind CSS v4** with brand tokens defined in `@theme`   | Utility-first keeps the design system in one token file; no runtime CSS-in-JS cost.                                 |
+| Icons        | **lucide-react**                                            | Rounded, light-weight, matches the soft aesthetic.                                                                  |
+| Backend      | **Appwrite** (Cloud) via `appwrite` web SDK                 | Mandated. See §12 and `APPWRITE_SETUP.md`.                                                                          |
+| Payments     | **Stripe** (`@stripe/stripe-js`, `@stripe/react-stripe-js`) | Deferred — **do not install until explicitly requested.** See §14.                                                  |
+| Testing      | **Vitest** + **Testing Library** + **Playwright**           | See §19.                                                                                                            |
+
+Dependency discipline: nothing outside this table gets installed without being added here
+first. No UI kit (MUI/Chakra/shadcn wholesale) — the brand is bespoke and a generic kit
+would produce exactly the "generic SaaS appearance" the brief forbids.
+
+### 3.2 Directory structure
+
+```
+urjas-bakehouse-web/
+├── Assets/                     # source brand art (not shipped)
+├── docs/
+│   ├── IMPLEMENTATION_PLAN.md
+│   ├── APPWRITE_SETUP.md
+│   └── CONFIGURATION_STATUS.md
+├── functions/                  # Appwrite Functions (deployed separately, Node 20)
+│   ├── create-order/
+│   ├── stripe-payment-intent/
+│   ├── stripe-webhook/
+│   └── send-order-email/
+├── public/
+│   └── placeholders/           # local placeholder art (see §6.4)
+├── src/
+│   ├── main.tsx
+│   ├── app/
+│   │   ├── router.tsx          # route tree, lazy boundaries
+│   │   ├── providers/          # QueryProvider, AuthProvider, ToastProvider
+│   │   ├── layouts/            # RootLayout, ShopLayout, CheckoutLayout,
+│   │   │                       # AccountLayout, AdminLayout, AuthLayout
+│   │   └── guards/             # RequireAuth, RequireAdmin, RequireCart
+│   ├── components/
+│   │   ├── ui/                 # Button, Input, Select, Checkbox, Radio, Textarea,
+│   │   │                       # Badge, Card, Modal, Drawer, Accordion, Tabs,
+│   │   │                       # Pagination, Skeleton, Toast, Spinner, Stepper
+│   │   ├── layout/             # Header, MobileNav, Footer, Breadcrumbs, CartDrawer,
+│   │   │                       # AnnouncementBar, SectionHeading
+│   │   ├── media/              # PlaceholderImage, ProductImage, AspectRatio, Gallery
+│   │   └── feedback/           # EmptyState, ErrorState, LoadingState
+│   ├── features/
+│   │   ├── products/
+│   │   ├── categories/
+│   │   ├── cart/
+│   │   ├── checkout/
+│   │   ├── orders/
+│   │   ├── auth/
+│   │   ├── account/
+│   │   ├── content/            # CMS-backed homepage blocks, testimonials, pages
+│   │   └── admin/
+│   │       ├── dashboard/ orders/ products/ categories/ customers/ content/ settings/
+│   ├── lib/
+│   │   ├── appwrite/           # client.ts, account.ts, db.ts, storage.ts, ids.ts, errors.ts
+│   │   ├── query/              # queryClient.ts, keys.ts
+│   │   ├── format/             # money.ts, date.ts, slug.ts
+│   │   ├── validation/         # zod schemas shared by forms + API mappers
+│   │   ├── env.ts              # parsed, validated import.meta.env
+│   │   └── utils/
+│   ├── styles/
+│   │   ├── tokens.css          # brand palette, type scale, radii, shadows
+│   │   └── global.css
+│   ├── types/                  # cross-feature domain types
+│   └── test/                   # setup, factories, msw handlers
+├── .env.example
+├── .env.local                  # gitignored, never committed
+├── index.html
+├── vite.config.ts
+├── tsconfig.json / tsconfig.app.json / tsconfig.node.json
+├── eslint.config.js
+└── package.json
+```
+
+**Feature folder contract.** Every folder under `src/features/<name>/` has the same shape:
+
+```
+features/products/
+├── api/         # thin Appwrite calls, return mapped domain types (no React)
+├── hooks/       # useProducts, useProduct, useCreateProduct — TanStack Query wrappers
+├── components/  # ProductCard, ProductGrid, ProductFilters, WeightSelector, ...
+├── pages/       # route-level components (ShopPage, ProductDetailPage)
+├── types.ts     # domain types + Appwrite document → domain mappers
+└── index.ts     # public surface; cross-feature imports go through this file only
+```
+
+Rules:
+
+- `api/` never imports React. `components/` never calls the Appwrite SDK directly.
+- Cross-feature imports use `@/features/x` (the barrel), never a deep path.
+- Anything used by three or more features graduates to `src/components/` or `src/lib/`.
+
+### 3.3 Vite / TypeScript configuration
+
+- `vite.config.ts`: React plugin, Tailwind v4 plugin, `@` → `./src` alias, `build.sourcemap: true`,
+  manual chunks splitting `appwrite`, `@tanstack/react-query`, and the admin bundle.
+- `tsconfig.app.json`: `strict: true`, `noUncheckedIndexedAccess: true`,
+  `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`, `paths: { "@/*": ["./src/*"] }`.
+- **`// @ts-ignore` / `any` are not acceptable fixes** (per `Plans/CLAUDE.md`). Model the type.
+- `src/vite-env.d.ts` declares a typed `ImportMetaEnv` so every `VITE_*` var is checked.
+
+---
+
+## 4. Routing
+
+Single route tree in `src/app/router.tsx`. Public + account routes ship in the main bundle;
+the entire `/admin` subtree is a lazy chunk so customers never download it.
+
+| Path                                                                           | Layout   | Component                                               | Access                   |
+| ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------- | ------------------------ |
+| `/`                                                                            | Root     | `HomePage`                                              | Public                   |
+| `/shop`                                                                        | Root     | `ShopPage`                                              | Public                   |
+| `/shop/:categorySlug`                                                          | Root     | `ShopPage`                                              | Public                   |
+| `/products/:slug`                                                              | Root     | `ProductDetailPage` (branches standard vs customizable) | Public                   |
+| `/cart`                                                                        | Root     | `CartPage`                                              | Public                   |
+| `/checkout`                                                                    | Checkout | `CheckoutInformationStep`                               | Requires non-empty cart  |
+| `/checkout/pickup`                                                             | Checkout | `CheckoutPickupStep`                                    | Requires step 1 complete |
+| `/checkout/payment`                                                            | Checkout | `CheckoutPaymentStep`                                   | Requires step 2 complete |
+| `/checkout/confirmation/:orderNumber`                                          | Checkout | `OrderConfirmedPage`                                    | Token/session scoped     |
+| `/login`, `/signup`                                                            | Auth     | `LoginPage`, `SignupPage`                               | Guest only               |
+| `/forgot-password`, `/reset-password`, `/verify-email`                         | Auth     | recovery flows                                          | Public                   |
+| `/account`                                                                     | Account  | `AccountDashboardPage`                                  | Authenticated            |
+| `/account/orders`                                                              | Account  | `MyOrdersPage`                                          | Authenticated            |
+| `/account/orders/:orderNumber`                                                 | Account  | `OrderDetailPage`                                       | Authenticated, owner     |
+| `/account/profile`                                                             | Account  | `ProfilePage`                                           | Authenticated            |
+| `/account/addresses`                                                           | Account  | `AddressesPage`                                         | Authenticated            |
+| `/about`, `/contact`, `/faq`, `/ingredients`, `/returns`, `/privacy`, `/terms` | Root     | CMS pages                                               | Public                   |
+| `/admin`                                                                       | Admin    | `AdminDashboardPage`                                    | Admin team               |
+| `/admin/orders`, `/admin/orders/:orderId`                                      | Admin    | order queue + detail                                    | Admin team               |
+| `/admin/products`, `/admin/products/new`, `/admin/products/:productId`         | Admin    | list + editor (4 tabs)                                  | Admin team               |
+| `/admin/categories`, `/admin/customers`, `/admin/content`, `/admin/settings`   | Admin    | management screens                                      | Admin team               |
+| `*`                                                                            | Root     | `NotFoundPage`                                          | Public                   |
+
+Conventions:
+
+- **Filters live in the URL**, not component state: `/shop?category=cheesecakes&dietary=eggless&sort=featured&page=2`.
+  This makes listings shareable, back-button correct, and directly usable as a query key.
+- `ScrollRestoration` on the root layout; focus moves to `<h1>` on navigation for a11y.
+- Guards are layout-level (`RequireAuth`, `RequireAdmin`, `RequireCart`), never per-page.
+- Every lazy boundary has a branded skeleton fallback, not a spinner-only screen.
+
+---
+
+## 5. Design system
+
+`src/styles/tokens.css` is the single source of truth; components consume Tailwind utilities
+generated from it. The palette is **locked** (from `Assets/Color codes.png`) — no colour may be
+introduced that is not in this table.
+
+| Token                | Hex       | Primary use                                     |
+| -------------------- | --------- | ----------------------------------------------- |
+| `--color-pink`       | `#E9788B` | Primary actions, active states, headings accent |
+| `--color-pink-light` | `#F4A9B2` | Hover fills, secondary buttons                  |
+| `--color-pink-wall`  | `#F8D5D5` | Section bands, chips, hero wash                 |
+| `--color-cream`      | `#FFF3E7` | Page background                                 |
+| `--color-wood`       | `#C98F68` | Dividers, illustration surfaces                 |
+| `--color-peach`      | `#F2AA78` | Warm accent, badge fills                        |
+| `--color-brown`      | `#493027` | Body text                                       |
+| `--color-chocolate`  | `#70402D` | Headings, strong text                           |
+| `--color-blue`       | `#4776A7` | Informational states, links in body copy        |
+| `--color-gold`       | `#E7A72C` | Ratings, "Best Seller", small highlights        |
+| `--color-green`      | `#78986B` | Success, in-stock, dietary tags                 |
+| `--color-outline`    | `#392D2A` | Borders, outlines                               |
+| `--color-white-warm` | `#FFFDF8` | Cards, surfaces                                 |
+
+Constraints carried from the style guide: moderate saturation, flat 2D feel, soft rounded
+shapes (`--radius-card: 20px`, `--radius-pill: 999px`), light shadows only, no neon, no heavy
+gradients, no yellow cast, whites stay warm.
+
+Typography: one rounded display face for headings (self-hosted, `font-display`) and a clean
+readable sans for body/UI (`font-sans`), with a system fallback stack. Type scale, spacing
+scale (4 px base), and elevation are all tokens — no magic numbers in components.
+
+Accessibility: pink `#E9788B` on cream does **not** meet 4.5:1 for body text — pink is for
+fills and large display text; body copy uses `--color-brown`/`--color-chocolate`. All
+interactive elements get a visible focus ring in `--color-blue`.
+
+---
+
+## 6. Components
+
+### 6.1 Primitives (`components/ui/`)
+
+`Button` (primary/secondary/ghost/danger × sm/md/lg, `loading`, `asChild`), `IconButton`,
+`Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `OptionPill` (flavour/weight
+selectors), `QuantityStepper`, `Badge`, `Card`, `Modal`, `Drawer`, `Accordion`, `Tabs`,
+`Pagination`, `Breadcrumbs`, `Skeleton`, `Spinner`, `Toast`, `Stepper` (checkout progress),
+`Table` (admin), `StatusPill` (order status), `EmptyState`, `ErrorState`.
+
+All primitives are controlled, forward refs, spread `...rest` onto the DOM node, and expose
+no colour props — variants only.
+
+### 6.2 Layout (`components/layout/`)
+
+`Header` (logo, nav, search, account, cart badge), `MobileNav` (drawer), `Footer`
+(Shop / About / Help / Follow columns per the blueprint), `AnnouncementBar`, `CartDrawer`,
+`SectionHeading`, `Container`.
+
+### 6.3 Feature components
+
+- **Products:** `ProductCard`, `ProductGrid`, `ProductFilters` (category, price range, dietary),
+  `SortSelect`, `ProductGallery`, `ProductBadges`, `ProductInfoAccordions`
+  (Ingredients / Allergens / Storage Info / Pickup), `RelatedProducts`.
+- **Customizable cake:** `FlavourSelector`, `WeightPriceSelector`, `CakeMessageField`
+  (with character counter), `CakePriceSummary`.
+- **Cart:** `CartLineItem`, `CartSummary`, `CartEmptyState`, `PickupNotice`.
+- **Checkout:** `CheckoutStepper`, `ContactInformationForm`, `PickupSlotPicker`,
+  `OrderSummaryPanel`, `PaymentForm` (Stripe, later), `OrderConfirmation`.
+- **Account:** `AccountSidebar`, `OrderHistoryTable`, `OrderTimeline`, `ProfileForm`.
+- **Admin:** `AdminSidebar`, `KpiCard`, `RecentOrdersTable`, `OrderStatusSelect`,
+  `ProductTable`, `ProductEditorTabs`, `FlavourManager`, `WeightPricingTable`,
+  `ImageUploader`, `CategoryManager`, `ContentBlockEditor`.
+
+### 6.4 Images and placeholders (per `Plans/CLAUDE.md`)
+
+Final photography does not exist. **No stock images, no downloads, no external URLs.**
+
+- `PlaceholderImage` — renders a locally generated SVG/PNG placeholder from
+  `public/placeholders/` (soft cream ground, pink outline, small cupcake mark), sized by a
+  required `aspectRatio` prop.
+- `ProductImage` — takes an optional Appwrite `fileId`; when absent (which is every product
+  today) it falls back to `PlaceholderImage`. When real images land, only this component's
+  URL builder changes.
+- Every image requires descriptive `alt` text — decorative art passes `alt=""` plus
+  `aria-hidden`. Examples: "Kunafa Pistachio Cheesecake", "Urja holding a tray of freshly
+  baked cupcakes", "Urja's Bakehouse storefront".
+- Aspect ratios are fixed per slot (product card 1:1, hero 16:9, category tile 4:3) to
+  prevent layout shift when real photography replaces placeholders.
+- `Assets/*.png` are 1.7–2.3 MB source files. They are **not** shipped as-is; web-optimised
+  derivatives (WebP, responsive widths) go in `public/` or an Appwrite bucket later.
+
+---
+
+## 7. State management
+
+Four distinct kinds of state, each with one owner:
+
+| Kind         | Owner                                                                | Examples                                                          |
+| ------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Server state | TanStack Query                                                       | products, categories, orders, profile, CMS content, admin metrics |
+| Cart state   | Zustand + `persist` (localStorage)                                   | line items, selected options, quantities                          |
+| Session/auth | `AuthProvider` backed by a TanStack Query `['auth','session']` query | current user, admin flag                                          |
+| UI state     | Local `useState` / small Zustand UI slice                            | drawers, modals, filter panel open                                |
+| URL state    | React Router `useSearchParams`                                       | shop filters, sort, pagination, admin table filters               |
+
+Never duplicate server data into Zustand. The cart stores identifiers and a **price snapshot
+for display only**; authoritative pricing is recomputed server-side at order creation (§11).
+
+---
+
+## 8. TanStack Query strategy
+
+**Client defaults** (`lib/query/queryClient.ts`):
+
+```
+staleTime: 60_000            // sane default; per-query overrides below
+gcTime: 5 * 60_000
+retry: (failureCount, err) => !isAppwriteClientError(err) && failureCount < 2
+refetchOnWindowFocus: false  // true only for admin order queue
+throwOnError: false          // components render ErrorState; boundaries catch the rest
+```
+
+**Key factory** (`lib/query/keys.ts`) — every key comes from here, no inline arrays:
+
+```ts
+export const qk = {
+  products: {
+    all: ["products"] as const,
+    list: (f: ProductFilters) => ["products", "list", f] as const,
+    detail: (slug: string) => ["products", "detail", slug] as const,
+    variants: (id: string) => ["products", id, "variants"] as const,
+  },
+  categories: { all: ["categories"] as const },
+  cart: {
+    pricing: (lines: CartLineKey[]) => ["cart", "pricing", lines] as const,
+  },
+  orders: {
+    mine: (p: Paging) => ["orders", "mine", p] as const,
+    detail: (n: string) => ["orders", "detail", n] as const,
+    admin: (f: AdminOrderFilters) => ["orders", "admin", f] as const,
+  },
+  auth: {
+    session: ["auth", "session"] as const,
+    profile: ["auth", "profile"] as const,
+  },
+  content: {
+    block: (k: string) => ["content", "block", k] as const,
+    page: (s: string) => ["content", "page", s] as const,
+  },
+  admin: { metrics: (d: string) => ["admin", "metrics", d] as const },
+};
+```
+
+**Freshness tiers:**
+
+| Data                                  | staleTime                                                                           | Notes                                                                  |
+| ------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Categories, site settings, CMS blocks | 30 min                                                                              | Rarely changes; prefetched on app boot.                                |
+| Product lists / details               | 5 min                                                                               | `placeholderData: keepPreviousData` for pagination and filter changes. |
+| Stock / availability                  | 30 s                                                                                | Re-validated on the product page and again at order creation.          |
+| Cart pricing (server recompute)       | 0                                                                                   | Always fresh before payment.                                           |
+| Customer orders                       | 1 min                                                                               |                                                                        |
+| Admin order queue + KPIs              | 15 s, `refetchOnWindowFocus: true`, `refetchInterval: 60s` while the tab is visible | Kitchen-facing screen.                                                 |
+
+**Mutations:** every mutation lives in `features/*/hooks/use*Mutation.ts` and declares its own
+invalidations. Optimistic updates are used only where rollback is safe — cart quantity, admin
+order status toggles, product active toggles. Order creation and payment are **never**
+optimistic. Mutation errors surface as a `Toast` plus inline field errors mapped from zod.
+
+**Prefetching:** `ProductCard` prefetches `products.detail` on hover/focus; the shop page
+prefetches page N+1 when the user reaches the last row; the root loader warms categories and
+site settings.
+
+**SSR/hydration:** not applicable (SPA). If SEO later demands it, the query layer is already
+serialisable and can move to a prerender/SSG step without touching feature code.
+
+---
+
+## 9. Authentication
+
+Appwrite Account API, email + password, cookie-based sessions (`account.createEmailPasswordSession`).
+
+- `AuthProvider` runs a `['auth','session']` query calling `account.get()` once at boot; every
+  consumer reads from that cache, so there is exactly one identity source.
+- Public surfaces render for guests. `RequireAuth` redirects to `/login?redirect=<path>`.
+- **Guest checkout is supported** — the blueprint's checkout collects contact details directly
+  and does not require an account. Signed-in users get their details prefilled and the order
+  linked to their `userId`.
+- Flows implemented: signup (+ email verification), login, logout, password recovery
+  (`createRecovery` / `updateRecovery`), email verification (`createVerification` / `updateVerification`).
+- Session errors (401) clear the auth cache and any account-scoped queries.
+- **Admin authorization** is a _server-side_ fact, never a client claim: membership of the
+  Appwrite **`admins` team**. `RequireAdmin` checks team membership from `account.get()` /
+  `teams.list()`, and — critically — the collection permissions in Appwrite deny writes to
+  non-members regardless of what the UI allows. The UI check is convenience; the database is
+  the enforcement point.
+- OAuth (Google) is a later, additive option; the provider abstraction leaves room for it.
+
+---
+
+## 10. Cart architecture
+
+**Line item model** (`features/cart/types.ts`):
+
+```ts
+type CartLine = {
+  lineId: string; // hash of productId + variantId + flavourId + message
+  productId: string;
+  productSlug: string;
+  name: string; // snapshot for display
+  imageFileId?: string;
+  type: "standard" | "customizable";
+  variantId?: string; // weight tier for cakes
+  variantLabel?: string; // "1kg"
+  flavourId?: string;
+  flavourLabel?: string; // "Pistachio"
+  message?: string; // cake message, max 100 chars
+  unitPriceCents: number; // display snapshot only
+  quantity: number;
+  addedAt: string;
+};
+```
+
+- **All money is integer cents** (`4200` = `$42.00`), formatted once by `lib/format/money.ts`
+  via `Intl.NumberFormat('en-CA', { currency: 'CAD' })`. No floats anywhere in the domain.
+- Identity: two cakes differing by flavour, weight, or message are **separate lines**;
+  identical configurations merge and increment quantity.
+- Persistence: Zustand `persist` to `localStorage` under `ub.cart.v1`, with a `version` field
+  and a migration function so schema changes don't corrupt returning carts.
+- **Revalidation:** on cart page mount and again before entering payment, a
+  `cart.pricing` query re-reads products/variants and reports removed, deactivated,
+  out-of-stock, or repriced lines. The user sees an explicit diff ("Price updated") before
+  paying — snapshots are never trusted.
+- Cross-device sync is deliberately out of scope for v1; the model is server-recomputable, so
+  a `carts` collection can be added later without changing the UI.
+- Cart drawer opens on add-to-cart with a toast; the header badge reads total quantity.
+
+---
+
+## 11. Product architecture
+
+Two product types share one `products` record and differ in how price and options resolve.
+
+**Standard** (`type: 'standard'`): fixed `basePriceCents`, single `stock` counter,
+quantity selector, Add to Cart / Buy Now.
+
+**Customizable** (`type: 'customizable'`, cakes):
+
+- `product_flavours` — one row per available flavour (Chocolate Truffle, Vanilla, Red Velvet,
+  Butterscotch), each with an optional `priceDeltaCents`, `isActive`, `sortOrder`.
+- `product_variants` — one row per weight tier (500 g, 1 kg, 1.5 kg, 2 kg, 2.5 kg, 3 kg,
+  3.5 kg, 4 kg) with `priceCents`, `sku`, `stock`, `isActive`, `sortOrder`.
+- Display price is `min(active variant price)` rendered as "From $48.00".
+- Line price = `variant.priceCents + (flavour.priceDeltaCents ?? 0)`, then `× quantity`.
+- Optional message, max 100 characters, validated client- and server-side.
+
+**Price resolution** lives in one pure module, `features/products/pricing.ts`, imported by the
+product page, the cart, the checkout summary, and (as shared logic) the `create-order`
+Appwrite Function. One implementation, no drift.
+
+Listing concerns: filtering by category, price range, and dietary flags; sorting by featured /
+price asc / price desc / newest; server-side pagination via Appwrite `Query.limit`/`offset`
+(cursor pagination if catalogues grow). Filters map 1:1 to URL params and to the query key.
+
+Product detail also renders: badges, quantity stepper, the four info accordions
+(Ingredients, Allergens, Storage Info, Pickup), and related products from the same category.
+
+---
+
+## 12. Checkout architecture
+
+Three steps plus a confirmation screen, each a real route so refresh and back behave.
+
+1. **Information** — first name, last name, email, phone, marketing opt-in. Prefilled for
+   signed-in users. Validated with zod; persisted to `sessionStorage` under `ub.checkout.v1`.
+2. **Pickup** — date + time-window picker sourced from the `pickup_slots` collection
+   (capacity-aware; full slots are disabled). Pickup location and fee come from `site_settings`.
+3. **Payment** — Stripe (deferred, §14). Until Stripe is enabled, this step is built as a
+   fully working screen behind a `VITE_ENABLE_PAYMENTS` flag with a "Place order
+   (pay at pickup)" path so the end-to-end flow is testable.
+4. **Confirmation** — order number, pickup details, "confirmation email sent" notice.
+
+**Order creation is server-side.** The browser never writes an order document directly. The
+`create-order` Appwrite Function (Node 20, server SDK) is the only writer and it:
+
+1. Re-reads every product/variant/flavour referenced by the cart.
+2. Recomputes every line total and the order total from database prices — the client's
+   numbers are input, never truth.
+3. Validates stock and pickup-slot capacity.
+4. Generates `UB-YYYY-NNNNN` from an atomic counter document.
+5. Creates the `orders` document plus one `order_items` document per line, decrements stock,
+   increments slot bookings.
+6. Returns `{ orderNumber, totalCents, paymentIntentClientSecret? }`.
+
+This makes price tampering, stock oversell, and double-booking structurally impossible from
+the client. Idempotency: the client sends a generated `idempotencyKey`; the function refuses
+to create a second order for the same key.
+
+---
+
+## 13. Admin architecture
+
+Lazy-loaded `/admin` subtree behind `RequireAdmin` + Appwrite team-scoped write permissions.
+
+- **Dashboard:** KPI cards (total orders, new, preparing, ready for pickup, today's revenue,
+  low-stock count) and a recent-orders table. KPIs come from a `admin-metrics` query
+  (aggregated in an Appwrite Function once order volume makes client aggregation impractical).
+- **Orders:** filterable queue by status/date, detail view with the full item breakdown,
+  customer contact, pickup slot, and a status transition control that enforces the legal
+  lifecycle (no jumping from `pending_payment` to `completed`). Every transition writes an
+  audit entry.
+- **Products:** table (product, category, price, stock, status, actions) with an editor split
+  into four tabs matching the blueprint — **Basic Info**, **Flavours & Weights**, **Images**,
+  **Details**. The Flavours & Weights tab is a repeatable grid (weight, price, SKU, stock,
+  active toggle) writing to `product_variants` / `product_flavours`.
+- **Categories, Customers, Content, Settings:** CRUD over the corresponding collections.
+- Admin forms are zod-validated with the same schemas the storefront uses to read the data,
+  so a malformed product cannot be saved.
+
+---
+
+## 14. Appwrite architecture
+
+Full, click-by-click provisioning instructions live in **`docs/APPWRITE_SETUP.md`**. Summary:
+
+- **Client:** one singleton in `lib/appwrite/client.ts` (`Client`, `Account`, `Databases`,
+  `Storage`, `Teams`, `Functions`), configured from validated env in `lib/env.ts`.
+- **IDs from env only.** No database, collection, or bucket ID is ever hardcoded in a
+  component; `lib/appwrite/ids.ts` re-exports them typed.
+- **Never expose an API key in the browser.** Only `VITE_APPWRITE_ENDPOINT` and
+  `VITE_APPWRITE_PROJECT_ID` (plus non-secret resource IDs) reach Vite. Anything privileged
+  runs in an Appwrite Function.
+- **Collections (v1):** `products`, `product_variants`, `product_flavours`, `categories`,
+  `orders`, `order_items`, `customer_profiles`, `addresses`, `pickup_slots`, `testimonials`,
+  `content_blocks`, `pages`, `site_settings`, `contact_messages`, `counters`.
+- **Buckets:** `product-images`, `content-images`, `brand-assets`.
+- **Mapping layer:** Appwrite documents are never passed into components. Each feature's
+  `types.ts` exports `toProduct(doc)`, `toOrder(doc)` etc., converting `$id`/`$createdAt` and
+  cents into domain types. This isolates the app from Appwrite's schema and from the
+  Collections→Tables naming change in newer Appwrite versions.
+- **Error handling:** `lib/appwrite/errors.ts` maps `AppwriteException` codes (401, 404, 409, 429) to typed app errors with user-facing copy.
+
+---
+
+## 15. Stripe architecture (deferred — do not implement until asked)
+
+Recorded now so nothing built earlier blocks it.
+
+- **Client:** `@stripe/stripe-js` + `@stripe/react-stripe-js`, Payment Element, initialised
+  with `VITE_STRIPE_PUBLISHABLE_KEY` (publishable keys are safe in the browser).
+- **Server:** `stripe-payment-intent` Appwrite Function creates a PaymentIntent for the
+  **server-computed** order total in CAD and returns only the `client_secret`.
+- **Webhook:** `stripe-webhook` Function verifies the signature with `STRIPE_WEBHOOK_SECRET`
+  and is the only thing that marks an order paid (`payment_succeeded` → `confirmed`,
+  `payment_failed` → keep `pending_payment`, `charge.refunded` → `refunded`). The browser's
+  success redirect is a UI hint, never the source of truth.
+- **Secrets** (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) exist only as Appwrite Function
+  environment variables. They are never prefixed `VITE_` and never committed.
+- Saved cards ("Save card for future orders" in the blueprint) use a Stripe Customer created
+  on first purchase and stored as `stripeCustomerId` on `customer_profiles`.
+
+---
+
+## 16. Permissions model
+
+Enforced by Appwrite document/collection permissions (the client SDK cannot escalate).
+
+| Collection                                                       | Read                                  | Create                                   | Update                           | Delete        |
+| ---------------------------------------------------------------- | ------------------------------------- | ---------------------------------------- | -------------------------------- | ------------- |
+| `products`, `product_variants`, `product_flavours`, `categories` | `Any`                                 | `Team:admins`                            | `Team:admins`                    | `Team:admins` |
+| `testimonials`, `content_blocks`, `pages`, `site_settings`       | `Any`                                 | `Team:admins`                            | `Team:admins`                    | `Team:admins` |
+| `pickup_slots`                                                   | `Any`                                 | `Team:admins`                            | Function/API key + `Team:admins` | `Team:admins` |
+| `orders`                                                         | document-level: owner + `Team:admins` | **API key only** (create-order Function) | `Team:admins` + Function         | `Team:admins` |
+| `order_items`                                                    | document-level: owner + `Team:admins` | **API key only**                         | `Team:admins`                    | `Team:admins` |
+| `customer_profiles`, `addresses`                                 | document-level: owner + `Team:admins` | `Users` (own)                            | owner                            | owner         |
+| `contact_messages`                                               | `Team:admins`                         | `Any` (or `Users`)                       | `Team:admins`                    | `Team:admins` |
+| `counters`                                                       | none                                  | API key only                             | API key only                     | none          |
+
+Principles:
+
+- Guests read the catalogue and CMS; nothing else.
+- Customers read and write only their own documents, enforced by per-document permissions
+  written at creation time (`Permission.read(Role.user(userId))`).
+- **No client can create or price an order.** Order writes require the server API key.
+- Admin capability is team membership, checked by the server on every write.
+
+---
+
+## 17. Storage
+
+| Bucket           | Contents                                 | Read  | Write         | Limits                                                                      |
+| ---------------- | ---------------------------------------- | ----- | ------------- | --------------------------------------------------------------------------- |
+| `product-images` | product photography + gallery images     | `Any` | `Team:admins` | 5 MB, `jpg/jpeg/png/webp/avif`, compression on, encryption on, antivirus on |
+| `content-images` | homepage/CMS/hero/about imagery          | `Any` | `Team:admins` | 5 MB, same types                                                            |
+| `brand-assets`   | logo, character art, OG images, favicons | `Any` | `Team:admins` | 10 MB, adds `svg`                                                           |
+
+- Files are referenced by `fileId`; URLs are built at render time by `ProductImage` using
+  Appwrite's preview endpoint with explicit `width`/`height`/`quality`/`output=webp`, and
+  `srcSet` for 1×/2×.
+- Admin uploads go through an `ImageUploader` that validates type/size client-side before the
+  request, then stores the returned `fileId` on the product/content document.
+- Placeholders (§6.4) are local files in `public/placeholders/`, not bucket objects, so the
+  site renders with an empty Appwrite project.
+
+---
+
+## 18. CMS
+
+Marketing copy must be editable without a deploy.
+
+- **`content_blocks`** — keyed singleton blocks (`home.hero`, `home.about`, `home.whos_urja`,
+  `home.badges`, `footer.columns`, `announcement.bar`). Each stores a `payload` JSON string
+  validated against a per-key zod schema on read; unknown/invalid payloads fall back to
+  hardcoded defaults so the site never breaks on bad content.
+- **`testimonials`** — name, quote, rating, `isPublished`, `sortOrder` (the "What Our
+  Customers Say" carousel).
+- **`pages`** — slug-addressed long-form pages (About, FAQ, Ingredients, Returns, Privacy,
+  Terms) with title, body, and SEO fields.
+- **`site_settings`** — one document: pickup address, opening hours, pickup fee, contact
+  email/phone, social links, announcement toggle.
+- All CMS queries are cached for 30 minutes and prefetched at boot; admin edits invalidate the
+  matching key.
+
+---
+
+## 19. Testing
+
+| Layer         | Tool                                                                    | Scope                                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit          | Vitest                                                                  | pricing (`features/products/pricing.ts`), cart reducers, money/date formatters, zod schemas, Appwrite→domain mappers                   |
+| Component     | Vitest + Testing Library + `jsdom`                                      | primitives, ProductCard, WeightPriceSelector, cart line item, forms (validation + a11y roles)                                          |
+| Integration   | Vitest + MSW (mocking Appwrite REST)                                    | shop filtering, add-to-cart, checkout step transitions, auth guards                                                                    |
+| E2E           | Playwright                                                              | browse → configure cake → cart → checkout → confirmation; login/signup; admin edits a product and moves an order through its lifecycle |
+| Static        | `tsc --noEmit`, ESLint (`typescript-eslint`, `react-hooks`, `jsx-a11y`) | every commit                                                                                                                           |
+| Accessibility | `@axe-core/playwright` on key pages                                     | homepage, shop, product, cart, checkout                                                                                                |
+
+Non-negotiables: **pricing and cart identity logic must have unit tests before the checkout
+UI is built**, and the `create-order` Function gets its own test suite — those are where money
+bugs live. Target ≥80 % coverage on `lib/` and `features/*/api|pricing`, no coverage target on
+presentational components.
+
+Scripts: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`,
+`npm run build` — all four of the first must pass before any feature is called done, per
+`Plans/CLAUDE.md`.
+
+---
+
+## 20. Deployment
+
+- **Build:** `vite build` → static `dist/`. Target modern evergreen browsers.
+- **Hosting:** any static host with SPA rewrite (`/* → /index.html`). Recommended:
+  Cloudflare Pages or Netlify (both free-tier sufficient, custom domain, automatic HTTPS).
+  Appwrite Sites is a viable alternative if the team wants one vendor.
+- **Environments:** `production` (main branch) and `preview` (pull requests). Ideally two
+  Appwrite projects, `urjas-bakehouse-prod` and `urjas-bakehouse-dev`, so test orders never
+  touch live data.
+- **Env vars** are set in the host's dashboard, never committed. `.env.example` is the
+  authoritative list; `lib/env.ts` fails the build loudly if a required var is missing.
+- **CI (GitHub Actions):** on PR run `typecheck → lint → test → build`; on merge to `main`
+  build and deploy. Appwrite Functions deploy via the Appwrite CLI in a separate job.
+- **Security headers** (via host config): CSP allowing `self` + the Appwrite endpoint +
+  Stripe domains, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  HSTS.
+- **Domain:** custom domain must be added as a **Web platform** in Appwrite or every request
+  is blocked by CORS (see `APPWRITE_SETUP.md` §2).
+- **Monitoring:** Appwrite console logs for Functions; optional Sentry for the client later.
+
+---
+
+## 21. Phased delivery
+
+| Phase                        | Deliverable                                                                                                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0. Foundation**            | Vite + React + TS scaffold, Tailwind tokens, ESLint/Prettier, folder skeleton, `lib/env.ts`, Appwrite client, placeholder image components, layouts, router with stub pages. |
+| **1. Design system**         | UI primitives, Header/Footer/MobileNav, Storybook-less component demo route (dev only).                                                                                      |
+| **2. Catalogue (read-only)** | Appwrite collections provisioned, products/categories queries, Homepage, Shop with filters, both product detail variants.                                                    |
+| **3. Cart**                  | Zustand cart, drawer, cart page, pricing module + unit tests, revalidation.                                                                                                  |
+| **4. Auth & account**        | Signup/login/recovery, AuthProvider, guards, profile, addresses.                                                                                                             |
+| **5. Checkout (no payment)** | 3-step flow, pickup slots, `create-order` Function, order confirmation, My Orders.                                                                                           |
+| **6. Admin**                 | Dashboard, orders queue, product CRUD incl. flavours/weights/images, categories, content, settings.                                                                          |
+| **7. Stripe**                | Payment Element, PaymentIntent Function, webhook, refunds — **only when explicitly requested.**                                                                              |
+| **8. Content & polish**      | CMS blocks, testimonials, static pages, SEO/meta/OG, a11y audit, Lighthouse pass.                                                                                            |
+| **9. Real imagery**          | Replace placeholders with final artwork; optimise and upload to buckets.                                                                                                     |
+| **10. Launch**               | CI/CD, production Appwrite project, domain, headers, monitoring.                                                                                                             |
+
+---
+
+## 22. Assumptions and open decisions
+
+Assumptions made in this plan (flag any that are wrong before Phase 0):
+
+1. Pickup only — no shipping, no delivery zones, no shipping-rate logic. (Blueprint says so.)
+2. Currency is CAD only; single storefront locale `en-CA`; no i18n framework in v1.
+3. Guest checkout is allowed; accounts are optional but encouraged.
+4. Taxes are treated as included in displayed prices for v1; if HST must be itemised, it
+   belongs in the server-side total calculation (`create-order`) and the order summary UI.
+5. Inventory is a simple per-product / per-variant counter with no reservations before payment.
+6. SPA (no SSR). If organic search becomes a priority, prerendering is the additive next step.
+
+Decisions that need sign-off (tracked in `CONFIGURATION_STATUS.md`):
+
+- Tailwind v4 vs CSS Modules for styling.
+- React Router v7 vs TanStack Router.
+- Appwrite **Cloud** vs self-hosted.
+- Hosting target (Cloudflare Pages / Netlify / Appwrite Sites).
+- Transactional email provider for order confirmations (Resend / SendGrid / Appwrite Messaging).
+- Whether HST must be itemised separately at checkout.
