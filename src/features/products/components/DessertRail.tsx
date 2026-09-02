@@ -69,7 +69,7 @@ export function DessertRail({
               <PriceDisplay
                 priceCents={product.priceCents}
                 currency={product.currency}
-                from={product.type === 'customizable'}
+                from={product.type === 'cake'}
                 size="sm"
                 className="dessert-card__price"
               />

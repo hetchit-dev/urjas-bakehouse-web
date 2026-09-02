@@ -33,6 +33,9 @@ lives* — **never record the value itself**.
 | Prettier | ☐ | Not installed — formatting by hand until a config is agreed. |
 | Routing, layouts, boundaries | ☑ | React Router 7; root/account/admin layouts; error + loading boundaries; 404; scroll restoration. |
 | Route placeholders (21 routes) | ☑ | Adds /pickup, /faq, /privacy, /terms so every footer link resolves. |
+| Appwrite client foundation | ☑ | `src/lib/appwrite/` — lazy client, Account, TablesDB, Storage, Teams; centralised config; typed error mapping. |
+| Catalogue models + validation | ☑ | Domain types and zod schemas in `src/features/products/`. Money is integer cents throughout. |
+| Catalogue provisioning script | ☑ | `npm run appwrite:setup` — 6 tables, 57 columns, 23 indexes, idempotent. |
 | Public header + navigation | ☑ | Sticky, responsive, mobile drawer with focus trap. Search and cart are UI-only hooks. |
 | Public footer | ☑ | Brand / Shop / Information / Help / Follow. Business details are bracketed placeholders. |
 | Homepage: hero | ☑ | Split/stacked, both CTAs, decorative CSS+SVG only. |
@@ -102,6 +105,8 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 |-----------|---------|------------|---------|-------------|--------|
 | `categories` | ☐ | ☐ | ☐ | ☐ | ☐ (5 categories) |
 | `products` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `product_images` | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `cake_flavours` | ☐ | ☐ | ☐ | ☐ | ☐ (flavour library) |
 | `product_variants` | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `product_flavours` | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `orders` | ☐ | ☐ | ☐ | ☐ (create empty, doc security on) | ⊘ |

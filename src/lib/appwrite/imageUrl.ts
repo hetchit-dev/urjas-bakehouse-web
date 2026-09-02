@@ -10,7 +10,7 @@
  * docs/APPWRITE_SETUP.md §12.
  */
 
-import { optionalEnv } from '@/lib/env'
+import { appwriteConfig, isAppwriteConfigured } from './config'
 
 export type ImageOutputFormat = 'webp' | 'jpg' | 'png' | 'avif'
 
@@ -31,12 +31,12 @@ export interface AppwriteImageOptions {
 export const DEFAULT_IMAGE_WIDTHS = [320, 480, 640, 960, 1280, 1920] as const
 
 function getConfig(): { endpoint: string; projectId: string } | null {
-  const endpoint = optionalEnv('VITE_APPWRITE_ENDPOINT', '')
-  const projectId = optionalEnv('VITE_APPWRITE_PROJECT_ID', '')
+  if (!isAppwriteConfigured()) return null
 
-  if (endpoint.length === 0 || projectId.length === 0) return null
-
-  return { endpoint: endpoint.replace(/\/+$/, ''), projectId }
+  return {
+    endpoint: appwriteConfig.endpoint.replace(/\/+$/, ''),
+    projectId: appwriteConfig.projectId,
+  }
 }
 
 /**
@@ -95,9 +95,9 @@ export function buildAppwriteSrcSet(
   return entries.length > 0 ? entries.join(', ') : null
 }
 
-/** Bucket ids, read from the environment. Empty until Appwrite is provisioned. */
+/** Bucket ids, from the central configuration. */
 export const imageBuckets = {
-  product: optionalEnv('VITE_APPWRITE_BUCKET_PRODUCT_IMAGES', ''),
-  content: optionalEnv('VITE_APPWRITE_BUCKET_CONTENT_IMAGES', ''),
-  brand: optionalEnv('VITE_APPWRITE_BUCKET_BRAND_ASSETS', ''),
+  product: appwriteConfig.buckets.productImages,
+  content: appwriteConfig.buckets.contentImages,
+  brand: appwriteConfig.buckets.brandAssets,
 } as const

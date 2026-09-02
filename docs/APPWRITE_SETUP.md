@@ -101,6 +101,27 @@ For each collection, then:
 - add every index (**Indexes** tab → **Create index**),
 - set permissions (**Settings** tab → **Permissions**) per §6.
 
+> ### Provisioning the catalogue automatically
+>
+> The six catalogue tables (§5.1–§5.6) — 57 columns and 23 indexes — can be created by script
+> instead of by hand:
+>
+> ```bash
+> npm run appwrite:setup:dry    # print the schema, connect to nothing
+> npm run appwrite:setup        # create it
+> ```
+>
+> The schema lives as data in `scripts/catalogSchema.mjs`, so it can be read, reviewed and
+> diffed; `scripts/setupCatalog.mjs` applies it. The script is **idempotent** — anything that
+> already exists is skipped, so it is safe to re-run after adding a column.
+>
+> It needs `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` and `APPWRITE_API_KEY` (§10). Those are
+> deliberately **not** prefixed `VITE_`: Vite only exposes `VITE_*`, so an API key placed here
+> cannot leak into the browser bundle.
+>
+> The remaining tables (§5.7 onward) are still created through the console — they arrive with
+> the ordering and CMS phases.
+
 **Attribute-type cheat sheet**
 
 | Table says | Console choice | Notes |
@@ -119,7 +140,7 @@ For each collection, then:
 
 ---
 
-### 5.1 `categories` — Collection ID: `categories`
+### 5.1 `categories` — Table ID: `categories`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -127,7 +148,8 @@ For each collection, then:
 | `slug` | String(128) | Yes | — | No |
 | `description` | String(500) | No | — | No |
 | `imageFileId` | String(64) | No | — | No |
-| `sortOrder` | Integer (min 0) | No | `0` | No |
+| `imageAlt` | String(300) | No | — | No |
+| `sortOrder` | Integer (0–9999) | No | `0` | No |
 | `isActive` | Boolean | No | `true` | No |
 
 **Indexes**
@@ -137,12 +159,16 @@ For each collection, then:
 | `idx_slug` | Unique | `slug` | ASC |
 | `idx_active_sort` | Key | `isActive`, `sortOrder` | ASC, ASC |
 
+`imageAlt` describes the category photograph. When empty the application falls back to
+`"<name> from Urja's Bakehouse"`, so a missing value degrades rather than producing an
+undescribed image.
+
 Seed rows: Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
 → `VITE_APPWRITE_COLLECTION_CATEGORIES`
 
 ---
 
-### 5.2 `products` — Collection ID: `products`
+### 5.2 `products` — Table ID: `products`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -151,15 +177,16 @@ Seed rows: Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
 | `shortDescription` | String(300) | No | — | No |
 | `description` | String(5000) | No | — | No |
 | `categoryId` | String(64) | Yes | — | No |
-| `type` | Enum[`standard`,`customizable`] | No | `standard` | No |
-| `basePriceCents` | Integer (min 0, max 10000000) | Yes | — | No |
-| `compareAtPriceCents` | Integer (min 0) | No | — | No |
+| `categoryName` | String(128) | No | — | No |
+| `categorySlug` | String(128) | No | — | No |
+| `type` | Enum[`standard`,`cake`] | No | `standard` | No |
+| `basePriceCents` | Integer (0–10000000) | Yes | — | No |
+| `compareAtPriceCents` | Integer (0–10000000) | No | — | No |
 | `currency` | String(3) | No | `CAD` | No |
 | `sku` | String(64) | No | — | No |
-| `stock` | Integer (min 0) | No | `0` | No |
-| `lowStockThreshold` | Integer (min 0) | No | `5` | No |
+| `stock` | Integer (0–100000) | No | `0` | No |
+| `lowStockThreshold` | Integer (0–100000) | No | `5` | No |
 | `trackInventory` | Boolean | No | `true` | No |
-| `imageFileIds` | String(64)[] | No | — | **Yes** |
 | `badges` | String(32)[] | No | — | **Yes** |
 | `dietaryTags` | String(32)[] | No | — | **Yes** |
 | `ingredients` | String(2000) | No | — | No |
@@ -169,12 +196,26 @@ Seed rows: Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
 | `isActive` | Boolean | No | `true` | No |
 | `isFeatured` | Boolean | No | `false` | No |
 | `isBestSeller` | Boolean | No | `false` | No |
-| `sortOrder` | Integer | No | `0` | No |
+| `sortOrder` | Integer (0–9999) | No | `0` | No |
 | `seoTitle` | String(200) | No | — | No |
 | `seoDescription` | String(300) | No | — | No |
 
-Allowed `badges` values: `best_seller`, `eggless`, `handmade`, `no_preservatives`, `pickup_only`.
-Allowed `dietaryTags` values: `eggless`, `nut_free`, `gluten_free`, `vegetarian`, `contains_nuts`, `contains_dairy`.
+Allowed `badges`: `best_seller`, `eggless`, `handmade`, `no_preservatives`, `pickup_only`.
+Allowed `dietaryTags`: `eggless`, `nut_free`, `gluten_free`, `vegetarian`, `contains_nuts`,
+`contains_dairy`.
+
+**The two product types**
+
+- **`standard`** — one fixed price (`basePriceCents`) and one stock count (`stock`).
+  Cheesecakes, brownies, cupcakes, gift hampers.
+- **`cake`** — the customer chooses a **weight** and a **flavour**. Price comes from the
+  chosen `product_variants` row; the flavour may add a surcharge from `product_flavours`.
+  For a cake, `basePriceCents` is only a fallback: the displayed "From $48.00" is the lowest
+  active variant price, and `stock` is ignored in favour of per-variant stock.
+
+**Denormalised category fields.** `categoryName` and `categorySlug` are copies. They exist so
+a grid of thirty product cards is one query rather than thirty-one. The admin form writes all
+three together; renaming a category is a batch update, which is the accepted cost.
 
 **Indexes**
 
@@ -186,26 +227,26 @@ Allowed `dietaryTags` values: `eggless`, `nut_free`, `gluten_free`, `vegetarian`
 | `idx_price` | Key | `basePriceCents` | ASC |
 | `idx_type` | Key | `type` | ASC |
 | `idx_bestseller` | Key | `isBestSeller` | ASC |
+| `idx_featured` | Key | `isFeatured` | ASC |
 | `idx_search` | Fulltext | `name` | ASC |
 
 → `VITE_APPWRITE_COLLECTION_PRODUCTS`
 
 ---
 
-### 5.3 `product_variants` — Collection ID: `product_variants`
+### 5.3 `product_images` — Table ID: `product_images`
 
-Weight tiers for customizable cakes (500 g … 4 kg), one document per tier per product.
+One row per photograph. A separate table rather than an array of file IDs on the product,
+because **every image needs its own alt text** and its own position — and alt text is not
+optional on this site.
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
 | `productId` | String(64) | Yes | — | No |
-| `label` | String(64) | Yes | — | No |
-| `weightGrams` | Integer (min 0) | No | — | No |
-| `priceCents` | Integer (min 0) | Yes | — | No |
-| `sku` | String(64) | No | — | No |
-| `stock` | Integer (min 0) | No | `0` | No |
-| `isActive` | Boolean | No | `true` | No |
-| `sortOrder` | Integer | No | `0` | No |
+| `fileId` | String(64) | Yes | — | No |
+| `alt` | String(300) | **Yes** | — | No |
+| `sortOrder` | Integer (0–999) | No | `0` | No |
+| `isPrimary` | Boolean | No | `false` | No |
 
 **Indexes**
 
@@ -213,38 +254,123 @@ Weight tiers for customizable cakes (500 g … 4 kg), one document per tier per 
 |-----|------|-----------|-------|
 | `idx_product` | Key | `productId` | ASC |
 | `idx_product_sort` | Key | `productId`, `sortOrder` | ASC, ASC |
-| `idx_sku` | Key | `sku` | ASC |
+| `idx_product_primary` | Key | `productId`, `isPrimary` | ASC, ASC |
 
-> `sku` uses a **Key** index, not Unique: Appwrite unique indexes conflict across multiple
-> empty values. SKU uniqueness is enforced in the admin form instead.
+`alt` is **required at the database**, not merely validated in the form. An image without a
+description is unusable to anyone browsing with a screen reader, and the product name is a
+poor substitute for one. The card falls back to the primary image, then the lowest
+`sortOrder`; with no images at all it renders the branded placeholder.
 
-→ `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS`
+→ `VITE_APPWRITE_COLLECTION_PRODUCT_IMAGES`
 
 ---
 
-### 5.4 `product_flavours` — Collection ID: `product_flavours`
+### 5.4 `cake_flavours` — Table ID: `cake_flavours`
+
+The shared flavour library: Chocolate Truffle, Vanilla, Red Velvet, Butterscotch, Pistachio…
+
+Global rather than per-cake, so the same flavour can be offered on several cakes without being
+retyped, and correcting a spelling fixes it everywhere at once.
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `name` | String(64) | Yes | — | No |
+| `slug` | String(64) | Yes | — | No |
+| `description` | String(300) | No | — | No |
+| `isActive` | Boolean | No | `true` | No |
+| `sortOrder` | Integer (0–999) | No | `0` | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_slug` | Unique | `slug` | ASC |
+| `idx_active_sort` | Key | `isActive`, `sortOrder` | ASC, ASC |
+
+→ `VITE_APPWRITE_COLLECTION_CAKE_FLAVOURS`
+
+---
+
+### 5.5 `product_flavours` — Table ID: `product_flavours`
+
+The join that says **"this cake offers this flavour"**, and what it costs.
+
+This is how each cake chooses its own subset of the flavour library: a flavour is offered
+only when a row exists linking it to that product.
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
 | `productId` | String(64) | Yes | — | No |
-| `name` | String(64) | Yes | — | No |
-| `slug` | String(64) | Yes | — | No |
-| `priceDeltaCents` | Integer | No | `0` | No |
+| `flavourId` | String(64) | Yes | — | No |
+| `priceDeltaCents` | Integer (−10000000–10000000) | No | `0` | No |
+| `isDefault` | Boolean | No | `false` | No |
 | `isActive` | Boolean | No | `true` | No |
-| `sortOrder` | Integer | No | `0` | No |
+| `sortOrder` | Integer (0–999) | No | `0` | No |
 
 **Indexes**
 
 | Key | Type | Attributes | Order |
 |-----|------|-----------|-------|
 | `idx_product` | Key | `productId` | ASC |
+| `idx_flavour` | Key | `flavourId` | ASC |
+| `idx_product_flavour` | Key | `productId`, `flavourId` | ASC, ASC |
 | `idx_product_sort` | Key | `productId`, `sortOrder` | ASC, ASC |
+
+**`priceDeltaCents` lives on the join, not on the flavour.** A surcharge belongs to the
+pairing: pistachio may add nothing to a small cake and several dollars to a large one. The
+range allows negative values so a flavour can be promoted at a discount.
+
+`idx_product_flavour` is a **Key** index, not Unique — Appwrite unique indexes collide across
+empty values, so the one-row-per-pairing rule is enforced by the admin form instead.
 
 → `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS`
 
 ---
 
-### 5.5 `orders` — Collection ID: `orders`
+### 5.6 `product_variants` — Table ID: `product_variants`
+
+One row per **weight** a cake is offered in, each with its **own independent price**.
+
+| Attribute | Type | Required | Default | Array |
+|-----------|------|----------|---------|-------|
+| `productId` | String(64) | Yes | — | No |
+| `weightGrams` | Enum[`500`,`1000`,`1500`,`2000`,`2500`,`3000`,`3500`,`4000`] | Yes | — | No |
+| `priceCents` | Integer (0–10000000) | Yes | — | No |
+| `sku` | String(64) | No | — | No |
+| `stock` | Integer (0–100000) | No | `0` | No |
+| `isActive` | Boolean | No | `true` | No |
+| `sortOrder` | Integer (0–999) | No | `0` | No |
+
+**Indexes**
+
+| Key | Type | Attributes | Order |
+|-----|------|-----------|-------|
+| `idx_product` | Key | `productId` | ASC |
+| `idx_product_weight` | Key | `productId`, `weightGrams` | ASC, ASC |
+| `idx_product_active` | Key | `productId`, `isActive` | ASC, ASC |
+| `idx_sku` | Key | `sku` | ASC |
+
+Three decisions worth understanding:
+
+1. **`weightGrams` is an Enum, not an Integer.** The bakehouse produces eight tin sizes, so a
+   1,750 g cake is a data-entry mistake rather than a product. An enum rejects it at the
+   database. Appwrite stores enum values as strings, so a row holds `"1000"`; the application
+   converts it to the number `1000` at the boundary (`cakeWeightSchema`).
+2. **Each cake chooses its own weights** by having a variant row only for the sizes it offers.
+   There is no "supported weights" list on the product — the rows *are* the list.
+3. **Every weight is priced independently.** A 2 kg cake is not twice a 1 kg cake: ingredients
+   do not scale linearly and decoration barely scales at all. The application never multiplies
+   one tier to get another; it reads `priceCents` from the chosen row.
+
+A cake's line total is `variant.priceCents + flavour.priceDeltaCents`, times quantity —
+computed in exactly one place (`calculateCakeLinePriceCents`), which the product page, the
+cart, the checkout summary and the server-side `create-order` function all call.
+
+→ `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS`
+
+---
+
+### 5.7 `orders` — Collection ID: `orders`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -298,7 +424,7 @@ Weight tiers for customizable cakes (500 g … 4 kg), one document per tier per 
 
 ---
 
-### 5.6 `order_items` — Collection ID: `order_items`
+### 5.8 `order_items` — Collection ID: `order_items`
 
 Values are **snapshots** taken at purchase time. They must never be recalculated from the live
 product later — a price change must not rewrite history.
@@ -333,7 +459,7 @@ product later — a price change must not rewrite history.
 
 ---
 
-### 5.7 `customer_profiles` — Collection ID: `customer_profiles`
+### 5.9 `customer_profiles` — Collection ID: `customer_profiles`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -357,7 +483,7 @@ product later — a price change must not rewrite history.
 
 ---
 
-### 5.8 `addresses` — Collection ID: `addresses`
+### 5.10 `addresses` — Collection ID: `addresses`
 
 Not used for shipping (pickup only) — it backs the **Addresses** screen in the account area and
 future billing needs.
@@ -380,7 +506,7 @@ future billing needs.
 
 ---
 
-### 5.9 `pickup_slots` — Collection ID: `pickup_slots`
+### 5.11 `pickup_slots` — Collection ID: `pickup_slots`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -406,7 +532,7 @@ future billing needs.
 
 ---
 
-### 5.10 `testimonials` — Collection ID: `testimonials`
+### 5.12 `testimonials` — Collection ID: `testimonials`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -423,7 +549,7 @@ future billing needs.
 
 ---
 
-### 5.11 `content_blocks` — Collection ID: `content_blocks`
+### 5.13 `content_blocks` — Collection ID: `content_blocks`
 
 Keyed CMS blocks for homepage sections and chrome.
 
@@ -444,7 +570,7 @@ Keyed CMS blocks for homepage sections and chrome.
 
 ---
 
-### 5.12 `pages` — Collection ID: `pages`
+### 5.14 `pages` — Collection ID: `pages`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -463,7 +589,7 @@ Seed slugs: `about`, `faq`, `ingredients`, `returns`, `privacy`, `terms`, `conta
 
 ---
 
-### 5.13 `site_settings` — Collection ID: `site_settings`
+### 5.15 `site_settings` — Collection ID: `site_settings`
 
 Exactly one document, created manually with **Document ID = `default`**.
 
@@ -497,7 +623,7 @@ without a schema change. `openingHours` is a JSON string.
 
 ---
 
-### 5.14 `contact_messages` — Collection ID: `contact_messages`
+### 5.16 `contact_messages` — Collection ID: `contact_messages`
 
 | Attribute | Type | Required | Default | Array |
 |-----------|------|----------|---------|-------|
@@ -515,7 +641,7 @@ without a schema change. `openingHours` is a JSON string.
 
 ---
 
-### 5.15 `counters` — Collection ID: `counters`
+### 5.17 `counters` — Collection ID: `counters`
 
 Backs sequential order numbers. **Server-only — no client role may read or write it.**
 
@@ -544,7 +670,8 @@ Roles you will see in the console picker: **Any** (guests included), **Users** (
 user), **Team** (pick `admins` — created in §8), **User** (a specific user ID), **Label**.
 
 ### 6.1 Public catalogue & content
-`products`, `product_variants`, `product_flavours`, `categories`, `testimonials`,
+`products`, `product_images`, `cake_flavours`, `product_flavours`, `product_variants`,
+`categories`, `testimonials`,
 `content_blocks`, `pages`, `site_settings`, `pickup_slots`
 
 | Permission | Role |
@@ -765,19 +892,21 @@ Create variable**. These are server-side only and are never exposed to the brows
 | `VITE_APPWRITE_PROJECT_ID` | §3 — project **Settings → Project ID** |
 | `VITE_APPWRITE_DATABASE_ID` | §4 — `bakehouse` |
 | `VITE_APPWRITE_COLLECTION_PRODUCTS` | §5.2 — `products` |
-| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS` | §5.3 — `product_variants` |
-| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS` | §5.4 — `product_flavours` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_IMAGES` | §5.3 — `product_images` |
+| `VITE_APPWRITE_COLLECTION_CAKE_FLAVOURS` | §5.4 — `cake_flavours` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS` | §5.6 — `product_variants` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS` | §5.5 — `product_flavours` |
 | `VITE_APPWRITE_COLLECTION_CATEGORIES` | §5.1 — `categories` |
-| `VITE_APPWRITE_COLLECTION_ORDERS` | §5.5 — `orders` |
-| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS` | §5.6 — `order_items` |
-| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES` | §5.7 — `customer_profiles` |
-| `VITE_APPWRITE_COLLECTION_ADDRESSES` | §5.8 — `addresses` |
-| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS` | §5.9 — `pickup_slots` |
-| `VITE_APPWRITE_COLLECTION_TESTIMONIALS` | §5.10 — `testimonials` |
-| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS` | §5.11 — `content_blocks` |
-| `VITE_APPWRITE_COLLECTION_PAGES` | §5.12 — `pages` |
-| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | §5.13 — `site_settings` |
-| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | §5.14 — `contact_messages` |
+| `VITE_APPWRITE_COLLECTION_ORDERS` | §5.7 — `orders` |
+| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS` | §5.8 — `order_items` |
+| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES` | §5.9 — `customer_profiles` |
+| `VITE_APPWRITE_COLLECTION_ADDRESSES` | §5.10 — `addresses` |
+| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS` | §5.11 — `pickup_slots` |
+| `VITE_APPWRITE_COLLECTION_TESTIMONIALS` | §5.12 — `testimonials` |
+| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS` | §5.13 — `content_blocks` |
+| `VITE_APPWRITE_COLLECTION_PAGES` | §5.14 — `pages` |
+| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | §5.15 — `site_settings` |
+| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | §5.16 — `contact_messages` |
 | `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` | §7 — `product-images` |
 | `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | §7 — `content-images` |
 | `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | §7 — `brand-assets` |
@@ -810,7 +939,8 @@ Set these as **Appwrite Function environment variables** (§11.4) or in your CI 
 After completing every section, confirm:
 
 - [ ] `localhost` is registered as a Web platform.
-- [ ] All 15 collections exist with the exact IDs above.
+- [ ] The six catalogue tables exist (`npm run appwrite:setup` reports 0 failed).
+- [ ] All 17 tables exist with the exact IDs above.
 - [ ] Every required attribute shows status **available** (not "processing" or "failed").
 - [ ] Every index shows status **available**.
 - [ ] `orders` and `order_items` have an **empty Create permission** and Document Security **on**.
@@ -821,5 +951,7 @@ After completing every section, confirm:
 - [ ] `counters` has a document `order_number_<current year>`.
 - [ ] The API key secret is stored only in Function environment variables.
 - [ ] `.env.local` is filled in and is **not** tracked by git.
+- [ ] `APPWRITE_API_KEY` appears **only** without a `VITE_` prefix — confirm with
+      `grep -r "VITE_.*API_KEY" .env.local` returning nothing.
 
 Track progress in `docs/CONFIGURATION_STATUS.md`.

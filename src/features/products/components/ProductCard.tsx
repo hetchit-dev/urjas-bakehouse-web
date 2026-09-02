@@ -91,7 +91,7 @@ export function ProductCard({ product, priority = false, className }: ProductCar
             priceCents={priceCents}
             compareAtPriceCents={compareAtPriceCents}
             currency={currency}
-            from={type === 'customizable'}
+            from={type === 'cake'}
           />
 
           <p
