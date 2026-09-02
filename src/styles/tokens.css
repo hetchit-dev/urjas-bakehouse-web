@@ -1,0 +1,123 @@
+/**
+ * Urja's Bakehouse — design tokens.
+ *
+ * The colour palette is LOCKED. It comes from `Assets/Color codes.png` and no
+ * colour outside this file may be introduced. See docs/IMPLEMENTATION_PLAN.md §5.
+ */
+
+:root {
+  /* ---------------------------------------------------------------------
+     Brand palette (locked)
+     --------------------------------------------------------------------- */
+  --color-pink: #e9788b;
+  --color-pink-light: #f4a9b2;
+  --color-pink-wall: #f8d5d5;
+  --color-cream: #fff3e7;
+  --color-wood: #c98f68;
+  --color-peach: #f2aa78;
+  --color-brown: #493027;
+  --color-chocolate: #70402d;
+  --color-blue: #4776a7;
+  --color-gold: #e7a72c;
+  --color-green: #78986b;
+  --color-outline: #392d2a;
+  --color-white-warm: #fffdf8;
+
+  /* ---------------------------------------------------------------------
+     Semantic roles
+
+     Pink is a FILL colour. #E9788B on cream is roughly 3:1, which is below
+     the 4.5:1 needed for body text — body copy uses brown/chocolate instead.
+     --------------------------------------------------------------------- */
+  --color-bg: var(--color-cream);
+  --color-surface: var(--color-white-warm);
+  --color-surface-muted: var(--color-pink-wall);
+  --color-text: var(--color-brown);
+  --color-text-strong: var(--color-chocolate);
+  --color-text-muted: color-mix(in srgb, var(--color-brown) 70%, var(--color-cream));
+  --color-border: color-mix(in srgb, var(--color-outline) 15%, transparent);
+  --color-border-strong: var(--color-outline);
+  --color-accent: var(--color-pink);
+  --color-accent-hover: color-mix(in srgb, var(--color-pink) 85%, var(--color-outline));
+  --color-focus: var(--color-blue);
+  --color-success: var(--color-green);
+  --color-warning: var(--color-gold);
+  --color-info: var(--color-blue);
+
+  /* ---------------------------------------------------------------------
+     Typography
+
+     A rounded display face and a body face will be self-hosted later. Until
+     then both stacks resolve to system fonts — no external font requests.
+     --------------------------------------------------------------------- */
+  --font-display: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 3rem;
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.6;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ---------------------------------------------------------------------
+     Spacing — 4px base
+     --------------------------------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* ---------------------------------------------------------------------
+     Radii — soft, rounded shapes
+     --------------------------------------------------------------------- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-card: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  /* ---------------------------------------------------------------------
+     Elevation — light shadows only, never dramatic
+     --------------------------------------------------------------------- */
+  --shadow-sm: 0 1px 2px rgb(57 45 42 / 6%);
+  --shadow-md: 0 4px 12px rgb(57 45 42 / 8%);
+  --shadow-lg: 0 12px 32px rgb(57 45 42 / 10%);
+
+  /* ---------------------------------------------------------------------
+     Layout
+     --------------------------------------------------------------------- */
+  --container-max: 1200px;
+  --container-narrow: 760px;
+  --container-gutter: var(--space-4);
+
+  --header-height: 72px;
+
+  /* ---------------------------------------------------------------------
+     Motion
+     --------------------------------------------------------------------- */
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --container-gutter: var(--space-6);
+  }
+}

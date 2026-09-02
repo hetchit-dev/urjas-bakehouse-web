@@ -95,7 +95,7 @@ Business rules visible in the blueprint, treated as requirements:
 | Server state | **TanStack Query v5**                                       | Mandated by the brief. Caching, invalidation, optimistic updates.                                                   |
 | Client state | **Zustand** (cart + UI slices)                              | ~1 kB, no provider boilerplate, trivial `persist` middleware for the cart.                                          |
 | Forms        | **react-hook-form** + **zod** (`@hookform/resolvers`)       | Checkout and admin product forms are large; zod schemas are shared with runtime validation.                         |
-| Styling      | **Tailwind CSS v4** with brand tokens defined in `@theme`   | Utility-first keeps the design system in one token file; no runtime CSS-in-JS cost.                                 |
+| Styling | **Plain CSS with custom properties** (Phase 0, shipped). Tailwind v4 proposed, awaiting sign-off. | Tokens in `src/styles/tokens.css`; components ship a colocated `.css` file. Moving to Tailwind later is additive — the tokens become the `@theme` and existing rules keep working. |
 | Icons        | **lucide-react**                                            | Rounded, light-weight, matches the soft aesthetic.                                                                  |
 | Backend      | **Appwrite** (Cloud) via `appwrite` web SDK                 | Mandated. See §12 and `APPWRITE_SETUP.md`.                                                                          |
 | Payments     | **Stripe** (`@stripe/stripe-js`, `@stripe/react-stripe-js`) | Deferred — **do not install until explicitly requested.** See §14.                                                  |
@@ -207,8 +207,9 @@ the entire `/admin` subtree is a lazy chunk so customers never download it.
 | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------- | ------------------------ |
 | `/`                                                                            | Root     | `HomePage`                                              | Public                   |
 | `/shop`                                                                        | Root     | `ShopPage`                                              | Public                   |
-| `/shop/:categorySlug`                                                          | Root     | `ShopPage`                                              | Public                   |
-| `/products/:slug`                                                              | Root     | `ProductDetailPage` (branches standard vs customizable) | Public                   |
+| `/shop/:category` | Root | `CategoryPage` | Public |
+| `/product/:slug` | Root | `ProductDetailPage` (branches standard vs customizable) | Public |
+| `/cakes` | Root | `CakesPage` — customizable cake landing | Public |
 | `/cart`                                                                        | Root     | `CartPage`                                              | Public                   |
 | `/checkout`                                                                    | Checkout | `CheckoutInformationStep`                               | Requires non-empty cart  |
 | `/checkout/pickup`                                                             | Checkout | `CheckoutPickupStep`                                    | Requires step 1 complete |
@@ -218,7 +219,7 @@ the entire `/admin` subtree is a lazy chunk so customers never download it.
 | `/forgot-password`, `/reset-password`, `/verify-email`                         | Auth     | recovery flows                                          | Public                   |
 | `/account`                                                                     | Account  | `AccountDashboardPage`                                  | Authenticated            |
 | `/account/orders`                                                              | Account  | `MyOrdersPage`                                          | Authenticated            |
-| `/account/orders/:orderNumber`                                                 | Account  | `OrderDetailPage`                                       | Authenticated, owner     |
+| `/account/orders/:orderId` | Account | `OrderDetailPage` | Authenticated, owner |
 | `/account/profile`                                                             | Account  | `ProfilePage`                                           | Authenticated            |
 | `/account/addresses`                                                           | Account  | `AddressesPage`                                         | Authenticated            |
 | `/about`, `/contact`, `/faq`, `/ingredients`, `/returns`, `/privacy`, `/terms` | Root     | CMS pages                                               | Public                   |

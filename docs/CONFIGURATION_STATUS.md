@@ -26,9 +26,12 @@ lives* — **never record the value itself**.
 | `.env.example` | ☑ | Committed. Contains **names only**, no values. |
 | `.env.local` created locally | ☐ | Gitignored. Each developer creates their own. |
 | Planning docs | ☑ | `IMPLEMENTATION_PLAN.md`, `APPWRITE_SETUP.md`, this file. |
-| Vite + React + TypeScript scaffold | ☐ | Phase 0. Not started — planning only so far. |
-| Tailwind v4 + brand tokens | ☐ | Phase 0. |
-| ESLint + Prettier | ☐ | Phase 0. |
+| Vite + React + TypeScript scaffold | ☑ | Vite 8, React 19, TypeScript 5.9 strict. `build`, `typecheck` and `lint` all pass. |
+| Brand tokens + global CSS + reset | ☑ | Plain CSS custom properties in `src/styles/`. Tailwind **not** installed — decision still open (§2). |
+| ESLint | ☑ | Flat config: typescript-eslint (type-checked), react-hooks, jsx-a11y. |
+| Prettier | ☐ | Not installed — formatting by hand until a config is agreed. |
+| Routing, layouts, boundaries | ☑ | React Router 7; root/account/admin layouts; error + loading boundaries; 404; scroll restoration. |
+| Route placeholders (17 routes) | ☑ | Every route renders a `RoutePlaceholder`. None are real pages yet. |
 | Vitest + Testing Library | ☐ | Phase 1. |
 | Playwright | ☐ | Phase 5. |
 | GitHub Actions CI | ☐ | typecheck → lint → test → build on PR. |
@@ -41,7 +44,7 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 
 | Decision | Options | Chosen | Status |
 |----------|---------|--------|--------|
-| Styling | **Tailwind v4** / CSS Modules / vanilla-extract | _(pending)_ | ☐ |
+| Styling | **Tailwind v4** / plain CSS + tokens / CSS Modules | Plain CSS shipped in Phase 0, pending this call | ◐ |
 | Router | **React Router v7** / TanStack Router | _(pending)_ | ☐ |
 | Client state | **Zustand** / Context + reducer | _(pending)_ | ☐ |
 | Appwrite hosting | **Appwrite Cloud** / self-hosted | _(pending)_ | ☐ |
