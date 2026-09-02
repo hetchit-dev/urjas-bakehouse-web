@@ -21,7 +21,7 @@ lives* — **never record the value itself**.
 |------|--------|-------|
 | Git repository initialised | ☑ | Local repo created, default branch `main`. |
 | GitHub remote configured | ☑ | `github.com/hetchit-dev/urjas-bakehouse-web` |
-| Initial commit pushed | ☐ | Requires push access from this machine. |
+| Initial commit pushed | ☑ | `main` pushed to `origin`; branch tracking set. |
 | `.gitignore` | ☑ | Ignores `node_modules`, `dist`, `.env*` (keeps `.env.example`), `.DS_Store`. |
 | `.env.example` | ☑ | Committed. Contains **names only**, no values. |
 | `.env.local` created locally | ☐ | Gitignored. Each developer creates their own. |
