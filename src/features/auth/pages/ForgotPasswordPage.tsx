@@ -5,7 +5,8 @@ import { Button, Input } from '@/components/ui'
 import { requestPasswordReset } from '../api/authRepository'
 import { toFriendlyMessage } from '@/lib/appwrite/errors'
 import { AuthCard } from '../components/AuthCard'
-import { errorProp, fieldErrors, forgotPasswordSchema } from '../schemas'
+import { errorProp, fieldErrors } from '@/lib/forms/fieldErrors'
+import { forgotPasswordSchema } from '../schemas'
 
 /**
  * `/forgot-password` — asks Appwrite to email a reset link.

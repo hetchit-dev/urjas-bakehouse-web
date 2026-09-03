@@ -5,7 +5,8 @@ import { Button, Input } from '@/components/ui'
 import { toFriendlyMessage } from '@/lib/appwrite/errors'
 import { AuthCard } from '../components/AuthCard'
 import { useAuth } from '../hooks/useAuth'
-import { errorProp, fieldErrors, loginSchema } from '../schemas'
+import { errorProp, fieldErrors } from '@/lib/forms/fieldErrors'
+import { loginSchema } from '../schemas'
 
 /** Where RequireAuth stashes the page the customer was trying to reach. */
 interface LocationState {

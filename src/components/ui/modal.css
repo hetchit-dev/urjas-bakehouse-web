@@ -1,0 +1,91 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.modal__scrim {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-overlay);
+}
+
+.modal__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-height: calc(100dvh - var(--space-8));
+  padding: var(--space-5);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xl);
+}
+
+.modal__panel--sm {
+  max-width: 26rem;
+}
+
+.modal__panel--md {
+  max-width: 36rem;
+}
+
+.modal__panel--lg {
+  max-width: 48rem;
+}
+
+.modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.modal__title {
+  margin: 0;
+}
+
+.modal__description {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+/* The body scrolls, not the panel, so the heading and the actions stay put
+   while a long form is scrolled. */
+.modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.modal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--border-hairline);
+}
+
+/* Full-width actions on a phone, where a row of small buttons is a row of
+   small targets. */
+.modal__foot > * {
+  flex: 1;
+}
+
+@media (min-width: 480px) {
+  .modal {
+    align-items: center;
+  }
+
+  .modal__foot > * {
+    flex: none;
+  }
+}

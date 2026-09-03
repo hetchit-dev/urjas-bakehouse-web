@@ -918,7 +918,69 @@ being served, whether the order Function has an id, whether payments are on. Tho
 questions somebody opening the panel for the first time will have, and they can be answered
 honestly today.
 
-### 13.5 Still to build
+### 13.5 Category management (built)
+
+The first screen in the panel that reads and writes real records.
+
+**Order is moved, not typed.** There is no sort-order field on the form. A
+position that has to be entered is a position that gets entered wrong — two
+categories at 3, nothing at 1 — and the bakehouse arranges this list by looking
+at it. Move up and move down renumber the whole sequence as `0…n-1`, writing
+only the rows whose position actually changed. Renumbering rather than swapping
+neighbours is also self-healing: rows created in the Appwrite console all arrive
+with the same `sortOrder`, and one reorder repairs them.
+
+**Two destructive actions, two different answers.** Hiding a category is
+reversible in one click, so it confirms once and says that products stay where
+they are. Deleting is refused outright while any product still points at the
+category: a deleted category leaves its products referencing an id that resolves
+to nothing. The dialog counts products when it opens rather than trusting the
+page's data, and `deleteCategory` counts **again** immediately before the
+delete, because somebody in another browser may have filed a product into it in
+between. When deletion is blocked the dialog does not just complain — its
+primary action becomes "Hide it instead".
+
+**The slug stops following the name.** While creating, typing a name fills the
+web address in. That stops the moment the address is edited by hand, and never
+happens at all when editing an existing category: a slug is a public URL that
+customers may have bookmarked, and rewriting it because somebody fixed a typo in
+the name would break every link without saying so.
+
+**A picture cannot be saved without a description.** The two are one field in
+the form, because separating them is how alt text ends up empty. The description
+is *not* used on the storefront tile — there the whole tile is one link that
+already announces the category, so the image is decorative inside it and
+correctly carries `alt=""`. It is used in the admin list and the editor preview,
+and the field's hint says so, because somebody asked to write alt text deserves
+to know where it will be read. With no picture at all, the branded placeholder
+renders in its place.
+
+**`adminCategoryRepository` always talks to Appwrite**, in every environment,
+unlike `categoryRepository`, which falls back to fixtures when
+`catalogSource` is `development`. That fallback is right for a shop that must
+render before the catalogue is seeded and badly wrong for an editor: an admin
+who changes a category expects it to reach the bakehouse, not a JavaScript array
+that resets on refresh. Same reasoning as `orderRepository`.
+
+**Enforcement is Appwrite's.** Nothing in the repository checks whether the
+caller is an admin, because nothing there could. `categories` grants create,
+update and delete to `Team:admins`, evaluated server-side per request — already
+verified by attempt (CONFIGURATION_STATUS §7). The repository's job is to report
+a refusal clearly, not to prevent one.
+
+### 13.6 Shared pieces this screen added
+
+- **`useDialogBehavior`** — the focus trap, Escape, scroll lock and focus return
+  extracted from `Drawer`. Two hand-rolled focus traps is two chances to get one
+  subtly wrong, and the wrong one is always the least-used — which for a
+  confirmation dialog is exactly the one somebody is relying on.
+- **`Modal`** and **`ConfirmDialog`** — built on that hook, so the drawer and the
+  dialogs behave identically. The confirm button says what it does ("Delete
+  category"), never "Yes": people read buttons before prose.
+- **`lib/forms/fieldErrors`** — `fieldErrors` and `errorProp` moved out of the
+  auth feature, which is not their owner.
+
+### 13.7 Still to build
 
 - **Dashboard:** KPI cards (total orders, new, preparing, ready for pickup, today's revenue,
   low-stock count) and a recent-orders table. KPIs come from a `admin-metrics` query
@@ -931,7 +993,7 @@ honestly today.
   into four tabs matching the blueprint — **Basic Info**, **Flavours & Weights**, **Images**,
   **Details**. The Flavours & Weights tab is a repeatable grid (weight, price, SKU, stock,
   active toggle) writing to `product_variants` / `product_flavours`.
-- **Categories, Customers, Content, Settings:** CRUD over the corresponding collections.
+- **Customers, Content, Settings:** CRUD over the corresponding collections.
 - Admin forms are zod-validated with the same schemas the storefront uses to read the data,
   so a malformed product cannot be saved.
 

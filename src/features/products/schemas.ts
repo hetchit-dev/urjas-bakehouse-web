@@ -45,11 +45,14 @@ export const priceDeltaSchema = z
   .min(-10_000_000)
   .max(10_000_000)
 
+/** Lowercase words joined by single hyphens. Shared with the admin forms. */
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
 export const slugSchema = z
   .string()
   .min(1)
   .max(200)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase words separated by single hyphens')
+  .regex(SLUG_PATTERN, 'Use lowercase words separated by single hyphens')
 
 export const productTypeSchema = z.enum(['standard', 'cake'])
 export const availabilitySchema = z.enum(['in_stock', 'low_stock', 'sold_out'])
@@ -93,13 +96,38 @@ const rowSchema = z.object({
   $updatedAt: z.string(),
 })
 
-/** Treats an empty string as absent — Appwrite returns `""` for unset strings. */
+/**
+ * Treats an empty string as absent.
+ *
+ * Appwrite returns `""` for a string column written as empty, and **`null`**
+ * for one that was never written at all — which is every optional column on a
+ * row created by hand in the console. Both mean "no value" here.
+ */
 const optionalText = (max: number) =>
   z
     .string()
     .max(max)
-    .optional()
-    .transform((value) => (value === undefined || value.length === 0 ? undefined : value))
+    .nullish()
+    .transform((value) =>
+      value === undefined || value === null || value.length === 0 ? undefined : value,
+    )
+
+/**
+ * A column with a fallback, tolerant of Appwrite's `null`.
+ *
+ * `.default()` on its own is not enough. Zod applies a default only when the
+ * input is `undefined`, but Appwrite sends `null` for a column that has no
+ * value — and the live tables were provisioned without column-level defaults,
+ * so `sortOrder` and `isActive` really do arrive as `null` on any row the admin
+ * panel did not write. Without this, one unset checkbox makes the whole
+ * catalogue throw at the parse boundary rather than rendering.
+ */
+const withDefault = <T extends z.ZodType>(schema: T, fallback: z.infer<T>) =>
+  schema
+    .nullish()
+    .transform((value): z.infer<T> =>
+      value === undefined || value === null ? fallback : (value as z.infer<T>),
+    )
 
 /* -------------------------------------------------------------------------- */
 /*  Row schemas                                                               */
@@ -110,9 +138,9 @@ export const categoryRowSchema = rowSchema.extend({
   slug: slugSchema,
   description: optionalText(500),
   imageFileId: optionalText(64),
-  imageAlt: z.string().max(300).default(''),
-  sortOrder: z.int().default(0),
-  isActive: z.boolean().default(true),
+  imageAlt: withDefault(z.string().max(300), ''),
+  sortOrder: withDefault(z.int(), 0),
+  isActive: withDefault(z.boolean(), true),
 })
 
 export const productRowSchema = rowSchema.extend({
@@ -121,29 +149,29 @@ export const productRowSchema = rowSchema.extend({
   shortDescription: optionalText(300),
   description: optionalText(5000),
   categoryId: z.string().min(1).max(64),
-  categoryName: z.string().max(128).default(''),
-  categorySlug: z.string().max(128).default(''),
-  type: productTypeSchema.default('standard'),
+  categoryName: withDefault(z.string().max(128), ''),
+  categorySlug: withDefault(z.string().max(128), ''),
+  type: withDefault(productTypeSchema, 'standard'),
   basePriceCents: centsSchema,
   compareAtPriceCents: centsSchema.optional(),
-  currency: z.string().length(3).default('CAD'),
+  currency: withDefault(z.string().length(3), 'CAD'),
   sku: optionalText(64),
-  stock: z.int().min(0).default(0),
-  lowStockThreshold: z.int().min(0).default(5),
-  trackInventory: z.boolean().default(true),
-  badges: z.array(badgeSchema).default([]),
-  dietaryTags: z.array(dietaryTagSchema).default([]),
+  stock: withDefault(z.int().min(0), 0),
+  lowStockThreshold: withDefault(z.int().min(0), 5),
+  trackInventory: withDefault(z.boolean(), true),
+  badges: withDefault(z.array(badgeSchema), []),
+  dietaryTags: withDefault(z.array(dietaryTagSchema), []),
   ingredients: optionalText(2000),
   allergens: optionalText(1000),
   servingInfo: optionalText(1000),
   storageInfo: optionalText(1000),
   pickupInfo: optionalText(1000),
-  isActive: z.boolean().default(true),
-  allowsMessage: z.boolean().default(false),
-  messageMaxLength: z.int().min(0).max(200).default(40),
-  isFeatured: z.boolean().default(false),
-  isBestSeller: z.boolean().default(false),
-  sortOrder: z.int().default(0),
+  isActive: withDefault(z.boolean(), true),
+  allowsMessage: withDefault(z.boolean(), false),
+  messageMaxLength: withDefault(z.int().min(0).max(200), 40),
+  isFeatured: withDefault(z.boolean(), false),
+  isBestSeller: withDefault(z.boolean(), false),
+  sortOrder: withDefault(z.int(), 0),
   seoTitle: optionalText(200),
   seoDescription: optionalText(300),
 })
@@ -154,25 +182,25 @@ export const productImageRowSchema = rowSchema.extend({
   // Not optional. An image without a description is inaccessible, and the
   // product name is a poor substitute for one.
   alt: z.string().min(1, 'Alt text is required').max(300),
-  sortOrder: z.int().default(0),
-  isPrimary: z.boolean().default(false),
+  sortOrder: withDefault(z.int(), 0),
+  isPrimary: withDefault(z.boolean(), false),
 })
 
 export const cakeFlavourRowSchema = rowSchema.extend({
   name: z.string().min(1).max(64),
   slug: slugSchema,
   description: optionalText(300),
-  isActive: z.boolean().default(true),
-  sortOrder: z.int().default(0),
+  isActive: withDefault(z.boolean(), true),
+  sortOrder: withDefault(z.int(), 0),
 })
 
 export const productFlavourRowSchema = rowSchema.extend({
   productId: z.string().min(1).max(64),
   flavourId: z.string().min(1).max(64),
-  priceDeltaCents: priceDeltaSchema.default(0),
-  isDefault: z.boolean().default(false),
-  isActive: z.boolean().default(true),
-  sortOrder: z.int().default(0),
+  priceDeltaCents: withDefault(priceDeltaSchema, 0),
+  isDefault: withDefault(z.boolean(), false),
+  isActive: withDefault(z.boolean(), true),
+  sortOrder: withDefault(z.int(), 0),
 })
 
 export const productVariantRowSchema = rowSchema.extend({
@@ -180,9 +208,9 @@ export const productVariantRowSchema = rowSchema.extend({
   weightGrams: cakeWeightSchema,
   priceCents: centsSchema,
   sku: optionalText(64),
-  stock: z.int().min(0).default(0),
-  isActive: z.boolean().default(true),
-  sortOrder: z.int().default(0),
+  stock: withDefault(z.int().min(0), 0),
+  isActive: withDefault(z.boolean(), true),
+  sortOrder: withDefault(z.int(), 0),
 })
 
 export type CategoryRow = z.infer<typeof categoryRowSchema>

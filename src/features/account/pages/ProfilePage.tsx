@@ -6,7 +6,8 @@ import { Button, Checkbox, Input, Skeleton, SkeletonGroup } from '@/components/u
 import { authKeys } from '@/features/auth/authContext'
 import { getProfile, updateProfile } from '@/features/auth/api/authRepository'
 import { useAuth } from '@/features/auth/hooks/useAuth'
-import { errorProp, nameSchema } from '@/features/auth/schemas'
+import { nameSchema } from '@/features/auth/schemas'
+import { errorProp } from '@/lib/forms/fieldErrors'
 import { toFriendlyMessage } from '@/lib/appwrite/errors'
 import { AccountPageHeader } from '../components/AccountPageHeader'
 

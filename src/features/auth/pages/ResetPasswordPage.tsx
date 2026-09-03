@@ -5,7 +5,8 @@ import { Button, Input } from '@/components/ui'
 import { toFriendlyMessage } from '@/lib/appwrite/errors'
 import { completePasswordReset } from '../api/authRepository'
 import { AuthCard } from '../components/AuthCard'
-import { errorProp, fieldErrors, resetPasswordSchema } from '../schemas'
+import { errorProp, fieldErrors } from '@/lib/forms/fieldErrors'
+import { resetPasswordSchema } from '../schemas'
 
 /**
  * `/reset-password?userId=…&secret=…` — the destination of the reset email.

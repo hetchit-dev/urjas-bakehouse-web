@@ -1,0 +1,75 @@
+.category-image-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: color-mix(in srgb, var(--color-pink-wall) 18%, var(--color-white-warm));
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.category-image-field__label {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.category-image-field__preview {
+  width: 140px;
+}
+
+.category-image-field__note,
+.category-image-field__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.category-image-field__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.category-image-field__file-label {
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.category-image-field__file {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.category-image-field__file::file-selector-button {
+  margin-right: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.category-image-field__file::file-selector-button:hover {
+  border-color: var(--color-accent);
+}
+
+.category-image-field__status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.category-image-field__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}

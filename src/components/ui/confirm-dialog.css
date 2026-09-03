@@ -1,0 +1,23 @@
+.confirm-dialog__detail {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.confirm-dialog__detail p {
+  margin: 0 0 var(--space-2);
+}
+
+.confirm-dialog__detail p:last-child {
+  margin-bottom: 0;
+}
+
+.confirm-dialog__error {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  background-color: var(--color-danger-surface);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}

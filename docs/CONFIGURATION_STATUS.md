@@ -55,6 +55,7 @@ lives* — **never record the value itself**.
 | Customer authentication | ☑ | Signup, login, logout, session restore, forgot/reset password. `AuthProvider` + `RequireAuth`. Verified end to end against the live project. |
 | Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
 | Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
+| Admin category management | ☑ | List, create, edit, show/hide, reorder, delete. Image upload with required alt text. Deletion refused while products reference the category. Verified against the live project. |
 | Admin application shell | ☑ | Sidebar, header, mobile drawer, responsive content shell; seven sections routed and lazily loaded. `DataTable` and `StatusBadge` added to the design system. **No CRUD** — every section says so and lists what it will do. |
 | Admin dashboard data | ☐ | Deliberately blank. Metrics show an em dash and name their reason; the setup panel is computed from the real environment. No sample analytics anywhere — IMPLEMENTATION_PLAN §13.4. |
 | Admin authorization | ☑ | `RequireAdmin` + `checkAdminAccess` verify membership of the Appwrite `admins` team. The guard is a convenience; the enforcement is the collection permissions, verified live (§7). |
@@ -178,6 +179,25 @@ neutral name is accurate now that product, content and brand files share it.
 | Password reset template branded | ☐ | |
 | Custom SMTP configured | ☐ | Required before launch so mail isn't from a shared sender. |
 | Verification/reset redirect hosts registered as platforms | ◐ | `localhost` is registered and `createRecovery` succeeds. Each deployed host still needs adding — setup guide §8.4. |
+
+---
+
+## 6b. Known schema drift
+
+Confirmed by reading the live tables on 2026-09-03, not from the provisioning script.
+
+| Finding | Effect | Status |
+|---------|--------|--------|
+| `categories.description` is `string(500)`, not TEXT | The admin form caps descriptions at 500 characters to match. Harmless for a one-line description; the prose columns on `products` should still be checked before that screen is built. | ☐ |
+| No column has a database default | A row written without `sortOrder` or `isActive` stores **`null`**, not `0` / `true`. Verified live: a row created with only `name` and `slug` comes back with three nulls. | ☑ handled |
+
+The second one was a live bug. `toCategory` and every other row parser used zod
+`.default()`, which only fills in `undefined` — so the first category created
+through the Appwrite console would have crashed the storefront at the parse
+boundary. Row schemas now use a `withDefault` helper that treats `null` the same
+way, and the admin repository writes every column explicitly so rows it creates
+never contain a null in the first place. Both halves are asserted against rows
+captured from the live project.
 
 ---
 

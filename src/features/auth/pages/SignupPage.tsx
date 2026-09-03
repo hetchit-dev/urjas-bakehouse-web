@@ -5,7 +5,8 @@ import { Button, Input } from '@/components/ui'
 import { toFriendlyMessage } from '@/lib/appwrite/errors'
 import { AuthCard } from '../components/AuthCard'
 import { useAuth } from '../hooks/useAuth'
-import { errorProp, fieldErrors, signupSchema } from '../schemas'
+import { errorProp, fieldErrors } from '@/lib/forms/fieldErrors'
+import { signupSchema } from '../schemas'
 
 /**
  * `/signup` — name, email, password.
