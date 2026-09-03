@@ -1,7 +1,9 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import { LoadingBoundary } from '@/components/feedback/LoadingBoundary'
 import { Container } from '@/components/layout/Container'
+import { Button } from '@/components/ui'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 
 import './sidebar-layout.css'
 
@@ -12,15 +14,30 @@ const ACCOUNT_NAV = [
 ] as const
 
 /**
- * Shell for the signed-in customer area. The auth guard wraps this route once
- * authentication lands — right now it is presentational only.
+ * Shell for the signed-in customer area.
+ *
+ * `RequireAuth` wraps this route in the router, so anything rendered here can
+ * assume there is a signed-in customer.
+ *
+ * Signing out sends the customer home rather than leaving them on a page they
+ * can no longer see — which would immediately bounce them to the login form and
+ * look like an error.
  */
 export function AccountLayout() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    await logout()
+    void navigate('/', { replace: true })
+  }
+
   return (
     <Container>
       <div className="sidebar-layout">
         <nav className="sidebar-layout__nav" aria-label="Account">
           <p className="sidebar-layout__heading">My Account</p>
+          {user ? <p className="sidebar-layout__user">{user.name || user.email}</p> : null}
           <ul className="sidebar-layout__list" role="list">
             {ACCOUNT_NAV.map((item) => (
               <li key={item.to}>
@@ -38,6 +55,17 @@ export function AccountLayout() {
               </li>
             ))}
           </ul>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="sidebar-layout__signout"
+            onClick={() => {
+              void handleLogout()
+            }}
+          >
+            Sign out
+          </Button>
         </nav>
 
         <div className="sidebar-layout__content">

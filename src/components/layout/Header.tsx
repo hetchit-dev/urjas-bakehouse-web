@@ -6,6 +6,7 @@ import { CartIcon, MenuIcon, SearchIcon, UserIcon } from '@/components/icons'
 import { IconButton } from '@/components/ui'
 import { CartDrawer } from '@/features/cart/components/CartDrawer'
 import { useCartCount } from '@/features/cart/hooks/useCart'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 
 import { Container } from './Container'
 import { Logo } from './Logo'
@@ -35,6 +36,7 @@ export function Header({ onSearchClick }: HeaderProps) {
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const cartButtonRef = useRef<HTMLButtonElement>(null)
   const cartCount = useCartCount()
+  const { isAuthenticated, user } = useAuth()
 
   return (
     <header className="site-header">
@@ -72,7 +74,20 @@ export function Header({ onSearchClick }: HeaderProps) {
               <SearchIcon />
             </IconButton>
 
-            <Link to="/account" className="site-header__action-link" aria-label="My account">
+            {/*
+              The destination differs by state, and so does the label: "My
+              account" on a link that leads to a sign-in form is a small lie,
+              and a screen reader user has no other cue.
+            */}
+            <Link
+              to={isAuthenticated ? '/account' : '/login'}
+              className="site-header__action-link"
+              aria-label={
+                isAuthenticated
+                  ? `My account${user ? `, signed in as ${user.name || user.email}` : ''}`
+                  : 'Sign in'
+              }
+            >
               <UserIcon />
             </Link>
 

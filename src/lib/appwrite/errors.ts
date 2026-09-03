@@ -71,3 +71,60 @@ export function toAppError(error: unknown): AppError {
 export function isNotFound(error: unknown): boolean {
   return toAppError(error).kind === 'not_found'
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Friendly messages                                                         */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Appwrite error *types* mapped to something a customer can act on.
+ *
+ * The `type` string is the useful discriminator, not the HTTP status: signing
+ * in with the wrong password and signing in to an account that does not exist
+ * are both 401, and the raw message ("Invalid credentials. Please check the
+ * email and password.") is closer to acceptable than most, but several others
+ * are not — `user_target_already_exists` means nothing to anyone.
+ *
+ * Deliberately, a wrong password and an unknown email give the **same** answer.
+ * Distinguishing them turns the login form into a way to discover which email
+ * addresses have accounts here.
+ *
+ * See https://appwrite.io/docs/advanced/platform/response-codes
+ */
+const AUTH_MESSAGES: Record<string, string> = {
+  user_already_exists: 'An account with that email already exists. Try signing in instead.',
+  user_email_already_exists:
+    'An account with that email already exists. Try signing in instead.',
+  user_invalid_credentials: 'That email and password combination did not work.',
+  user_not_found: 'That email and password combination did not work.',
+  user_blocked: 'This account has been suspended. Please get in touch and we will help.',
+  user_password_mismatch: 'Those passwords do not match.',
+  password_recently_used:
+    'That password has been used on this account before. Please choose a different one.',
+  password_personal_data:
+    'That password contains personal details, which makes it easy to guess. Please choose another.',
+  user_password_reset_required: 'Please reset your password before signing in.',
+  user_session_already_exists: "You're already signed in.",
+  user_unauthorized: 'Please sign in to continue.',
+  general_argument_invalid: 'Please check the details above and try again.',
+  general_rate_limit_exceeded:
+    'Too many attempts. Please wait a minute or two and try again.',
+  user_invalid_token: 'That link has expired or has already been used. Please request a new one.',
+  general_unauthorized_scope: 'Please sign in to continue.',
+}
+
+/**
+ * The message to show a customer for a failed request.
+ *
+ * Falls back through the type map, then the kind map, then a generic line — so
+ * an Appwrite error type we have never seen still produces a sentence rather
+ * than a raw API string or a blank space.
+ */
+export function toFriendlyMessage(error: unknown): string {
+  if (error instanceof AppwriteException) {
+    const byType = AUTH_MESSAGES[error.type]
+    if (byType !== undefined) return byType
+  }
+
+  return toAppError(error).message
+}

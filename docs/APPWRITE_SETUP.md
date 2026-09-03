@@ -873,11 +873,49 @@ On Appwrite Cloud the default sender is a shared Appwrite address. For productio
 custom **SMTP** provider under **Settings → SMTP** so verification and reset emails come from
 `hello@urjasbakehouse.com` and don't land in spam.
 
-### 8.4 Verification redirect URLs
+### 8.4 Password reset redirect URL
 
-The app passes redirect URLs to `createVerification()` / `createRecovery()`:
-`https://<host>/verify-email` and `https://<host>/reset-password`. These hosts must be
-registered as Web platforms (§2).
+`requestPasswordReset()` calls `account.createRecovery()` with
+`new URL('/reset-password', VITE_SITE_URL)`. Appwrite **rejects any URL whose hostname is not a
+registered Web platform** (§2) — the check that stops this endpoint being used to send people to
+an attacker's site.
+
+So each environment needs two things to agree:
+
+| Environment | `VITE_SITE_URL` | Web platform to register |
+|-------------|-----------------|--------------------------|
+| Local dev   | blank (defaults to `http://localhost:5173`) | `localhost` |
+| Preview     | the preview origin | that preview hostname |
+| Production  | `https://<your domain>` | that domain |
+
+Setting `VITE_SITE_URL` to a host that is not registered makes password reset fail with a URL
+error while everything else keeps working — so it is worth checking after each deploy.
+
+Verified against this project on 2026-09-02: with `localhost` registered, `createRecovery`
+succeeds.
+
+`/reset-password` reads `userId` and `secret` from the query string, which Appwrite appends to
+the link. The secret is single-use and valid for one hour.
+
+Email verification (`createVerification()` → `/verify-email`) is **not implemented yet**.
+Accounts are usable unverified; nothing gates on `emailVerified` today.
+
+### 8.5 What the application does
+
+| Action | Appwrite call |
+|--------|---------------|
+| Sign up | `account.create()`, then `account.createEmailPasswordSession()`, then a `customer_profiles` row |
+| Sign in | `account.createEmailPasswordSession()` |
+| Restore session | `account.get()` — a 401 means "signed out", not an error |
+| Sign out | `account.deleteSession({ sessionId: 'current' })` — this device only |
+| Forgot password | `account.createRecovery()` |
+| Reset password | `account.updateRecovery()` |
+
+The profile row is written with explicit owner permissions
+(`Permission.read/update/delete(Role.user(id))`). `customer_profiles` has row security on and
+grants create to any signed-in user, so **without those permissions the row would be invisible
+to the person it belongs to**. `ensureProfile` is idempotent and runs on every session restore,
+so an account whose profile creation failed heals on the customer's next visit.
 
 ---
 
@@ -921,6 +959,12 @@ Needed by the Appwrite Functions in §11.
    - `teams.read`
    - `files.read`
 5. **Create**, then copy the secret **once** — it is shown only at creation.
+
+> The key currently in `.env.local` does **not** hold `users.read` / `users.write`, so it can
+> provision tables and read the catalogue but cannot list or delete customer accounts. That is a
+> reasonable default — a provisioning key has no business touching customer accounts — but note
+> that the `create-order` Function will need `users.read` to attach an order to a signed-in
+> customer. Grant scopes per key rather than widening this one.
 6. Store it as the `APPWRITE_API_KEY` environment variable **on the Function** (§11.4).
    Never put it in `.env`, `.env.local`, `.env.example`, the repo, or any `VITE_*` variable.
    An API key shipped to the browser gives any visitor full database access.

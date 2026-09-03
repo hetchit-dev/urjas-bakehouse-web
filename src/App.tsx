@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router-dom'
 
 import { router } from '@/app/router'
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary'
+import { AuthProvider } from '@/features/auth/AuthProvider'
 import { queryClient } from '@/lib/query/queryClient'
 
 /**
@@ -14,13 +15,17 @@ import { queryClient } from '@/lib/query/queryClient'
  *
  * QueryClientProvider wraps the router so a cache entry survives navigation —
  * that is what stops /shop and /shop/:category from each fetching the
- * catalogue.
+ * catalogue. AuthProvider sits inside it, because the session is itself a
+ * query, and outside the router, so the session is restored once for the whole
+ * app rather than per route.
  */
 export function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   )

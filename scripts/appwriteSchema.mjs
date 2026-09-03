@@ -250,7 +250,9 @@ const ORDER_TABLES = [
       { key: 'userId', type: 'varchar', size: 64 },
       { key: 'email', type: 'email', required: true },
       { key: 'firstName', type: 'varchar', size: 100, required: true },
-      { key: 'lastName', type: 'varchar', size: 100, required: true },
+      // Optional: mononyms are real, and requiring a surname to buy a brownie
+      // turns customers away. See `splitName` in features/auth/types.ts.
+      { key: 'lastName', type: 'varchar', size: 100 },
       { key: 'phone', type: 'varchar', size: 32, required: true },
       { key: 'status', type: 'enum', elements: ORDER_STATUSES, default: 'pending_payment' },
       { key: 'paymentStatus', type: 'enum', elements: PAYMENT_STATUSES, default: 'unpaid' },
@@ -357,7 +359,9 @@ const CUSTOMER_TABLES = [
     columns: [
       { key: 'userId', type: 'varchar', size: 64, required: true },
       { key: 'firstName', type: 'varchar', size: 100, required: true },
-      { key: 'lastName', type: 'varchar', size: 100, required: true },
+      // Optional: mononyms are real, and requiring a surname to buy a brownie
+      // turns customers away. See `splitName` in features/auth/types.ts.
+      { key: 'lastName', type: 'varchar', size: 100 },
       { key: 'email', type: 'email', required: true },
       { key: 'phone', type: 'varchar', size: 32 },
       { key: 'marketingOptIn', type: 'boolean', default: false },

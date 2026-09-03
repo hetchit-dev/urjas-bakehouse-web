@@ -52,6 +52,10 @@ lives* — **never record the value itself**.
 | Cake configuration UI (weight + flavour) | ☑ | `CakeFlavourSelector`, `CakeWeightSelector`, `CakeMessageField`, `CakeConfigurator`. Options come from `product_variants` / `product_flavours` — never the catalogue-wide weight list. |
 | Cart store + persistence | ☑ | `useSyncExternalStore` + zod-validated `localStorage`. No new dependency; see IMPLEMENTATION_PLAN §10.2 for why not Zustand. |
 | Cart UI (badge, drawer, `/cart`) | ☑ | Drawer and page share `CartLineItem` and `CartSummary`. `Drawer` shell shared with `MobileNav`. |
+| Customer authentication | ☑ | Signup, login, logout, session restore, forgot/reset password. `AuthProvider` + `RequireAuth`. Verified end to end against the live project. |
+| Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
+| Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
+| Admin authorization | ☐ | Deliberately not built. `RequireAuth` answers "signed in", not "is an admin". |
 | Server-side price revalidation at checkout | ☐ | **Required before launch.** Cart prices come from localStorage and are display-only; `create-order` must re-price every line. IMPLEMENTATION_PLAN §10.4. |
 | Catalogue seed data | ☐ | Appwrite has 0 products and 0 categories. Until seeded, set `VITE_CATALOG_SOURCE=development` to review the pages. |
 | Homepage copy from the business | ☐ | Bracketed drafts in `src/features/home/content/homeContent.ts` await real copy. |
@@ -159,7 +163,7 @@ neutral name is accurate now that product, content and brand files share it.
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Email/Password enabled | ☐ | |
+| Email/Password enabled | ☑ | Verified: signup, login, logout and recovery all succeed against the live project. |
 | Anonymous sessions disabled | ☐ | Guest checkout does not need them. |
 | Phone auth disabled | ☐ | |
 | Google OAuth | ⊘ | Deferred past v1. |
@@ -168,7 +172,7 @@ neutral name is accurate now that product, content and brand files share it.
 | Verification email template branded | ☐ | |
 | Password reset template branded | ☐ | |
 | Custom SMTP configured | ☐ | Required before launch so mail isn't from a shared sender. |
-| Verification/reset redirect hosts registered as platforms | ☐ | |
+| Verification/reset redirect hosts registered as platforms | ◐ | `localhost` is registered and `createRecovery` succeeds. Each deployed host still needs adding — setup guide §8.4. |
 
 ---
 

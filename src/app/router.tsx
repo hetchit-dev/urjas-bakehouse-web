@@ -9,7 +9,9 @@ import { OrderDetailPage } from '@/features/account/pages/OrderDetailPage'
 import { OrdersPage } from '@/features/account/pages/OrdersPage'
 import { ProfilePage } from '@/features/account/pages/ProfilePage'
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
+import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
+import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { SignupPage } from '@/features/auth/pages/SignupPage'
 import { CartPage } from '@/features/cart/pages/CartPage'
 import { CheckoutPage } from '@/features/checkout/pages/CheckoutPage'
@@ -89,11 +91,21 @@ export const router = createBrowserRouter([
       { path: 'login', element: <LoginPage /> },
       { path: 'signup', element: <SignupPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'reset-password', element: <ResetPasswordPage /> },
 
-      // Signed-in customer area
+      /*
+       * Signed-in customer area. RequireAuth wraps the layout rather than each
+       * page, so a route added under /account is guarded by construction — a
+       * guard you have to remember to add is a guard that eventually gets
+       * forgotten.
+       */
       {
         path: 'account',
-        element: <AccountLayout />,
+        element: (
+          <RequireAuth>
+            <AccountLayout />
+          </RequireAuth>
+        ),
         children: [
           { index: true, element: <AccountDashboardPage /> },
           { path: 'orders', element: <OrdersPage /> },

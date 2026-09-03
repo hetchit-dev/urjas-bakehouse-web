@@ -513,6 +513,56 @@ Appwrite Account API, email + password, cookie-based sessions (`account.createEm
 
 ---
 
+### 9.1 What was built
+
+`features/auth/` — `types.ts`, `schemas.ts`, `authContext.ts`, `AuthProvider.tsx`,
+`api/authRepository.ts`, `hooks/useAuth.ts`, `components/RequireAuth.tsx`, four pages.
+
+- **Session as a query.** `['auth','session']` calls `account.get()` once on boot. Appwrite owns
+  the session cookie, so restoration is that one call. `retry: false` — a 401 means "signed
+  out", which is a normal answer, not a failure to retry.
+- **`AuthProvider` is the only place the query is configured**; `useAuth` throws outside it
+  rather than returning a signed-out default, because a default hides the wiring mistake as
+  "nobody is ever signed in" and the site keeps working.
+- **`RequireAuth` wraps the `/account` layout route**, not each page, so a route added under
+  `/account` is guarded by construction. It renders the loading state while the session is
+  unknown — redirecting during that moment would bounce every signed-in customer to the login
+  page on every refresh. It passes the attempted location in router state so signing in returns
+  the customer where they were asked to sign in from.
+- **Signup creates the profile row.** `account.create` does not open a session, so signup
+  creates the account, signs in, then writes `customer_profiles` with explicit owner
+  permissions — that table has row security on, so a row without them is invisible to its owner.
+  Profile failure is swallowed: the account exists and the session is live, so reporting failure
+  would send the customer back to a form that now says "email already exists". `ensureProfile`
+  is idempotent and runs on every session restore, healing the gap on the next visit.
+- **`lastName` is optional** in `customer_profiles` and `orders`. The signup form asks for one
+  name because that is what a person has; `splitName` divides it at the last space, and a
+  mononym gets no last name rather than being forced to invent a surname.
+- **Errors are translated by Appwrite error *type*, not HTTP status** (`toFriendlyMessage`).
+  Wrong password and unknown email deliberately produce the **same** message — distinguishing
+  them turns the login form into a way to discover which addresses have accounts. Forgot-password
+  reports success either way for the same reason, with rate limiting as the one exception, since
+  that is about this browser rather than the address.
+- **Admin authorisation is deliberately absent.** `RequireAuth` answers "is anyone signed in"
+  and nothing more. Admin access is team membership enforced by Appwrite's own permissions.
+
+### 9.2 The cart across sign-in
+
+Signing in does not clear, merge or reload the cart. It lives in `localStorage` under its own
+key with no user id in it, so a cart built anonymously survives — which is the point, since
+signing in is usually something someone does *because* they are about to check out. Signing out
+leaves it alone too: the items are still what the person wants, and guest checkout is supported.
+
+The trade-off is a shared device, where the next person sees the previous cart. For a pickup
+bakery that is the better failure than silently discarding an order someone spent time building.
+If that changes, the fix is to key the cart by user id and merge on sign-in — a change confined
+to `features/cart/store.ts`.
+
+`logout()` invalidates only `['auth', …]`. `queryClient.clear()` would take the catalogue with
+it and re-fetch every product for no reason.
+
+---
+
 ## 10. Cart architecture
 
 **Built.** `features/cart/` — `types.ts`, `schema.ts`, `store.ts`, `hooks/useCart.ts`,
