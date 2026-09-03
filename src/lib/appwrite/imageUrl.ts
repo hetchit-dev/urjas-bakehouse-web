@@ -40,12 +40,30 @@ function getConfig(): { endpoint: string; projectId: string } | null {
 }
 
 /**
- * Returns a preview URL for a stored file, or `null` when Appwrite is not
- * configured or no file id was given.
+ * Returns a URL for a stored file, or `null` when Appwrite is not configured or
+ * no file id was given.
  *
  * `null` is a normal result, not an error — during development no bucket is
  * configured and no product has images yet, so callers fall back to the
  * placeholder.
+ *
+ * ## Two endpoints, and why
+ *
+ * Appwrite serves stored images two ways. `/preview` resizes, re-encodes and
+ * crops; `/view` returns the file exactly as uploaded.
+ *
+ * **`/preview` is a paid feature.** On the free plan every request to it
+ * returns 403 `storage_image_transformations_blocked` — verified against this
+ * project with no parameters at all, and with a privileged API key, so it is
+ * the endpoint that is gated rather than any particular transformation. Because
+ * `AppImage` falls back to the placeholder when an image fails to load, using
+ * `/preview` there would not have produced an error anybody could see: the
+ * storefront would simply have shown branded placeholders forever, and real
+ * photography would never have appeared no matter how much of it was uploaded.
+ *
+ * So when `imageTransforms` is off — the default — this returns a `/view` URL
+ * and the sizing options are dropped, because they cannot be honoured. Turning
+ * the flag on after a plan upgrade restores resizing with no code change.
  */
 export function buildAppwriteImageUrl(
   bucketId: string | undefined,
@@ -57,11 +75,17 @@ export function buildAppwriteImageUrl(
   const config = getConfig()
   if (!config) return null
 
+  const base = `${config.endpoint}/storage/buckets/${encodeURIComponent(bucketId)}/files/${encodeURIComponent(fileId)}`
+
+  if (!appwriteConfig.imageTransforms) {
+    const url = new URL(`${base}/view`)
+    url.searchParams.set('project', config.projectId)
+    return url.toString()
+  }
+
   const { width, height, quality = 80, output = 'webp', gravity } = options
 
-  const url = new URL(
-    `${config.endpoint}/storage/buckets/${encodeURIComponent(bucketId)}/files/${encodeURIComponent(fileId)}/preview`,
-  )
+  const url = new URL(`${base}/preview`)
 
   url.searchParams.set('project', config.projectId)
   if (width !== undefined) url.searchParams.set('width', String(Math.round(width)))
@@ -74,8 +98,20 @@ export function buildAppwriteImageUrl(
 }
 
 /**
+ * True when the plan can resize images, so a caller can tell the difference
+ * between "this will be scaled for the device" and "this file is served exactly
+ * as uploaded". The admin uploader uses it to say so.
+ */
+export const imageTransformsEnabled = appwriteConfig.imageTransforms
+
+/**
  * Builds a `srcSet` across the given widths so the browser can pick the
  * cheapest image that fits. Returns `null` when a URL cannot be built.
+ *
+ * Also `null` when the plan cannot resize: every width would resolve to the
+ * same `/view` URL, and a `srcSet` of six identical candidates is bytes on the
+ * wire that tell the browser nothing. A plain `src` is the honest markup for a
+ * single available size.
  */
 export function buildAppwriteSrcSet(
   bucketId: string | undefined,
@@ -84,6 +120,7 @@ export function buildAppwriteSrcSet(
   options: Omit<AppwriteImageOptions, 'width'> = {},
 ): string | null {
   if (!bucketId || !fileId) return null
+  if (!appwriteConfig.imageTransforms) return null
 
   const entries = widths
     .map((width) => {

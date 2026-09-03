@@ -1084,6 +1084,16 @@ database row, so nothing depended on the separation — see APPWRITE_SETUP.md §
 - Files are referenced by `fileId`; URLs are built at render time by `ProductImage` using
   Appwrite's preview endpoint with explicit `width`/`height`/`quality`/`output=webp`, and
   `srcSet` for 1×/2×.
+- **Appwrite's `/preview` transformation endpoint is a paid feature**, so on this plan images are
+  served through `/view` exactly as uploaded, with no `srcSet`. `buildAppwriteImageUrl` picks the
+  endpoint from `appwriteConfig.imageTransforms`, which is off by default — one environment
+  variable restores resizing after an upgrade. This was found by attempting a real upload: every
+  `/preview` request returned 403, including one carrying a privileged API key. It mattered more
+  than a 403 usually does, because `AppImage` falls back to the placeholder whenever an image
+  fails to load — so the wrong endpoint produces no error, just a site that shows placeholders
+  forever while real photography sits in the bucket.
+- Because originals are served as-is, upload size is a page-weight decision rather than a storage
+  one. The admin image field says so and warns above 300 KB, advisory rather than blocking.
 - Admin uploads go through an `ImageUploader` that validates type/size client-side before the
   request, then stores the returned `fileId` on the product/content document.
 - Placeholders (§6.4) are local files in `public/placeholders/`, not bucket objects, so the

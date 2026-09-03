@@ -53,6 +53,8 @@ interface ImportMetaEnv {
 
   /* Appwrite — team and functions ----------------------------------------- */
   readonly VITE_APPWRITE_TEAM_ADMINS?: string
+  /** "true" only on a plan that allows image transformations. See config.ts. */
+  readonly VITE_APPWRITE_IMAGE_TRANSFORMS?: string
   readonly VITE_APPWRITE_FUNCTION_CREATE_ORDER?: string
 
   /* Stripe — publishable key only, deferred to the Stripe phase ------------ */

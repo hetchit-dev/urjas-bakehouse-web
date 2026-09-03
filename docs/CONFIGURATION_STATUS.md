@@ -55,7 +55,7 @@ lives* — **never record the value itself**.
 | Customer authentication | ☑ | Signup, login, logout, session restore, forgot/reset password. `AuthProvider` + `RequireAuth`. Verified end to end against the live project. |
 | Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
 | Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
-| Admin category management | ☑ | List, create, edit, show/hide, reorder, delete. Image upload with required alt text. Deletion refused while products reference the category. Verified against the live project. |
+| Admin category management | ☑ | List, create, edit, show/hide, reorder, delete. Image upload with required alt text, verified end to end against the live bucket. Deletion refused while products reference the category. |
 | Admin application shell | ☑ | Sidebar, header, mobile drawer, responsive content shell; seven sections routed and lazily loaded. `DataTable` and `StatusBadge` added to the design system. **No CRUD** — every section says so and lists what it will do. |
 | Admin dashboard data | ☐ | Deliberately blank. Metrics show an em dash and name their reason; the setup panel is computed from the real environment. No sample analytics anywhere — IMPLEMENTATION_PLAN §13.4. |
 | Admin authorization | ☑ | `RequireAdmin` + `checkAdminAccess` verify membership of the Appwrite `admins` team. The guard is a convenience; the enforcement is the collection permissions, verified live (§7). |
@@ -182,12 +182,14 @@ neutral name is accurate now that product, content and brand files share it.
 
 ---
 
-## 6b. Known schema drift
+## 6b. Known drift and plan limits
 
-Confirmed by reading the live tables on 2026-09-03, not from the provisioning script.
+Confirmed by reading the live project on 2026-09-03 — the tables, the bucket and the
+endpoints — rather than from the provisioning script.
 
 | Finding | Effect | Status |
 |---------|--------|--------|
+| `/preview` image transformations are blocked on the free plan | Every resized image URL returned **403 `storage_image_transformations_blocked`** — for anonymous visitors *and* for a privileged API key. The whole image pipeline built `/preview` URLs, and `AppImage` falls back to the placeholder on load failure, so the storefront would have shown placeholders forever while real photography sat in the bucket, with no visible error. Now serves `/view` and emits no `srcSet`. Set `VITE_APPWRITE_IMAGE_TRANSFORMS=true` after an upgrade. | ☑ handled |
 | `categories.description` is `string(500)`, not TEXT | The admin form caps descriptions at 500 characters to match. Harmless for a one-line description; the prose columns on `products` should still be checked before that screen is built. | ☐ |
 | No column has a database default | A row written without `sortOrder` or `isActive` stores **`null`**, not `0` / `true`. Verified live: a row created with only `name` and `slug` comes back with three nulls. | ☑ handled |
 
@@ -320,6 +322,7 @@ names — a misspelling is a compile error, not a silent `undefined`.
 | `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
 | `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
 | `VITE_APPWRITE_TEAM_ADMINS` | ☑ | ☑ | ☐ | `admins` — team created, one confirmed member (§7) |
+| `VITE_APPWRITE_IMAGE_TRANSFORMS` | ☑ | ☐ | ☐ | Leave blank. `/preview` is blocked on the free plan (§6b); set to `true` only after upgrading |
 | `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | ⊘ | ⊘ | ⊘ | Blank until the Function is deployed (Phase 5) |
 | `VITE_SITE_URL` | ⊘ | ☐ | ☐ | Blank locally — defaults to `http://localhost:5173`. Set the real origin per deploy. |
 | `VITE_CURRENCY` | ☑ | ☐ | ☐ | `CAD` |

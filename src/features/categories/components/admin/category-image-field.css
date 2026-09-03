@@ -73,3 +73,16 @@
   color: var(--color-danger);
   font-size: var(--text-sm);
 }
+
+/* Advisory, not a failure — gold rather than the danger colour, and it never
+   blocks saving. */
+.category-image-field__warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-warning-surface);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}

@@ -71,6 +71,8 @@ export interface AppwriteConfig {
   tables: AppwriteTableIds
   buckets: AppwriteBucketIds
   adminTeamId: string
+  /** Whether the plan allows Appwrite's `/preview` image transformations. */
+  imageTransforms: boolean
   functions: {
     createOrder: string
   }
@@ -121,6 +123,19 @@ export const appwriteConfig: AppwriteConfig = {
   },
 
   adminTeamId: optionalEnv('VITE_APPWRITE_TEAM_ADMINS', 'admins'),
+
+  /*
+   * Appwrite's image transformation endpoint (`/preview`) is a **paid**
+   * feature. On the free plan every request to it returns 403
+   * `storage_image_transformations_blocked` — verified against this project,
+   * with and without a privileged API key, and with no parameters at all. It is
+   * the endpoint that is gated, not the resizing.
+   *
+   * Defaulting this to off is what keeps images working: with it off the app
+   * serves files through `/view`, which is unrestricted. Turning it on after an
+   * upgrade is a one-line environment change and needs no code.
+   */
+  imageTransforms: optionalEnv('VITE_APPWRITE_IMAGE_TRANSFORMS', 'false') === 'true',
 
   functions: {
     createOrder: optionalEnv('VITE_APPWRITE_FUNCTION_CREATE_ORDER', ''),

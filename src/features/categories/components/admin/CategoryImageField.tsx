@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 
 import { ContentImage } from '@/components/media'
 import { Button, Input } from '@/components/ui'
+import { imageTransformsEnabled } from '@/lib/appwrite/imageUrl'
 import {
   CATEGORY_IMAGE_MAX_BYTES,
   CATEGORY_IMAGE_TYPES,
@@ -9,6 +10,15 @@ import {
 } from '../../api/adminCategoryRepository'
 
 import './category-image-field.css'
+
+/**
+ * Above this, a picture is worth a word of warning — not a refusal.
+ *
+ * It is not the bucket's limit, which is ten times larger. It is roughly where
+ * a single image starts to dominate the page weight on a phone, given that the
+ * free plan serves the original bytes.
+ */
+const COMFORTABLE_BYTES = 300_000
 
 interface CategoryImageFieldProps {
   fileId: string
@@ -51,6 +61,15 @@ interface CategoryImageFieldProps {
  * Replacing or removing an image does **not** delete the old file from storage.
  * A file another row might reference is not this form's to delete, and an
  * orphaned image costs a few kilobytes where a missing one breaks a page.
+ *
+ * ## Size matters more than it should
+ *
+ * Appwrite's resizing endpoint is a paid feature, and this project is on the
+ * free plan, so the file is served to customers **exactly as uploaded** — a
+ * 4 MB photograph is a 4 MB download on a phone. Nothing here can fix that, so
+ * it says so plainly and warns when a chosen file is large enough to hurt. The
+ * warning is advisory, not a block: the person choosing knows things about the
+ * picture that the byte count does not.
  */
 export function CategoryImageField({
   fileId,
@@ -64,6 +83,7 @@ export function CategoryImageField({
   const inputId = `category-image-${useId()}`
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [sizeWarning, setSizeWarning] = useState<string | null>(null)
 
   const hasImage = fileId.length > 0
   const previewAlt = alt.trim().length > 0 ? alt : 'Category picture with no description yet'
@@ -72,10 +92,18 @@ export function CategoryImageField({
     if (!file) return
 
     setUploadError(null)
+    setSizeWarning(null)
     setUploading(true)
 
     try {
       onFileIdChange(await uploadCategoryImage(file))
+
+      if (!imageTransformsEnabled && file.size > COMFORTABLE_BYTES) {
+        setSizeWarning(
+          `That file is ${String(Math.round(file.size / 1000))} KB, and customers download it at ` +
+            'full size because this plan cannot resize images. Under 300 KB is kinder on a phone.',
+        )
+      }
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : 'That upload did not work.')
     } finally {
@@ -145,6 +173,9 @@ export function CategoryImageField({
 
       <p className="category-image-field__hint">
         JPG, PNG, WebP or AVIF, up to {String(CATEGORY_IMAGE_MAX_BYTES / 1_000_000)} MB.
+        {imageTransformsEnabled
+          ? ' Customers are served a version scaled to their screen.'
+          : ' Customers are served this exact file — resizing needs a paid Appwrite plan — so please upload it close to the size it will be shown at.'}
       </p>
 
       {uploading ? (
@@ -156,6 +187,12 @@ export function CategoryImageField({
       {uploadError ? (
         <p className="category-image-field__error" role="alert">
           {uploadError}
+        </p>
+      ) : null}
+
+      {sizeWarning ? (
+        <p className="category-image-field__warning" role="status">
+          {sizeWarning}
         </p>
       ) : null}
 

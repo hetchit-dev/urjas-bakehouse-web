@@ -821,7 +821,43 @@ On a plan that allows several buckets, create them, set
 effect with **no code change**. Existing files would need to be moved by hand, which is the real
 reason to decide before uploading a large library.
 
-### 7.5 If a differently-named bucket already exists
+### 7.5 Image transformations are blocked on the free plan
+
+Appwrite serves a stored image two ways:
+
+| Endpoint   | What it does                          | Free plan |
+| ---------- | ------------------------------------- | --------- |
+| `/view`    | Returns the file exactly as uploaded  | **Works** |
+| `/preview` | Resizes, crops and re-encodes         | **403**   |
+
+Every request to `/preview` returns `403 storage_image_transformations_blocked`, with any
+parameters or none, and **including requests made with a privileged API key** — it is the
+endpoint that is gated, not any particular transformation. Verified against this project on
+2026-09-03.
+
+The application therefore builds `/view` URLs by default and emits no `srcSet`, because every
+width would resolve to the same file. Two consequences worth knowing:
+
+1. **Upload images close to the size they will be displayed at.** A 4 MB photograph is a 4 MB
+   download on a phone; nothing resizes it. The admin image field says so and warns above 300 KB.
+2. **Nothing appears broken if this is got wrong.** `AppImage` falls back to the branded
+   placeholder whenever an image fails to load, so pointing the site at `/preview` would not
+   raise an error anybody would see — the storefront would simply show placeholders forever while
+   real photography sat in the bucket. That is why the default is the working endpoint rather
+   than the better one.
+
+After upgrading to a plan that allows transformations, set:
+
+```
+VITE_APPWRITE_IMAGE_TRANSFORMS=true
+```
+
+That restores resizing, the `webp` conversion and the responsive `srcSet`. It is the only change
+required — no code, no re-upload.
+
+---
+
+### 7.6 If a differently-named bucket already exists
 
 On the free plan the single slot may already be taken by a bucket from the older three-bucket
 plan. `npm run appwrite:setup` detects this and stops rather than failing on the quota. Two ways
@@ -891,7 +927,7 @@ So each environment needs two things to agree:
 Setting `VITE_SITE_URL` to a host that is not registered makes password reset fail with a URL
 error while everything else keeps working — so it is worth checking after each deploy.
 
-Verified against this project on 2026-09-02: with `localhost` registered, `createRecovery`
+Verified against this project on 2026-09-02, and 2026-09-03 for image transformations: with `localhost` registered, `createRecovery`
 succeeds.
 
 `/reset-password` reads `userId` and `secret` from the query string, which Appwrite appends to
@@ -1202,13 +1238,14 @@ Track progress in `docs/CONFIGURATION_STATUS.md`.
 
 ## 14. Free-plan limits that shape this project
 
-Verified against this project on 2026-09-02:
+Verified against this project on 2026-09-02, and 2026-09-03 for image transformations:
 
 | Resource                | Free plan          | Effect here                                                                                                                   |
 | ----------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | **Databases**           | **1**              | The single `bakehouse` database holds all 17 tables. No dev/prod split inside one project — use a second project for staging. |
 | **Buckets**             | **1**              | §7. One `bakehouse-media` bucket, roles distinguished by file-id prefix.                                                      |
 | **Tables per database** | Not hit — 17 exist | —                                                                                                                             |
+| **Image transformations** | **Blocked**      | §7.5. `/preview` returns 403 for everyone; the app serves originals through `/view` and emits no `srcSet`. |
 
 Not yet verified, and worth confirming in the console before relying on them:
 
@@ -1217,5 +1254,7 @@ Not yet verified, and worth confirming in the console before relying on them:
   plan, order creation has to move — either to the paid plan or to a small server-side endpoint
   hosted alongside the frontend. It cannot move into the browser: that would require giving
   browsers create permission on `orders`, which is exactly what makes price tampering possible.
-- **Storage total and bandwidth.** Product photography is the only material consumer.
+- **Storage total and bandwidth.** Product photography is the only material consumer, and it matters
+  more than it otherwise would: with transformations blocked, every visitor downloads full-size
+  originals.
 - **Executions per month**, if Functions are used.
