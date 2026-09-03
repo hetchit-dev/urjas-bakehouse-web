@@ -225,37 +225,48 @@ neutral name is accurate now that product, content and brand files share it.
 
 Names only. Values live in `.env.local` (developers) and the host's dashboard (deploys).
 
-| Variable | Local dev | Preview | Production |
-|----------|-----------|---------|------------|
-| `VITE_APPWRITE_ENDPOINT` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_PROJECT_ID` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_DATABASE_ID` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_PRODUCTS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_CATEGORIES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_ORDERS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_ADDRESSES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_TESTIMONIALS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_PAGES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_BUCKET_MEDIA` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` / `_CONTENT_IMAGES` / `_BRAND_ASSETS` | ⊘ | ⊘ | ⊘ |
-| `VITE_APPWRITE_TEAM_ADMINS` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | ☐ | ☐ | ☐ |
-| `VITE_SITE_URL` | ☐ | ☐ | ☐ |
-| `VITE_CURRENCY` | ☐ | ☐ | ☐ |
-| `VITE_ENABLE_PAYMENTS` | ☐ | ☐ | ☐ |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | ⊘ | ⊘ | ⊘ |
+Every name below is declared in `src/vite-env.d.ts`, and `src/lib/env.ts` accepts **only** those
+names — a misspelling is a compile error, not a silent `undefined`.
 
-**Server-side only** (Appwrite Function env vars / CI secrets — never `VITE_`, never committed):
-`APPWRITE_API_KEY` ☐ · `STRIPE_SECRET_KEY` ⊘ · `STRIPE_WEBHOOK_SECRET` ⊘ ·
-`EMAIL_PROVIDER_API_KEY` ☐ · `EMAIL_FROM` ☐ · `BAKERY_NOTIFY_EMAIL` ☐
+| Variable | Local dev | Preview | Production | Value |
+|----------|-----------|---------|------------|-------|
+| `VITE_APPWRITE_ENDPOINT` | ☑ | ☐ | ☐ | Region endpoint, e.g. `https://tor.cloud.appwrite.io/v1` |
+| `VITE_APPWRITE_PROJECT_ID` | ☑ | ☐ | ☐ | `urjas-bakehouse-prod` |
+| `VITE_APPWRITE_DATABASE_ID` | ☑ | ☐ | ☐ | `bakehouse` |
+| `VITE_APPWRITE_COLLECTION_CATEGORIES` | ☑ | ☐ | ☐ | `categories` |
+| `VITE_APPWRITE_COLLECTION_PRODUCTS` | ☑ | ☐ | ☐ | `products` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_IMAGES` | ☑ | ☐ | ☐ | `product_images` |
+| `VITE_APPWRITE_COLLECTION_CAKE_FLAVOURS` | ☑ | ☐ | ☐ | `cake_flavours` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS` | ☑ | ☐ | ☐ | `product_flavours` |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS` | ☑ | ☐ | ☐ | `product_variants` |
+| `VITE_APPWRITE_COLLECTION_ORDERS` | ☑ | ☐ | ☐ | `orders` |
+| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS` | ☑ | ☐ | ☐ | `order_items` |
+| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES` | ☑ | ☐ | ☐ | `customer_profiles` |
+| `VITE_APPWRITE_COLLECTION_ADDRESSES` | ☑ | ☐ | ☐ | `addresses` |
+| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS` | ☑ | ☐ | ☐ | `pickup_slots` |
+| `VITE_APPWRITE_COLLECTION_TESTIMONIALS` | ☑ | ☐ | ☐ | `testimonials` |
+| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS` | ☑ | ☐ | ☐ | `content_blocks` |
+| `VITE_APPWRITE_COLLECTION_PAGES` | ☑ | ☐ | ☐ | `pages` |
+| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | ☑ | ☐ | ☐ | `site_settings` |
+| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | ☑ | ☐ | ☐ | `contact_messages` |
+| `VITE_APPWRITE_BUCKET_MEDIA` | ☑ | ☐ | ☐ | `bakehouse-media` |
+| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
+| `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
+| `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
+| `VITE_APPWRITE_TEAM_ADMINS` | ☑ | ☐ | ☐ | `admins` — the team itself is not created yet (§7) |
+| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | ⊘ | ⊘ | ⊘ | Blank until the Function is deployed (Phase 5) |
+| `VITE_SITE_URL` | ⊘ | ☐ | ☐ | Blank locally — defaults to `http://localhost:5173`. Set the real origin per deploy. |
+| `VITE_CURRENCY` | ☑ | ☐ | ☐ | `CAD` |
+| `VITE_ENABLE_PAYMENTS` | ☑ | ☐ | ☐ | `false` until the Stripe phase |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | ⊘ | ⊘ | ⊘ | Deferred to the Stripe phase |
+
+Every collection ID above equals the default in `src/lib/appwrite/config.ts`, so each could be
+left blank. They are set explicitly so the file documents the live project rather than relying on
+a default matching by coincidence.
+
+The three per-role bucket variables are **deliberately blank**. The free plan allows one bucket;
+each of these falls back to `VITE_APPWRITE_BUCKET_MEDIA`. Filling them in only makes sense on a
+plan where separate buckets actually exist — see setup guide §7.4.
 
 ---
 

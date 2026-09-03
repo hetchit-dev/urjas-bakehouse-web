@@ -24,7 +24,7 @@ variable** — it lives only in Appwrite Function environment variables.
 > storage bucket. See **§14** before deviating from it.
 
 1. Go to <https://cloud.appwrite.io> and sign in (or create an account).
-   *Self-hosting instead? Everything below is identical except the endpoint in §3.*
+   _Self-hosting instead? Everything below is identical except the endpoint in §3._
 2. Pick or create an **Organization** (e.g. `Hetchit`).
 3. Click **Create project**.
 4. **Name:** `urjas-bakehouse-prod`
@@ -51,12 +51,12 @@ section of this guide must then be performed twice, once per project.
 
 Repeat **Add platform → Web App** for every hostname the site will run on:
 
-| Name | Hostname |
-|------|----------|
-| Local development | `localhost` |
-| Preview deploys | `*.pages.dev` (Cloudflare) or `*.netlify.app` (Netlify) |
-| Production | `urjasbakehouse.com` |
-| Production (www) | `www.urjasbakehouse.com` |
+| Name              | Hostname                                                |
+| ----------------- | ------------------------------------------------------- |
+| Local development | `localhost`                                             |
+| Preview deploys   | `*.pages.dev` (Cloudflare) or `*.netlify.app` (Netlify) |
+| Production        | `urjasbakehouse.com`                                    |
+| Production (www)  | `www.urjasbakehouse.com`                                |
 
 > If the app ever fails with a CORS error in the browser console, the cause is almost always a
 > missing hostname here.
@@ -66,11 +66,13 @@ Repeat **Add platform → Web App** for every hostname the site will run on:
 ## 3. Find the Project ID and API Endpoint
 
 **Project ID**
+
 - Console → **Settings** (project settings, gear icon) → **Project ID** field. Copy it.
 - It is also visible in the browser URL: `https://cloud.appwrite.io/console/project-<PROJECT_ID>/…`
 - → `VITE_APPWRITE_PROJECT_ID`
 
 **API Endpoint**
+
 - Console → **Settings** → **API Endpoint**, or **Overview → Integrations / Web SDK snippet**.
 - Appwrite Cloud value: `https://cloud.appwrite.io/v1`
   (some regions show `https://<region>.cloud.appwrite.io/v1` — copy exactly what the console shows)
@@ -100,6 +102,7 @@ the **Collection ID** and type the ID given here (do not use the random ID — t
 what `.env.example` expects).
 
 For each collection, then:
+
 - add every attribute in its table (**Attributes** tab → **Create attribute**),
 - add every index (**Indexes** tab → **Create index**),
 - set permissions (**Settings** tab → **Permissions**) per §6.
@@ -134,16 +137,16 @@ For each collection, then:
 
 **Attribute-type cheat sheet**
 
-| Table says | Console choice | Notes |
-|-----------|----------------|-------|
-| `String(n)` | String, Size = `n` | Size is max characters; you cannot shrink it later. |
-| `Integer` | Integer | Optional Min/Max. **All money is stored in cents** (`4200` = `$42.00`). |
-| `Boolean` | Boolean | |
-| `Datetime` | Datetime | ISO 8601, stored UTC. |
-| `Email` | Email | Format-validated string. |
-| `Url` | URL | Format-validated string. |
-| `Enum[a,b]` | Enum, one element per line | |
-| `String(n)[]` | String, Size = `n`, toggle **Array** on | Arrays cannot be `required` and cannot have a default. |
+| Table says    | Console choice                          | Notes                                                                   |
+| ------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `String(n)`   | String, Size = `n`                      | Size is max characters; you cannot shrink it later.                     |
+| `Integer`     | Integer                                 | Optional Min/Max. **All money is stored in cents** (`4200` = `$42.00`). |
+| `Boolean`     | Boolean                                 |                                                                         |
+| `Datetime`    | Datetime                                | ISO 8601, stored UTC.                                                   |
+| `Email`       | Email                                   | Format-validated string.                                                |
+| `Url`         | URL                                     | Format-validated string.                                                |
+| `Enum[a,b]`   | Enum, one element per line              |                                                                         |
+| `String(n)[]` | String, Size = `n`, toggle **Array** on | Arrays cannot be `required` and cannot have a default.                  |
 
 > Appwrite rule: an attribute cannot be both **required** and have a **default**. Where the
 > table shows both, choose **required = off** and set the default.
@@ -152,22 +155,22 @@ For each collection, then:
 
 ### 5.1 `categories` — Table ID: `categories`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `name` | String(128) | Yes | — | No |
-| `slug` | String(128) | Yes | — | No |
-| `description` | String(500) | No | — | No |
-| `imageFileId` | String(64) | No | — | No |
-| `imageAlt` | String(300) | No | — | No |
-| `sortOrder` | Integer (0–9999) | No | `0` | No |
-| `isActive` | Boolean | No | `true` | No |
+| Attribute     | Type             | Required | Default | Array |
+| ------------- | ---------------- | -------- | ------- | ----- |
+| `name`        | String(128)      | Yes      | —       | No    |
+| `slug`        | String(128)      | Yes      | —       | No    |
+| `description` | String(500)      | No       | —       | No    |
+| `imageFileId` | String(64)       | No       | —       | No    |
+| `imageAlt`    | String(300)      | No       | —       | No    |
+| `sortOrder`   | Integer (0–9999) | No       | `0`     | No    |
+| `isActive`    | Boolean          | No       | `true`  | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_slug` | Unique | `slug` | ASC |
-| `idx_active_sort` | Key | `isActive`, `sortOrder` | ASC, ASC |
+| Key               | Type   | Attributes              | Order    |
+| ----------------- | ------ | ----------------------- | -------- |
+| `idx_slug`        | Unique | `slug`                  | ASC      |
+| `idx_active_sort` | Key    | `isActive`, `sortOrder` | ASC, ASC |
 
 `imageAlt` describes the category photograph. When empty the application falls back to
 `"<name> from Urja's Bakehouse"`, so a missing value degrades rather than producing an
@@ -180,35 +183,35 @@ Seed rows: Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
 
 ### 5.2 `products` — Table ID: `products`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `name` | String(200) | Yes | — | No |
-| `slug` | String(200) | Yes | — | No |
-| `shortDescription` | String(300) | No | — | No |
-| `description` | String(5000) | No | — | No |
-| `categoryId` | String(64) | Yes | — | No |
-| `categoryName` | String(128) | No | — | No |
-| `categorySlug` | String(128) | No | — | No |
-| `type` | Enum[`standard`,`cake`] | No | `standard` | No |
-| `basePriceCents` | Integer (0–10000000) | Yes | — | No |
-| `compareAtPriceCents` | Integer (0–10000000) | No | — | No |
-| `currency` | String(3) | No | `CAD` | No |
-| `sku` | String(64) | No | — | No |
-| `stock` | Integer (0–100000) | No | `0` | No |
-| `lowStockThreshold` | Integer (0–100000) | No | `5` | No |
-| `trackInventory` | Boolean | No | `true` | No |
-| `badges` | String(32)[] | No | — | **Yes** |
-| `dietaryTags` | String(32)[] | No | — | **Yes** |
-| `ingredients` | String(2000) | No | — | No |
-| `allergens` | String(1000) | No | — | No |
-| `storageInfo` | String(1000) | No | — | No |
-| `pickupInfo` | String(1000) | No | — | No |
-| `isActive` | Boolean | No | `true` | No |
-| `isFeatured` | Boolean | No | `false` | No |
-| `isBestSeller` | Boolean | No | `false` | No |
-| `sortOrder` | Integer (0–9999) | No | `0` | No |
-| `seoTitle` | String(200) | No | — | No |
-| `seoDescription` | String(300) | No | — | No |
+| Attribute             | Type                    | Required | Default    | Array   |
+| --------------------- | ----------------------- | -------- | ---------- | ------- |
+| `name`                | String(200)             | Yes      | —          | No      |
+| `slug`                | String(200)             | Yes      | —          | No      |
+| `shortDescription`    | String(300)             | No       | —          | No      |
+| `description`         | String(5000)            | No       | —          | No      |
+| `categoryId`          | String(64)              | Yes      | —          | No      |
+| `categoryName`        | String(128)             | No       | —          | No      |
+| `categorySlug`        | String(128)             | No       | —          | No      |
+| `type`                | Enum[`standard`,`cake`] | No       | `standard` | No      |
+| `basePriceCents`      | Integer (0–10000000)    | Yes      | —          | No      |
+| `compareAtPriceCents` | Integer (0–10000000)    | No       | —          | No      |
+| `currency`            | String(3)               | No       | `CAD`      | No      |
+| `sku`                 | String(64)              | No       | —          | No      |
+| `stock`               | Integer (0–100000)      | No       | `0`        | No      |
+| `lowStockThreshold`   | Integer (0–100000)      | No       | `5`        | No      |
+| `trackInventory`      | Boolean                 | No       | `true`     | No      |
+| `badges`              | String(32)[]            | No       | —          | **Yes** |
+| `dietaryTags`         | String(32)[]            | No       | —          | **Yes** |
+| `ingredients`         | String(2000)            | No       | —          | No      |
+| `allergens`           | String(1000)            | No       | —          | No      |
+| `storageInfo`         | String(1000)            | No       | —          | No      |
+| `pickupInfo`          | String(1000)            | No       | —          | No      |
+| `isActive`            | Boolean                 | No       | `true`     | No      |
+| `isFeatured`          | Boolean                 | No       | `false`    | No      |
+| `isBestSeller`        | Boolean                 | No       | `false`    | No      |
+| `sortOrder`           | Integer (0–9999)        | No       | `0`        | No      |
+| `seoTitle`            | String(200)             | No       | —          | No      |
+| `seoDescription`      | String(300)             | No       | —          | No      |
 
 Allowed `badges`: `best_seller`, `eggless`, `handmade`, `no_preservatives`, `pickup_only`.
 Allowed `dietaryTags`: `eggless`, `nut_free`, `gluten_free`, `vegetarian`, `contains_nuts`,
@@ -229,16 +232,16 @@ three together; renaming a category is a batch update, which is the accepted cos
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_slug` | Unique | `slug` | ASC |
-| `idx_category_active` | Key | `categoryId`, `isActive` | ASC, ASC |
-| `idx_active_sort` | Key | `isActive`, `sortOrder` | ASC, ASC |
-| `idx_price` | Key | `basePriceCents` | ASC |
-| `idx_type` | Key | `type` | ASC |
-| `idx_bestseller` | Key | `isBestSeller` | ASC |
-| `idx_featured` | Key | `isFeatured` | ASC |
-| `idx_search` | Fulltext | `name` | ASC |
+| Key                   | Type     | Attributes               | Order    |
+| --------------------- | -------- | ------------------------ | -------- |
+| `idx_slug`            | Unique   | `slug`                   | ASC      |
+| `idx_category_active` | Key      | `categoryId`, `isActive` | ASC, ASC |
+| `idx_active_sort`     | Key      | `isActive`, `sortOrder`  | ASC, ASC |
+| `idx_price`           | Key      | `basePriceCents`         | ASC      |
+| `idx_type`            | Key      | `type`                   | ASC      |
+| `idx_bestseller`      | Key      | `isBestSeller`           | ASC      |
+| `idx_featured`        | Key      | `isFeatured`             | ASC      |
+| `idx_search`          | Fulltext | `name`                   | ASC      |
 
 → `VITE_APPWRITE_COLLECTION_PRODUCTS`
 
@@ -250,21 +253,21 @@ One row per photograph. A separate table rather than an array of file IDs on the
 because **every image needs its own alt text** and its own position — and alt text is not
 optional on this site.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `productId` | String(64) | Yes | — | No |
-| `fileId` | String(64) | Yes | — | No |
-| `alt` | String(300) | **Yes** | — | No |
-| `sortOrder` | Integer (0–999) | No | `0` | No |
-| `isPrimary` | Boolean | No | `false` | No |
+| Attribute   | Type            | Required | Default | Array |
+| ----------- | --------------- | -------- | ------- | ----- |
+| `productId` | String(64)      | Yes      | —       | No    |
+| `fileId`    | String(64)      | Yes      | —       | No    |
+| `alt`       | String(300)     | **Yes**  | —       | No    |
+| `sortOrder` | Integer (0–999) | No       | `0`     | No    |
+| `isPrimary` | Boolean         | No       | `false` | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_product` | Key | `productId` | ASC |
-| `idx_product_sort` | Key | `productId`, `sortOrder` | ASC, ASC |
-| `idx_product_primary` | Key | `productId`, `isPrimary` | ASC, ASC |
+| Key                   | Type | Attributes               | Order    |
+| --------------------- | ---- | ------------------------ | -------- |
+| `idx_product`         | Key  | `productId`              | ASC      |
+| `idx_product_sort`    | Key  | `productId`, `sortOrder` | ASC, ASC |
+| `idx_product_primary` | Key  | `productId`, `isPrimary` | ASC, ASC |
 
 `alt` is **required at the database**, not merely validated in the form. An image without a
 description is unusable to anyone browsing with a screen reader, and the product name is a
@@ -282,20 +285,20 @@ The shared flavour library: Chocolate Truffle, Vanilla, Red Velvet, Butterscotch
 Global rather than per-cake, so the same flavour can be offered on several cakes without being
 retyped, and correcting a spelling fixes it everywhere at once.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `name` | String(64) | Yes | — | No |
-| `slug` | String(64) | Yes | — | No |
-| `description` | String(300) | No | — | No |
-| `isActive` | Boolean | No | `true` | No |
-| `sortOrder` | Integer (0–999) | No | `0` | No |
+| Attribute     | Type            | Required | Default | Array |
+| ------------- | --------------- | -------- | ------- | ----- |
+| `name`        | String(64)      | Yes      | —       | No    |
+| `slug`        | String(64)      | Yes      | —       | No    |
+| `description` | String(300)     | No       | —       | No    |
+| `isActive`    | Boolean         | No       | `true`  | No    |
+| `sortOrder`   | Integer (0–999) | No       | `0`     | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_slug` | Unique | `slug` | ASC |
-| `idx_active_sort` | Key | `isActive`, `sortOrder` | ASC, ASC |
+| Key               | Type   | Attributes              | Order    |
+| ----------------- | ------ | ----------------------- | -------- |
+| `idx_slug`        | Unique | `slug`                  | ASC      |
+| `idx_active_sort` | Key    | `isActive`, `sortOrder` | ASC, ASC |
 
 → `VITE_APPWRITE_COLLECTION_CAKE_FLAVOURS`
 
@@ -308,23 +311,23 @@ The join that says **"this cake offers this flavour"**, and what it costs.
 This is how each cake chooses its own subset of the flavour library: a flavour is offered
 only when a row exists linking it to that product.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `productId` | String(64) | Yes | — | No |
-| `flavourId` | String(64) | Yes | — | No |
-| `priceDeltaCents` | Integer (−10000000–10000000) | No | `0` | No |
-| `isDefault` | Boolean | No | `false` | No |
-| `isActive` | Boolean | No | `true` | No |
-| `sortOrder` | Integer (0–999) | No | `0` | No |
+| Attribute         | Type                         | Required | Default | Array |
+| ----------------- | ---------------------------- | -------- | ------- | ----- |
+| `productId`       | String(64)                   | Yes      | —       | No    |
+| `flavourId`       | String(64)                   | Yes      | —       | No    |
+| `priceDeltaCents` | Integer (−10000000–10000000) | No       | `0`     | No    |
+| `isDefault`       | Boolean                      | No       | `false` | No    |
+| `isActive`        | Boolean                      | No       | `true`  | No    |
+| `sortOrder`       | Integer (0–999)              | No       | `0`     | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_product` | Key | `productId` | ASC |
-| `idx_flavour` | Key | `flavourId` | ASC |
-| `idx_product_flavour` | Key | `productId`, `flavourId` | ASC, ASC |
-| `idx_product_sort` | Key | `productId`, `sortOrder` | ASC, ASC |
+| Key                   | Type | Attributes               | Order    |
+| --------------------- | ---- | ------------------------ | -------- |
+| `idx_product`         | Key  | `productId`              | ASC      |
+| `idx_flavour`         | Key  | `flavourId`              | ASC      |
+| `idx_product_flavour` | Key  | `productId`, `flavourId` | ASC, ASC |
+| `idx_product_sort`    | Key  | `productId`, `sortOrder` | ASC, ASC |
 
 **`priceDeltaCents` lives on the join, not on the flavour.** A surcharge belongs to the
 pairing: pistachio may add nothing to a small cake and several dollars to a large one. The
@@ -341,24 +344,24 @@ empty values, so the one-row-per-pairing rule is enforced by the admin form inst
 
 One row per **weight** a cake is offered in, each with its **own independent price**.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `productId` | String(64) | Yes | — | No |
-| `weightGrams` | Enum[`500`,`1000`,`1500`,`2000`,`2500`,`3000`,`3500`,`4000`] | Yes | — | No |
-| `priceCents` | Integer (0–10000000) | Yes | — | No |
-| `sku` | String(64) | No | — | No |
-| `stock` | Integer (0–100000) | No | `0` | No |
-| `isActive` | Boolean | No | `true` | No |
-| `sortOrder` | Integer (0–999) | No | `0` | No |
+| Attribute     | Type                                                         | Required | Default | Array |
+| ------------- | ------------------------------------------------------------ | -------- | ------- | ----- |
+| `productId`   | String(64)                                                   | Yes      | —       | No    |
+| `weightGrams` | Enum[`500`,`1000`,`1500`,`2000`,`2500`,`3000`,`3500`,`4000`] | Yes      | —       | No    |
+| `priceCents`  | Integer (0–10000000)                                         | Yes      | —       | No    |
+| `sku`         | String(64)                                                   | No       | —       | No    |
+| `stock`       | Integer (0–100000)                                           | No       | `0`     | No    |
+| `isActive`    | Boolean                                                      | No       | `true`  | No    |
+| `sortOrder`   | Integer (0–999)                                              | No       | `0`     | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_product` | Key | `productId` | ASC |
-| `idx_product_weight` | Key | `productId`, `weightGrams` | ASC, ASC |
-| `idx_product_active` | Key | `productId`, `isActive` | ASC, ASC |
-| `idx_sku` | Key | `sku` | ASC |
+| Key                  | Type | Attributes                 | Order    |
+| -------------------- | ---- | -------------------------- | -------- |
+| `idx_product`        | Key  | `productId`                | ASC      |
+| `idx_product_weight` | Key  | `productId`, `weightGrams` | ASC, ASC |
+| `idx_product_active` | Key  | `productId`, `isActive`    | ASC, ASC |
+| `idx_sku`            | Key  | `sku`                      | ASC      |
 
 Three decisions worth understanding:
 
@@ -367,7 +370,7 @@ Three decisions worth understanding:
    database. Appwrite stores enum values as strings, so a row holds `"1000"`; the application
    converts it to the number `1000` at the boundary (`cakeWeightSchema`).
 2. **Each cake chooses its own weights** by having a variant row only for the sizes it offers.
-   There is no "supported weights" list on the product — the rows *are* the list.
+   There is no "supported weights" list on the product — the rows _are_ the list.
 3. **Every weight is priced independently.** A 2 kg cake is not twice a 1 kg cake: ingredients
    do not scale linearly and decoration barely scales at all. The application never multiplies
    one tier to get another; it reads `priceCents` from the chosen row.
@@ -382,50 +385,50 @@ cart, the checkout summary and the server-side `create-order` function all call.
 
 ### 5.7 `orders` — Collection ID: `orders`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `orderNumber` | String(32) | Yes | — | No |
-| `userId` | String(64) | No | — | No |
-| `email` | Email | Yes | — | No |
-| `firstName` | String(100) | Yes | — | No |
-| `lastName` | String(100) | Yes | — | No |
-| `phone` | String(32) | Yes | — | No |
-| `status` | Enum[`pending_payment`,`confirmed`,`preparing`,`ready`,`completed`,`cancelled`,`refunded`] | No | `pending_payment` | No |
-| `paymentStatus` | Enum[`unpaid`,`processing`,`paid`,`failed`,`refunded`] | No | `unpaid` | No |
-| `paymentMethod` | Enum[`stripe`,`pay_at_pickup`] | No | — | No |
-| `subtotalCents` | Integer (min 0) | Yes | — | No |
-| `pickupFeeCents` | Integer (min 0) | No | `0` | No |
-| `taxCents` | Integer (min 0) | No | `0` | No |
-| `discountCents` | Integer (min 0) | No | `0` | No |
-| `totalCents` | Integer (min 0) | Yes | — | No |
-| `currency` | String(3) | No | `CAD` | No |
-| `itemCount` | Integer (min 0) | No | `0` | No |
-| `pickupDate` | Datetime | Yes | — | No |
-| `pickupSlotId` | String(64) | No | — | No |
-| `pickupWindow` | String(64) | No | — | No |
-| `pickupLocation` | String(300) | No | — | No |
-| `customerNote` | String(1000) | No | — | No |
-| `adminNote` | String(1000) | No | — | No |
-| `marketingOptIn` | Boolean | No | `false` | No |
-| `idempotencyKey` | String(64) | Yes | — | No |
-| `stripePaymentIntentId` | String(64) | No | — | No |
-| `stripeChargeId` | String(64) | No | — | No |
-| `confirmedAt` | Datetime | No | — | No |
-| `readyAt` | Datetime | No | — | No |
-| `completedAt` | Datetime | No | — | No |
-| `cancelledAt` | Datetime | No | — | No |
+| Attribute               | Type                                                                                       | Required | Default           | Array |
+| ----------------------- | ------------------------------------------------------------------------------------------ | -------- | ----------------- | ----- |
+| `orderNumber`           | String(32)                                                                                 | Yes      | —                 | No    |
+| `userId`                | String(64)                                                                                 | No       | —                 | No    |
+| `email`                 | Email                                                                                      | Yes      | —                 | No    |
+| `firstName`             | String(100)                                                                                | Yes      | —                 | No    |
+| `lastName`              | String(100)                                                                                | Yes      | —                 | No    |
+| `phone`                 | String(32)                                                                                 | Yes      | —                 | No    |
+| `status`                | Enum[`pending_payment`,`confirmed`,`preparing`,`ready`,`completed`,`cancelled`,`refunded`] | No       | `pending_payment` | No    |
+| `paymentStatus`         | Enum[`unpaid`,`processing`,`paid`,`failed`,`refunded`]                                     | No       | `unpaid`          | No    |
+| `paymentMethod`         | Enum[`stripe`,`pay_at_pickup`]                                                             | No       | —                 | No    |
+| `subtotalCents`         | Integer (min 0)                                                                            | Yes      | —                 | No    |
+| `pickupFeeCents`        | Integer (min 0)                                                                            | No       | `0`               | No    |
+| `taxCents`              | Integer (min 0)                                                                            | No       | `0`               | No    |
+| `discountCents`         | Integer (min 0)                                                                            | No       | `0`               | No    |
+| `totalCents`            | Integer (min 0)                                                                            | Yes      | —                 | No    |
+| `currency`              | String(3)                                                                                  | No       | `CAD`             | No    |
+| `itemCount`             | Integer (min 0)                                                                            | No       | `0`               | No    |
+| `pickupDate`            | Datetime                                                                                   | Yes      | —                 | No    |
+| `pickupSlotId`          | String(64)                                                                                 | No       | —                 | No    |
+| `pickupWindow`          | String(64)                                                                                 | No       | —                 | No    |
+| `pickupLocation`        | String(300)                                                                                | No       | —                 | No    |
+| `customerNote`          | String(1000)                                                                               | No       | —                 | No    |
+| `adminNote`             | String(1000)                                                                               | No       | —                 | No    |
+| `marketingOptIn`        | Boolean                                                                                    | No       | `false`           | No    |
+| `idempotencyKey`        | String(64)                                                                                 | Yes      | —                 | No    |
+| `stripePaymentIntentId` | String(64)                                                                                 | No       | —                 | No    |
+| `stripeChargeId`        | String(64)                                                                                 | No       | —                 | No    |
+| `confirmedAt`           | Datetime                                                                                   | No       | —                 | No    |
+| `readyAt`               | Datetime                                                                                   | No       | —                 | No    |
+| `completedAt`           | Datetime                                                                                   | No       | —                 | No    |
+| `cancelledAt`           | Datetime                                                                                   | No       | —                 | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_order_number` | Unique | `orderNumber` | ASC |
-| `idx_idempotency` | Unique | `idempotencyKey` | ASC |
-| `idx_user` | Key | `userId` | ASC |
-| `idx_status_pickup` | Key | `status`, `pickupDate` | ASC, ASC |
-| `idx_pickup_date` | Key | `pickupDate` | DESC |
-| `idx_email` | Key | `email` | ASC |
-| `idx_payment_intent` | Key | `stripePaymentIntentId` | ASC |
+| Key                  | Type   | Attributes              | Order    |
+| -------------------- | ------ | ----------------------- | -------- |
+| `idx_order_number`   | Unique | `orderNumber`           | ASC      |
+| `idx_idempotency`    | Unique | `idempotencyKey`        | ASC      |
+| `idx_user`           | Key    | `userId`                | ASC      |
+| `idx_status_pickup`  | Key    | `status`, `pickupDate`  | ASC, ASC |
+| `idx_pickup_date`    | Key    | `pickupDate`            | DESC     |
+| `idx_email`          | Key    | `email`                 | ASC      |
+| `idx_payment_intent` | Key    | `stripePaymentIntentId` | ASC      |
 
 `orderNumber` format: `UB-YYYY-NNNNN` (e.g. `UB-2026-00125`), generated server-side from the
 `counters` collection.
@@ -439,31 +442,31 @@ cart, the checkout summary and the server-side `create-order` function all call.
 Values are **snapshots** taken at purchase time. They must never be recalculated from the live
 product later — a price change must not rewrite history.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `orderId` | String(64) | Yes | — | No |
-| `orderNumber` | String(32) | Yes | — | No |
-| `productId` | String(64) | Yes | — | No |
-| `productName` | String(200) | Yes | — | No |
-| `productSlug` | String(200) | No | — | No |
-| `imageFileId` | String(64) | No | — | No |
-| `type` | Enum[`standard`,`customizable`] | No | `standard` | No |
-| `variantId` | String(64) | No | — | No |
-| `variantLabel` | String(64) | No | — | No |
-| `flavourId` | String(64) | No | — | No |
-| `flavourLabel` | String(64) | No | — | No |
-| `message` | String(200) | No | — | No |
-| `unitPriceCents` | Integer (min 0) | Yes | — | No |
-| `quantity` | Integer (min 1) | Yes | — | No |
-| `lineTotalCents` | Integer (min 0) | Yes | — | No |
+| Attribute        | Type                            | Required | Default    | Array |
+| ---------------- | ------------------------------- | -------- | ---------- | ----- |
+| `orderId`        | String(64)                      | Yes      | —          | No    |
+| `orderNumber`    | String(32)                      | Yes      | —          | No    |
+| `productId`      | String(64)                      | Yes      | —          | No    |
+| `productName`    | String(200)                     | Yes      | —          | No    |
+| `productSlug`    | String(200)                     | No       | —          | No    |
+| `imageFileId`    | String(64)                      | No       | —          | No    |
+| `type`           | Enum[`standard`,`customizable`] | No       | `standard` | No    |
+| `variantId`      | String(64)                      | No       | —          | No    |
+| `variantLabel`   | String(64)                      | No       | —          | No    |
+| `flavourId`      | String(64)                      | No       | —          | No    |
+| `flavourLabel`   | String(64)                      | No       | —          | No    |
+| `message`        | String(200)                     | No       | —          | No    |
+| `unitPriceCents` | Integer (min 0)                 | Yes      | —          | No    |
+| `quantity`       | Integer (min 1)                 | Yes      | —          | No    |
+| `lineTotalCents` | Integer (min 0)                 | Yes      | —          | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_order` | Key | `orderId` | ASC |
-| `idx_order_number` | Key | `orderNumber` | ASC |
-| `idx_product` | Key | `productId` | ASC |
+| Key                | Type | Attributes    | Order |
+| ------------------ | ---- | ------------- | ----- |
+| `idx_order`        | Key  | `orderId`     | ASC   |
+| `idx_order_number` | Key  | `orderNumber` | ASC   |
+| `idx_product`      | Key  | `productId`   | ASC   |
 
 → `VITE_APPWRITE_COLLECTION_ORDER_ITEMS`
 
@@ -471,23 +474,23 @@ product later — a price change must not rewrite history.
 
 ### 5.9 `customer_profiles` — Collection ID: `customer_profiles`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `userId` | String(64) | Yes | — | No |
-| `firstName` | String(100) | Yes | — | No |
-| `lastName` | String(100) | Yes | — | No |
-| `email` | Email | Yes | — | No |
-| `phone` | String(32) | No | — | No |
-| `marketingOptIn` | Boolean | No | `false` | No |
-| `stripeCustomerId` | String(64) | No | — | No |
-| `adminNote` | String(1000) | No | — | No |
+| Attribute          | Type         | Required | Default | Array |
+| ------------------ | ------------ | -------- | ------- | ----- |
+| `userId`           | String(64)   | Yes      | —       | No    |
+| `firstName`        | String(100)  | Yes      | —       | No    |
+| `lastName`         | String(100)  | Yes      | —       | No    |
+| `email`            | Email        | Yes      | —       | No    |
+| `phone`            | String(32)   | No       | —       | No    |
+| `marketingOptIn`   | Boolean      | No       | `false` | No    |
+| `stripeCustomerId` | String(64)   | No       | —       | No    |
+| `adminNote`        | String(1000) | No       | —       | No    |
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_user` | Unique | `userId` | ASC |
-| `idx_email` | Key | `email` | ASC |
+| Key         | Type   | Attributes | Order |
+| ----------- | ------ | ---------- | ----- |
+| `idx_user`  | Unique | `userId`   | ASC   |
+| `idx_email` | Key    | `email`    | ASC   |
 
 → `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES`
 
@@ -498,17 +501,17 @@ product later — a price change must not rewrite history.
 Not used for shipping (pickup only) — it backs the **Addresses** screen in the account area and
 future billing needs.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `userId` | String(64) | Yes | — | No |
-| `label` | String(64) | No | — | No |
-| `line1` | String(200) | Yes | — | No |
-| `line2` | String(200) | No | — | No |
-| `city` | String(100) | Yes | — | No |
-| `province` | String(100) | Yes | — | No |
-| `postalCode` | String(20) | Yes | — | No |
-| `country` | String(2) | No | `CA` | No |
-| `isDefault` | Boolean | No | `false` | No |
+| Attribute    | Type        | Required | Default | Array |
+| ------------ | ----------- | -------- | ------- | ----- |
+| `userId`     | String(64)  | Yes      | —       | No    |
+| `label`      | String(64)  | No       | —       | No    |
+| `line1`      | String(200) | Yes      | —       | No    |
+| `line2`      | String(200) | No       | —       | No    |
+| `city`       | String(100) | Yes      | —       | No    |
+| `province`   | String(100) | Yes      | —       | No    |
+| `postalCode` | String(20)  | Yes      | —       | No    |
+| `country`    | String(2)   | No       | `CA`    | No    |
+| `isDefault`  | Boolean     | No       | `false` | No    |
 
 **Indexes:** `idx_user` — Key — `userId` ASC
 
@@ -518,25 +521,25 @@ future billing needs.
 
 ### 5.11 `pickup_slots` — Collection ID: `pickup_slots`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `date` | Datetime | Yes | — | No |
-| `startTime` | String(8) | Yes | — | No |
-| `endTime` | String(8) | Yes | — | No |
-| `label` | String(64) | Yes | — | No |
-| `capacity` | Integer (min 0) | No | `10` | No |
-| `bookedCount` | Integer (min 0) | No | `0` | No |
-| `isActive` | Boolean | No | `true` | No |
+| Attribute     | Type            | Required | Default | Array |
+| ------------- | --------------- | -------- | ------- | ----- |
+| `date`        | Datetime        | Yes      | —       | No    |
+| `startTime`   | String(8)       | Yes      | —       | No    |
+| `endTime`     | String(8)       | Yes      | —       | No    |
+| `label`       | String(64)      | Yes      | —       | No    |
+| `capacity`    | Integer (min 0) | No       | `10`    | No    |
+| `bookedCount` | Integer (min 0) | No       | `0`     | No    |
+| `isActive`    | Boolean         | No       | `true`  | No    |
 
 `startTime`/`endTime` are 24-hour `HH:MM` strings; `label` is the display form
 (`"2:00 PM – 4:00 PM"`).
 
 **Indexes**
 
-| Key | Type | Attributes | Order |
-|-----|------|-----------|-------|
-| `idx_date_active` | Key | `date`, `isActive` | ASC, ASC |
-| `idx_date` | Key | `date` | ASC |
+| Key               | Type | Attributes         | Order    |
+| ----------------- | ---- | ------------------ | -------- |
+| `idx_date_active` | Key  | `date`, `isActive` | ASC, ASC |
+| `idx_date`        | Key  | `date`             | ASC      |
 
 → `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS`
 
@@ -544,14 +547,14 @@ future billing needs.
 
 ### 5.12 `testimonials` — Collection ID: `testimonials`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `authorName` | String(100) | Yes | — | No |
-| `quote` | String(600) | Yes | — | No |
-| `rating` | Integer (min 1, max 5) | No | `5` | No |
-| `location` | String(100) | No | — | No |
-| `isPublished` | Boolean | No | `false` | No |
-| `sortOrder` | Integer | No | `0` | No |
+| Attribute     | Type                   | Required | Default | Array |
+| ------------- | ---------------------- | -------- | ------- | ----- |
+| `authorName`  | String(100)            | Yes      | —       | No    |
+| `quote`       | String(600)            | Yes      | —       | No    |
+| `rating`      | Integer (min 1, max 5) | No       | `5`     | No    |
+| `location`    | String(100)            | No       | —       | No    |
+| `isPublished` | Boolean                | No       | `false` | No    |
+| `sortOrder`   | Integer                | No       | `0`     | No    |
 
 **Indexes:** `idx_published_sort` — Key — `isPublished`, `sortOrder` ASC, ASC
 
@@ -563,12 +566,12 @@ future billing needs.
 
 Keyed CMS blocks for homepage sections and chrome.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `key` | String(100) | Yes | — | No |
-| `payload` | String(20000) | Yes | — | No |
-| `isPublished` | Boolean | No | `true` | No |
-| `updatedBy` | String(64) | No | — | No |
+| Attribute     | Type          | Required | Default | Array |
+| ------------- | ------------- | -------- | ------- | ----- |
+| `key`         | String(100)   | Yes      | —       | No    |
+| `payload`     | String(20000) | Yes      | —       | No    |
+| `isPublished` | Boolean       | No       | `true`  | No    |
+| `updatedBy`   | String(64)    | No       | —       | No    |
 
 `payload` holds JSON validated against a per-key schema in the app. Planned keys:
 `home.hero`, `home.categories`, `home.best_sellers`, `home.whos_urja`, `home.badges`,
@@ -582,14 +585,14 @@ Keyed CMS blocks for homepage sections and chrome.
 
 ### 5.14 `pages` — Collection ID: `pages`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `slug` | String(100) | Yes | — | No |
-| `title` | String(200) | Yes | — | No |
-| `body` | String(50000) | Yes | — | No |
-| `seoTitle` | String(200) | No | — | No |
-| `seoDescription` | String(300) | No | — | No |
-| `isPublished` | Boolean | No | `true` | No |
+| Attribute        | Type          | Required | Default | Array |
+| ---------------- | ------------- | -------- | ------- | ----- |
+| `slug`           | String(100)   | Yes      | —       | No    |
+| `title`          | String(200)   | Yes      | —       | No    |
+| `body`           | String(50000) | Yes      | —       | No    |
+| `seoTitle`       | String(200)   | No       | —       | No    |
+| `seoDescription` | String(300)   | No       | —       | No    |
+| `isPublished`    | Boolean       | No       | `true`  | No    |
 
 Seed slugs: `about`, `faq`, `ingredients`, `returns`, `privacy`, `terms`, `contact`.
 
@@ -603,26 +606,26 @@ Seed slugs: `about`, `faq`, `ingredients`, `returns`, `privacy`, `terms`, `conta
 
 Exactly one document, created manually with **Document ID = `default`**.
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `businessName` | String(120) | No | `Urja's Bakehouse` | No |
-| `pickupAddress` | String(300) | Yes | — | No |
-| `pickupCity` | String(100) | No | `Toronto` | No |
-| `pickupProvince` | String(100) | No | `ON` | No |
-| `pickupPostalCode` | String(20) | No | — | No |
-| `openingHours` | String(2000) | No | — | No |
-| `contactEmail` | Email | Yes | — | No |
-| `contactPhone` | String(32) | No | — | No |
-| `pickupFeeCents` | Integer (min 0) | No | `0` | No |
-| `taxRateBps` | Integer (min 0, max 10000) | No | `0` | No |
-| `currency` | String(3) | No | `CAD` | No |
-| `orderLeadTimeHours` | Integer (min 0) | No | `48` | No |
-| `announcementText` | String(300) | No | — | No |
-| `announcementEnabled` | Boolean | No | `false` | No |
-| `instagramUrl` | URL | No | — | No |
-| `facebookUrl` | URL | No | — | No |
-| `tiktokUrl` | URL | No | — | No |
-| `youtubeUrl` | URL | No | — | No |
+| Attribute             | Type                       | Required | Default            | Array |
+| --------------------- | -------------------------- | -------- | ------------------ | ----- |
+| `businessName`        | String(120)                | No       | `Urja's Bakehouse` | No    |
+| `pickupAddress`       | String(300)                | Yes      | —                  | No    |
+| `pickupCity`          | String(100)                | No       | `Toronto`          | No    |
+| `pickupProvince`      | String(100)                | No       | `ON`               | No    |
+| `pickupPostalCode`    | String(20)                 | No       | —                  | No    |
+| `openingHours`        | String(2000)               | No       | —                  | No    |
+| `contactEmail`        | Email                      | Yes      | —                  | No    |
+| `contactPhone`        | String(32)                 | No       | —                  | No    |
+| `pickupFeeCents`      | Integer (min 0)            | No       | `0`                | No    |
+| `taxRateBps`          | Integer (min 0, max 10000) | No       | `0`                | No    |
+| `currency`            | String(3)                  | No       | `CAD`              | No    |
+| `orderLeadTimeHours`  | Integer (min 0)            | No       | `48`               | No    |
+| `announcementText`    | String(300)                | No       | —                  | No    |
+| `announcementEnabled` | Boolean                    | No       | `false`            | No    |
+| `instagramUrl`        | URL                        | No       | —                  | No    |
+| `facebookUrl`         | URL                        | No       | —                  | No    |
+| `tiktokUrl`           | URL                        | No       | —                  | No    |
+| `youtubeUrl`          | URL                        | No       | —                  | No    |
 
 `taxRateBps` is basis points (`1300` = 13 % HST). **Leave it at `0` — v1 prices are
 tax-inclusive and HST is not itemised.** The attribute exists so tax can be enabled later
@@ -635,15 +638,15 @@ without a schema change. `openingHours` is a JSON string.
 
 ### 5.16 `contact_messages` — Collection ID: `contact_messages`
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `name` | String(120) | Yes | — | No |
-| `email` | Email | Yes | — | No |
-| `phone` | String(32) | No | — | No |
-| `subject` | String(200) | No | — | No |
-| `message` | String(3000) | Yes | — | No |
-| `status` | Enum[`new`,`read`,`replied`,`archived`] | No | `new` | No |
-| `source` | String(64) | No | `contact_form` | No |
+| Attribute | Type                                    | Required | Default        | Array |
+| --------- | --------------------------------------- | -------- | -------------- | ----- |
+| `name`    | String(120)                             | Yes      | —              | No    |
+| `email`   | Email                                   | Yes      | —              | No    |
+| `phone`   | String(32)                              | No       | —              | No    |
+| `subject` | String(200)                             | No       | —              | No    |
+| `message` | String(3000)                            | Yes      | —              | No    |
+| `status`  | Enum[`new`,`read`,`replied`,`archived`] | No       | `new`          | No    |
+| `source`  | String(64)                              | No       | `contact_form` | No    |
 
 **Indexes:** `idx_status` — Key — `status` ASC
 
@@ -655,18 +658,18 @@ without a schema change. `openingHours` is a JSON string.
 
 Backs sequential order numbers. **Server-only — no client role may read or write it.**
 
-| Attribute | Type | Required | Default | Array |
-|-----------|------|----------|---------|-------|
-| `key` | String(64) | Yes | — | No |
-| `value` | Integer (min 0) | No | `0` | No |
+| Attribute | Type            | Required | Default | Array |
+| --------- | --------------- | -------- | ------- | ----- |
+| `key`     | String(64)      | Yes      | —       | No    |
+| `value`   | Integer (min 0) | No       | `0`     | No    |
 
 **Indexes:** `idx_key` — Unique — `key` ASC
 
 Seed one document per year with Document ID = the key, e.g. `order_number_2026` with
 `key = "order_number_2026"`, `value = 0`.
 
-→ `VITE_APPWRITE_COLLECTION_COUNTERS` *(optional in the frontend env — the Function needs it,
-the browser does not)*
+→ `VITE_APPWRITE_COLLECTION_COUNTERS` _(optional in the frontend env — the Function needs it,
+the browser does not)_
 
 ---
 
@@ -680,27 +683,28 @@ Roles you will see in the console picker: **Any** (guests included), **Users** (
 user), **Team** (pick `admins` — created in §8), **User** (a specific user ID), **Label**.
 
 ### 6.1 Public catalogue & content
+
 `products`, `product_images`, `cake_flavours`, `product_flavours`, `product_variants`,
 `categories`, `testimonials`,
 `content_blocks`, `pages`, `site_settings`, `pickup_slots`
 
-| Permission | Role |
-|-----------|------|
-| Read | **Any** |
-| Create | **Team → admins** |
-| Update | **Team → admins** |
-| Delete | **Team → admins** |
+| Permission | Role              |
+| ---------- | ----------------- |
+| Read       | **Any**           |
+| Create     | **Team → admins** |
+| Update     | **Team → admins** |
+| Delete     | **Team → admins** |
 
 Document Security: **off**.
 
 ### 6.2 `orders` and `order_items`
 
-| Permission | Role |
-|-----------|------|
-| Read | **Team → admins** |
-| Create | *(none — leave empty)* |
-| Update | **Team → admins** |
-| Delete | **Team → admins** |
+| Permission | Role                   |
+| ---------- | ---------------------- |
+| Read       | **Team → admins**      |
+| Create     | _(none — leave empty)_ |
+| Update     | **Team → admins**      |
+| Delete     | **Team → admins**      |
 
 Document Security: **ON**.
 
@@ -712,12 +716,12 @@ and are retrieved by order number + email through a Function.
 
 ### 6.3 `customer_profiles` and `addresses`
 
-| Permission | Role |
-|-----------|------|
-| Read | **Team → admins** |
-| Create | **Users** |
-| Update | **Team → admins** |
-| Delete | **Team → admins** |
+| Permission | Role              |
+| ---------- | ----------------- |
+| Read       | **Team → admins** |
+| Create     | **Users**         |
+| Update     | **Team → admins** |
+| Delete     | **Team → admins** |
 
 Document Security: **ON**. Each document is created with
 `Permission.read(Role.user(uid))`, `Permission.update(Role.user(uid))`,
@@ -725,12 +729,12 @@ Document Security: **ON**. Each document is created with
 
 ### 6.4 `contact_messages`
 
-| Permission | Role |
-|-----------|------|
-| Read | **Team → admins** |
-| Create | **Any** |
-| Update | **Team → admins** |
-| Delete | **Team → admins** |
+| Permission | Role              |
+| ---------- | ----------------- |
+| Read       | **Team → admins** |
+| Create     | **Any**           |
+| Update     | **Team → admins** |
+| Delete     | **Team → admins** |
 
 Document Security: **off**. (If the form attracts spam, move creation behind a Function with a
 rate limit / captcha.)
@@ -760,29 +764,29 @@ widest of the three below.
 
 **Storage → Create bucket**. Click the pencil on the Bucket ID and set it exactly.
 
-| Bucket ID | Name | Max file size | Allowed extensions |
-|-----------|------|---------------|--------------------|
-| `bakehouse-media` | Bakehouse Media | 10 MB | `jpg, jpeg, png, webp, avif, svg, ico` |
+| Bucket ID         | Name            | Max file size | Allowed extensions                     |
+| ----------------- | --------------- | ------------- | -------------------------------------- |
+| `bakehouse-media` | Bakehouse Media | 10 MB         | `jpg, jpeg, png, webp, avif, svg, ico` |
 
 Settings:
 
-| Setting | Value | Why |
-|---------|-------|-----|
-| **File security** | **Off** | Bucket permissions apply to every file. Product images are public; there is nothing per-file to protect. |
-| **Encryption** | On | At rest. Free. |
-| **Antivirus** | On | Admin uploads only, but cheap insurance. |
-| **Compression** | **None** | Every allowed extension is an already-compressed image format. Gzip would spend CPU to make the file slightly *larger*. |
+| Setting           | Value    | Why                                                                                                                     |
+| ----------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **File security** | **Off**  | Bucket permissions apply to every file. Product images are public; there is nothing per-file to protect.                |
+| **Encryption**    | On       | At rest. Free.                                                                                                          |
+| **Antivirus**     | On       | Admin uploads only, but cheap insurance.                                                                                |
+| **Compression**   | **None** | Every allowed extension is an already-compressed image format. Gzip would spend CPU to make the file slightly _larger_. |
 
 Permissions:
 
-| Permission | Role | Why |
-|------------|------|-----|
-| **Read** | **Any** | A visitor must be able to load a product photo without a session. |
-| **Create / Update / Delete** | **Team → admins** | Only the admin panel uploads. |
+| Permission                   | Role              | Why                                                               |
+| ---------------------------- | ----------------- | ----------------------------------------------------------------- |
+| **Read**                     | **Any**           | A visitor must be able to load a product photo without a session. |
+| **Create / Update / Delete** | **Team → admins** | Only the admin panel uploads.                                     |
 
 > A bucket created by hand in the console starts with an **empty permission list**, which means
 > nobody — not even the site loading a product photo — can read a file from it. `npm run
-> appwrite:setup` reconciles the permissions on every run, so it is the reliable way to create it.
+appwrite:setup` reconciles the permissions on every run, so it is the reliable way to create it.
 
 Bucket ID is at **Storage → bakehouse-media → Settings → Bucket ID**.
 
@@ -794,11 +798,11 @@ Because one bucket holds every kind of file, the **file id carries the role**. A
 is at most 36 characters of `a-z A-Z 0-9 . - _` and may not start with a special character, which
 leaves plenty of room:
 
-| Prefix | Holds | Example |
-|--------|-------|---------|
-| `prod-` | Product photography | `prod-kunafa-pistachio-1` |
-| `cont-` | Editorial / homepage imagery | `cont-hero-storefront` |
-| `brand-` | Logo, favicon, wordmark | `brand-logo-primary` |
+| Prefix   | Holds                        | Example                   |
+| -------- | ---------------------------- | ------------------------- |
+| `prod-`  | Product photography          | `prod-kunafa-pistachio-1` |
+| `cont-`  | Editorial / homepage imagery | `cont-hero-storefront`    |
+| `brand-` | Logo, favicon, wordmark      | `brand-logo-primary`      |
 
 This is a convention for humans reading the console and for bulk operations, not something the app
 depends on: the app always resolves a file id from a database row.
@@ -838,6 +842,7 @@ npm run appwrite:setup -- --replace-bucket
 ## 8. Authentication
 
 ### 8.1 Auth methods
+
 **Auth → Settings**:
 
 1. **Email/Password** — **Enabled** (the primary method).
@@ -848,6 +853,7 @@ npm run appwrite:setup -- --replace-bucket
    and the redirect URL Appwrite displays.
 
 ### 8.2 Security settings
+
 **Auth → Security**:
 
 - **Session length:** 1 year (customers) — acceptable for a low-risk storefront.
@@ -856,6 +862,7 @@ npm run appwrite:setup -- --replace-bucket
 - **Max sessions / user limit:** leave default.
 
 ### 8.3 Email templates
+
 **Auth → Templates** — customise sender name/address and the copy for:
 `Account verification`, `Password reset`, `Magic URL` (unused), `Invitation` (team invites).
 
@@ -864,6 +871,7 @@ custom **SMTP** provider under **Settings → SMTP** so verification and reset e
 `hello@urjasbakehouse.com` and don't land in spam.
 
 ### 8.4 Verification redirect URLs
+
 The app passes redirect URLs to `createVerification()` / `createRecovery()`:
 `https://<host>/verify-email` and `https://<host>/reset-password`. These hosts must be
 registered as Web platforms (§2).
@@ -922,6 +930,7 @@ Create under **Functions → Create function**, runtime **Node.js 20**, deployed
 `functions/<name>/` in this repository via the Appwrite CLI.
 
 ### 11.1 `create-order`
+
 - **Trigger:** HTTP execute, callable by role **Any** (guest checkout) — with rate limiting.
 - **Does:** re-reads products/variants/flavours, recomputes every total from database prices,
   validates stock and pickup-slot capacity, atomically increments `counters` to produce
@@ -931,12 +940,14 @@ Create under **Functions → Create function**, runtime **Node.js 20**, deployed
   stock level.
 - **Env vars:** `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, all collection IDs.
 
-### 11.2 `stripe-payment-intent` *(Stripe phase only)*
+### 11.2 `stripe-payment-intent` _(Stripe phase only)_
+
 - Creates a Stripe PaymentIntent for the **server-computed** total in CAD, attaches
   `orderId`/`orderNumber` as metadata, returns only `client_secret`.
 - **Env vars:** `STRIPE_SECRET_KEY`, `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, `ORDERS_COLLECTION_ID`.
 
-### 11.3 `stripe-webhook` *(Stripe phase only)*
+### 11.3 `stripe-webhook` _(Stripe phase only)_
+
 - **Trigger:** HTTP, called by Stripe. Verifies the signature with `STRIPE_WEBHOOK_SECRET`.
 - The **only** thing that marks an order paid: `payment_intent.succeeded` → `paymentStatus=paid`,
   `status=confirmed`; `payment_intent.payment_failed` → `paymentStatus=failed`;
@@ -945,15 +956,18 @@ Create under **Functions → Create function**, runtime **Node.js 20**, deployed
   `APPWRITE_DATABASE_ID`, `ORDERS_COLLECTION_ID`.
 
 ### 11.4 `send-order-email`
+
 - **Trigger:** event `databases.*.collections.orders.documents.*.create` and status-change updates.
 - Sends the customer confirmation and a new-order alert to the bakery.
 - **Env vars:** `EMAIL_PROVIDER_API_KEY` (Resend/SendGrid), `EMAIL_FROM`, `BAKERY_NOTIFY_EMAIL`.
 
-### 11.5 `admin-metrics` *(optional, when order volume grows)*
+### 11.5 `admin-metrics` _(optional, when order volume grows)_
+
 - Scheduled (CRON, e.g. `*/15 * * * *`) rollup of dashboard KPIs into a `metrics_daily`
   document so the admin dashboard reads one document instead of scanning orders.
 
-### 11.6 `guest-order-lookup` *(optional)*
+### 11.6 `guest-order-lookup` _(optional)_
+
 - Returns a guest order given `orderNumber` + `email`, so guests can view an order without an
   account.
 
@@ -969,47 +983,47 @@ Create variable**. These are server-side only and are never exposed to the brows
 
 ### Frontend (safe to expose — they are public identifiers)
 
-| Variable | Where the value comes from |
-|----------|---------------------------|
-| `VITE_APPWRITE_ENDPOINT` | §3 — project **Settings → API Endpoint** |
-| `VITE_APPWRITE_PROJECT_ID` | §3 — project **Settings → Project ID** |
-| `VITE_APPWRITE_DATABASE_ID` | §4 — `bakehouse` |
-| `VITE_APPWRITE_COLLECTION_PRODUCTS` | §5.2 — `products` |
-| `VITE_APPWRITE_COLLECTION_PRODUCT_IMAGES` | §5.3 — `product_images` |
-| `VITE_APPWRITE_COLLECTION_CAKE_FLAVOURS` | §5.4 — `cake_flavours` |
-| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS` | §5.6 — `product_variants` |
-| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS` | §5.5 — `product_flavours` |
-| `VITE_APPWRITE_COLLECTION_CATEGORIES` | §5.1 — `categories` |
-| `VITE_APPWRITE_COLLECTION_ORDERS` | §5.7 — `orders` |
-| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS` | §5.8 — `order_items` |
-| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES` | §5.9 — `customer_profiles` |
-| `VITE_APPWRITE_COLLECTION_ADDRESSES` | §5.10 — `addresses` |
-| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS` | §5.11 — `pickup_slots` |
-| `VITE_APPWRITE_COLLECTION_TESTIMONIALS` | §5.12 — `testimonials` |
-| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS` | §5.13 — `content_blocks` |
-| `VITE_APPWRITE_COLLECTION_PAGES` | §5.14 — `pages` |
-| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | §5.15 — `site_settings` |
-| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | §5.16 — `contact_messages` |
-| `VITE_APPWRITE_BUCKET_MEDIA` | §7.2 — `bakehouse-media` |
-| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES`, `_CONTENT_IMAGES`, `_BRAND_ASSETS` | §7.4 — leave blank; each falls back to the bucket above |
-| `VITE_APPWRITE_TEAM_ADMINS` | §9 — `admins` |
-| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | §11.1 — Functions → `<function>` → Settings → Function ID |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | Stripe Dashboard → Developers → API keys → **Publishable** key (`pk_…`) — Stripe phase only |
-| `VITE_SITE_URL` | Your deployed origin, e.g. `https://urjasbakehouse.com` |
-| `VITE_CURRENCY` | `CAD` |
-| `VITE_ENABLE_PAYMENTS` | `false` until the Stripe phase |
+| Variable                                                                  | Where the value comes from                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `VITE_APPWRITE_ENDPOINT`                                                  | §3 — project **Settings → API Endpoint**                                                    |
+| `VITE_APPWRITE_PROJECT_ID`                                                | §3 — project **Settings → Project ID**                                                      |
+| `VITE_APPWRITE_DATABASE_ID`                                               | §4 — `bakehouse`                                                                            |
+| `VITE_APPWRITE_COLLECTION_PRODUCTS`                                       | §5.2 — `products`                                                                           |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_IMAGES`                                 | §5.3 — `product_images`                                                                     |
+| `VITE_APPWRITE_COLLECTION_CAKE_FLAVOURS`                                  | §5.4 — `cake_flavours`                                                                      |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_VARIANTS`                               | §5.6 — `product_variants`                                                                   |
+| `VITE_APPWRITE_COLLECTION_PRODUCT_FLAVOURS`                               | §5.5 — `product_flavours`                                                                   |
+| `VITE_APPWRITE_COLLECTION_CATEGORIES`                                     | §5.1 — `categories`                                                                         |
+| `VITE_APPWRITE_COLLECTION_ORDERS`                                         | §5.7 — `orders`                                                                             |
+| `VITE_APPWRITE_COLLECTION_ORDER_ITEMS`                                    | §5.8 — `order_items`                                                                        |
+| `VITE_APPWRITE_COLLECTION_CUSTOMER_PROFILES`                              | §5.9 — `customer_profiles`                                                                  |
+| `VITE_APPWRITE_COLLECTION_ADDRESSES`                                      | §5.10 — `addresses`                                                                         |
+| `VITE_APPWRITE_COLLECTION_PICKUP_SLOTS`                                   | §5.11 — `pickup_slots`                                                                      |
+| `VITE_APPWRITE_COLLECTION_TESTIMONIALS`                                   | §5.12 — `testimonials`                                                                      |
+| `VITE_APPWRITE_COLLECTION_CONTENT_BLOCKS`                                 | §5.13 — `content_blocks`                                                                    |
+| `VITE_APPWRITE_COLLECTION_PAGES`                                          | §5.14 — `pages`                                                                             |
+| `VITE_APPWRITE_COLLECTION_SITE_SETTINGS`                                  | §5.15 — `site_settings`                                                                     |
+| `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES`                               | §5.16 — `contact_messages`                                                                  |
+| `VITE_APPWRITE_BUCKET_MEDIA`                                              | §7.2 — `bakehouse-media`                                                                    |
+| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES`, `_CONTENT_IMAGES`, `_BRAND_ASSETS` | §7.4 — leave blank; each falls back to the bucket above                                     |
+| `VITE_APPWRITE_TEAM_ADMINS`                                               | §9 — `admins`                                                                               |
+| `VITE_APPWRITE_FUNCTION_CREATE_ORDER`                                     | §11.1 — Functions → `<function>` → Settings → Function ID                                   |
+| `VITE_STRIPE_PUBLISHABLE_KEY`                                             | Stripe Dashboard → Developers → API keys → **Publishable** key (`pk_…`) — Stripe phase only |
+| `VITE_SITE_URL`                                                           | Your deployed origin, e.g. `https://urjasbakehouse.com`                                     |
+| `VITE_CURRENCY`                                                           | `CAD`                                                                                       |
+| `VITE_ENABLE_PAYMENTS`                                                    | `false` until the Stripe phase                                                              |
 
 ### Server-side only (NEVER prefixed `VITE_`, never committed)
 
 Set these as **Appwrite Function environment variables** (§11.4) or in your CI secret store:
 
-| Variable | Source |
-|----------|--------|
-| `APPWRITE_API_KEY` | §10 — shown once at key creation |
-| `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID` | same values as the `VITE_` equivalents |
-| `STRIPE_SECRET_KEY` | Stripe Dashboard → Developers → API keys → **Secret** key (`sk_…`) |
-| `STRIPE_WEBHOOK_SECRET` | Stripe Dashboard → Developers → Webhooks → your endpoint → **Signing secret** (`whsec_…`) |
-| `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM`, `BAKERY_NOTIFY_EMAIL` | Your transactional email provider |
+| Variable                                                           | Source                                                                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `APPWRITE_API_KEY`                                                 | §10 — shown once at key creation                                                          |
+| `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID` | same values as the `VITE_` equivalents                                                    |
+| `STRIPE_SECRET_KEY`                                                | Stripe Dashboard → Developers → API keys → **Secret** key (`sk_…`)                        |
+| `STRIPE_WEBHOOK_SECRET`                                            | Stripe Dashboard → Developers → Webhooks → your endpoint → **Signing secret** (`whsec_…`) |
+| `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM`, `BAKERY_NOTIFY_EMAIL`      | Your transactional email provider                                                         |
 
 > Anything prefixed `VITE_` is compiled into the JavaScript bundle and is readable by anyone
 > who opens the site. Treat that prefix as "publish this to the internet".
@@ -1044,11 +1058,11 @@ Track progress in `docs/CONFIGURATION_STATUS.md`.
 
 Verified against this project on 2026-09-02:
 
-| Resource | Free plan | Effect here |
-|----------|-----------|-------------|
-| **Databases** | **1** | The single `bakehouse` database holds all 17 tables. No dev/prod split inside one project — use a second project for staging. |
-| **Buckets** | **1** | §7. One `bakehouse-media` bucket, roles distinguished by file-id prefix. |
-| **Tables per database** | Not hit — 17 exist | — |
+| Resource                | Free plan          | Effect here                                                                                                                   |
+| ----------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Databases**           | **1**              | The single `bakehouse` database holds all 17 tables. No dev/prod split inside one project — use a second project for staging. |
+| **Buckets**             | **1**              | §7. One `bakehouse-media` bucket, roles distinguished by file-id prefix.                                                      |
+| **Tables per database** | Not hit — 17 exist | —                                                                                                                             |
 
 Not yet verified, and worth confirming in the console before relying on them:
 

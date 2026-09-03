@@ -21,16 +21,33 @@ export class MissingEnvError extends Error {
 }
 
 /**
- * Vite's own `ImportMetaEnv` carries an `[key: string]: any` index signature, so
- * indexing it dynamically produces `any`. Narrowing to `unknown` here keeps the
- * lookup dynamic without letting `any` leak into callers.
+ * Drops an index signature from a type's keys.
+ *
+ * `keyof ImportMetaEnv` cannot be used to constrain a variable name: Vite's own
+ * declaration carries `[key: string]: any`, and because interfaces merge, that
+ * signature widens `keyof` to `string` — so every misspelling would typecheck
+ * and silently read `undefined`. Remapping the keys and rejecting the ones a
+ * bare `string` or `number` is assignable to leaves exactly the names declared
+ * in `src/vite-env.d.ts`.
  */
-function readRaw(name: keyof ImportMetaEnv): unknown {
+type DeclaredKeys<T> = keyof {
+  [K in keyof T as string extends K ? never : number extends K ? never : K]: T[K]
+}
+
+/** Every environment variable name the application is allowed to read. */
+export type EnvName = DeclaredKeys<ImportMetaEnv>
+
+/**
+ * That same index signature makes a dynamic lookup produce `any`. Narrowing to
+ * `unknown` here keeps the lookup dynamic without letting `any` leak into
+ * callers.
+ */
+function readRaw(name: EnvName): unknown {
   return (import.meta.env as Record<string, unknown>)[name as string]
 }
 
 /** Reads a required variable, throwing a descriptive error when it is absent. */
-export function requireEnv(name: keyof ImportMetaEnv): string {
+export function requireEnv(name: EnvName): string {
   const value = readRaw(name)
   if (typeof value !== 'string' || value.length === 0) {
     throw new MissingEnvError(String(name))
@@ -39,7 +56,7 @@ export function requireEnv(name: keyof ImportMetaEnv): string {
 }
 
 /** Reads an optional variable, falling back to the supplied default. */
-export function optionalEnv(name: keyof ImportMetaEnv, fallback: string): string {
+export function optionalEnv(name: EnvName, fallback: string): string {
   const value = readRaw(name)
   return typeof value === 'string' && value.length > 0 ? value : fallback
 }
