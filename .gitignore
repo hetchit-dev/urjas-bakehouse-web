@@ -49,3 +49,7 @@ Thumbs.db
 
 # Appwrite CLI local state
 .appwrite/
+
+# Scratch files from local verification harnesses (esbuild bundles, Node's
+# localStorage backing store). Never part of the project.
+.tmp-*
