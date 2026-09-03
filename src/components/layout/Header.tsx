@@ -4,7 +4,8 @@ import { Link, NavLink } from 'react-router-dom'
 import { PRIMARY_NAV } from '@/app/navigation'
 import { CartIcon, MenuIcon, SearchIcon, UserIcon } from '@/components/icons'
 import { IconButton } from '@/components/ui'
-import { useCartCount } from '@/features/cart/hooks/useCartCount'
+import { CartDrawer } from '@/features/cart/components/CartDrawer'
+import { useCartCount } from '@/features/cart/hooks/useCart'
 
 import { Container } from './Container'
 import { Logo } from './Logo'
@@ -30,7 +31,9 @@ interface HeaderProps {
  */
 export function Header({ onSearchClick }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [cartOpen, setCartOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const cartButtonRef = useRef<HTMLButtonElement>(null)
   const cartCount = useCartCount()
 
   return (
@@ -74,16 +77,26 @@ export function Header({ onSearchClick }: HeaderProps) {
             </Link>
 
             {/*
-              The count is part of the link's accessible name rather than a bare
-              number floating next to it, so a screen reader announces
-              "Cart, 2 items" instead of "Cart" followed by "2".
+              A button, not a link: it opens the cart drawer rather than
+              navigating, and the drawer links through to /cart for anyone who
+              wants the full page.
+
+              The count is part of the accessible name rather than a bare number
+              floating beside it, so a screen reader announces "Cart, 2 items"
+              instead of "Cart" followed by "2".
             */}
-            <Link
-              to="/cart"
+            <button
+              ref={cartButtonRef}
+              type="button"
               className="site-header__action-link site-header__cart"
               aria-label={
                 cartCount === 1 ? 'Cart, 1 item' : `Cart, ${String(cartCount)} items`
               }
+              aria-expanded={cartOpen}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setCartOpen(true)
+              }}
             >
               <CartIcon />
               {cartCount > 0 ? (
@@ -91,7 +104,7 @@ export function Header({ onSearchClick }: HeaderProps) {
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
               ) : null}
-            </Link>
+            </button>
 
             <IconButton
               ref={menuButtonRef}
@@ -115,6 +128,14 @@ export function Header({ onSearchClick }: HeaderProps) {
         returnFocusTo={menuButtonRef}
         onClose={() => {
           setMenuOpen(false)
+        }}
+      />
+
+      <CartDrawer
+        open={cartOpen}
+        returnFocusTo={cartButtonRef}
+        onClose={() => {
+          setCartOpen(false)
         }}
       />
     </header>

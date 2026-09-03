@@ -515,40 +515,95 @@ Appwrite Account API, email + password, cookie-based sessions (`account.createEm
 
 ## 10. Cart architecture
 
-**Line item model** (`features/cart/types.ts`):
+**Built.** `features/cart/` — `types.ts`, `schema.ts`, `store.ts`, `hooks/useCart.ts`,
+`components/`, `pages/CartPage.tsx`.
+
+### 10.1 Line model
 
 ```ts
-type CartLine = {
-  lineId: string; // hash of productId + variantId + flavourId + message
-  productId: string;
-  productSlug: string;
-  name: string; // snapshot for display
-  imageFileId?: string;
-  type: "standard" | "customizable";
-  variantId?: string; // weight tier for cakes
-  variantLabel?: string; // "1kg"
-  flavourId?: string;
-  flavourLabel?: string; // "Pistachio"
-  message?: string; // cake message, max 100 chars
-  unitPriceCents: number; // display snapshot only
-  quantity: number;
-  addedAt: string;
-};
+interface CartLine {
+  id: string           // derived from productId + variant + flavour + message
+  productId: string
+  slug: string
+  name: string         // denormalised for display
+  type: 'standard' | 'cake'
+  quantity: number
+  unitPriceCents: number   // DISPLAY ONLY — see 10.4
+  currency: string
+  imageFileId?: string
+  imageAlt: string
+  options: { variantId?; weightGrams?; flavourId?; flavourName?; message? }
+  addedAt: string
+}
 ```
 
 - **All money is integer cents** (`4200` = `$42.00`), formatted once by `lib/format/money.ts`
   via `Intl.NumberFormat('en-CA', { currency: 'CAD' })`. No floats anywhere in the domain.
-- Identity: two cakes differing by flavour, weight, or message are **separate lines**;
-  identical configurations merge and increment quantity.
-- Persistence: Zustand `persist` to `localStorage` under `ub.cart.v1`, with a `version` field
-  and a migration function so schema changes don't corrupt returning carts.
-- **Revalidation:** on cart page mount and again before entering payment, a
-  `cart.pricing` query re-reads products/variants and reports removed, deactivated,
-  out-of-stock, or repriced lines. The user sees an explicit diff ("Price updated") before
-  paying — snapshots are never trusted.
-- Cross-device sync is deliberately out of scope for v1; the model is server-recomputable, so
-  a `carts` collection can be added later without changing the UI.
-- Cart drawer opens on add-to-cart with a toast; the header badge reads total quantity.
+- **Identity includes configuration.** `buildLineId` composes product, variant, flavour and
+  message. Two cakes differing in any of those are separate lines; identical configurations
+  merge and increment. Merging them would send the kitchen an order it cannot fulfil.
+  The message is compared verbatim apart from whitespace — "Happy Birthday" and "happy
+  birthday" get piped differently, so they are not the same line.
+
+### 10.2 Store, and why not Zustand
+
+The earlier draft of this plan specified Zustand with its `persist` middleware. The
+implementation uses a module-scoped store read through `useSyncExternalStore` instead, and
+adds no dependency. Three reasons:
+
+1. The scope is one slice of state with six operations. That is a `Set` of listeners and a
+   snapshot getter — `useSyncExternalStore` is the API React added for exactly this, and it is
+   tear-free under concurrent rendering in a way an effect-based subscription is not.
+2. `Plans/CLAUDE.md` forbids unnecessary dependencies.
+3. The persistence a library would give is the weaker half of what is needed. `zod` is already
+   a dependency and **validates** the restored cart against a schema; `persist` rehydrates
+   whatever JSON it finds. Validating is the part that matters, because localStorage survives
+   deploys and is user-editable.
+
+### 10.3 Persistence
+
+- `localStorage` under `urjas-bakehouse:cart`, `{ version, lines }`.
+- Read through `persistedCartSchema`. Anything that fails — absent, not JSON, an older shape,
+  a fractional price, a zero quantity — yields an **empty cart**, never a partial render.
+- A stored cart whose version differs is **discarded, not migrated**. For a cart that is the
+  right trade: the data costs the customer seconds to rebuild, and a migration bug would
+  corrupt an order. Order history, where the data is irreplaceable, gets migrations instead.
+- Writes are wrapped: storage can be full or blocked in private mode. Losing persistence must
+  not break the page.
+- Hydration runs in an effect from `RootLayout`, not at module load, so the first render
+  matches a server render and importing the store has no side effect.
+- The `storage` event keeps other tabs in step.
+
+### 10.4 Prices in the cart are not prices
+
+`unitPriceCents` exists so the cart can show a subtotal without a round trip. **It is not what
+anything will be charged.** It comes from `localStorage`, which the customer controls
+completely — editing it to `1` is a few seconds' work in devtools. The same applies to `name`,
+`flavourName` and the image: they are denormalised copies for rendering.
+
+Checkout therefore **re-prices every line server-side** in the `create-order` Function (§12),
+from the catalogue, and computes the order total from that. The client sends product ids,
+variant ids, flavour ids and quantities; the server decides what they cost. A cart that
+disagrees with the catalogue is not an error to reconcile client-side — it is simply ignored.
+
+The UI never labels the figure "Total", only "Subtotal", so a number that grows at checkout
+was never presented as final.
+
+**Revalidation:** on cart mount and again before payment, a `cart.pricing` query re-reads
+products and variants and reports removed, deactivated, out-of-stock or repriced lines, so the
+customer sees an explicit diff before paying. Not yet built — it belongs with checkout.
+
+### 10.5 UI
+
+- Header cart is a **button**, not a link: it opens `CartDrawer`, which links through to
+  `/cart`. Adding something should not throw the customer out of the page they were browsing.
+- `CartLineItem` and `CartSummary` are shared by the drawer and the page, so the two views
+  cannot disagree about what a line says or what the subtotal is.
+- `Drawer` (`components/layout/Drawer.tsx`) owns the dialog behaviour — focus trap, Escape,
+  scroll lock, focus return — and is shared with `MobileNav`, which was refactored onto it.
+  Two hand-rolled focus traps is two chances to get one subtly wrong.
+- Cross-device sync is out of scope for v1; the model is server-recomputable, so a `carts`
+  table can be added later without changing the UI.
 
 ---
 

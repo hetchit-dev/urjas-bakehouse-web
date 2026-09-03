@@ -1,0 +1,26 @@
+.cake-options__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.cake-options__name {
+  font-weight: var(--weight-medium);
+}
+
+.cake-options__price {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.cake-options__empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width-hairline) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}

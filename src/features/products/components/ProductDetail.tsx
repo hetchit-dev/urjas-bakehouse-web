@@ -6,19 +6,20 @@ import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { Container } from '@/components/layout/Container'
 import { Badge, Button } from '@/components/ui'
 import { MapPinIcon, NoShippingIcon } from '@/components/icons'
-import { addToCart, isCartConnected } from '@/features/cart/api/cartInterface'
+import { cartActions } from '@/features/cart/hooks/useCart'
 import { siteConfig } from '@/lib/siteConfig'
 import { BADGE_LABELS, DIETARY_LABELS } from '../types'
 import type { Product } from '../types'
 
 import { AvailabilityIndicator } from './AvailabilityIndicator'
+import { CakeConfigurator } from './CakeConfigurator'
 import { PriceDisplay } from './PriceDisplay'
 import { ProductGallery } from './ProductGallery'
 import { QuantitySelector } from './QuantitySelector'
 
 import './product-detail.css'
 
-type AddState = 'idle' | 'adding' | 'added' | 'error'
+type AddState = 'idle' | 'added' | 'error'
 
 interface ProductDetailProps {
   product: Product
@@ -65,11 +66,9 @@ function DetailSection({
  * - **Sold out.** The quantity control and the button are disabled and the
  *   button says so, so the reason is on the control itself and not only in a
  *   badge somewhere above it.
- * - **A cake.** Its price depends on a weight the customer has not chosen yet,
- *   so adding one to a cart would be adding an unpriced line. The panel says
- *   what is missing and points at the cakes page instead of failing silently.
- * - **The cart itself.** Not built yet. Rather than a button that appears to
- *   work, a successful add says plainly that nothing was saved.
+ * - **A cake.** Its price depends on a weight and flavour the customer has not
+ *   chosen yet, so the panel hands over to `CakeConfigurator`, which keeps Add
+ *   to Cart disabled until those choices are made.
  */
 export function ProductDetail({ product }: ProductDetailProps) {
   const [quantity, setQuantity] = useState(1)
@@ -84,18 +83,19 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
   const secondaryBadges = product.badges.filter((badge) => badge !== 'best_seller')
 
-  async function handleAdd() {
-    setAddState('adding')
+  function handleAdd() {
     try {
-      await addToCart({
+      cartActions.add({
         productId: product.id,
         slug: product.slug,
         name: product.name,
+        type: 'standard',
         quantity,
         unitPriceCents: product.priceCents,
         currency: product.currency,
         ...(product.imageFileId !== undefined ? { imageFileId: product.imageFileId } : {}),
         imageAlt: product.imageAlt,
+        options: {},
       })
       setAddState('added')
     } catch {
@@ -170,15 +170,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
           ) : null}
 
           {isCake ? (
-            <div className="product-detail__unavailable" role="note">
-              <p>
-                This is a celebration cake — the price depends on the weight and flavour you
-                choose. Ordering options are being built now.
-              </p>
-              <Link to="/cakes" className="product-detail__unavailable-link">
-                How cake ordering works
-              </Link>
-            </div>
+            <CakeConfigurator product={product} />
           ) : (
             <div className="product-detail__buy">
               <QuantitySelector
@@ -191,12 +183,10 @@ export function ProductDetail({ product }: ProductDetailProps) {
               <Button
                 size="lg"
                 fullWidth
-                disabled={!canBuy || addState === 'adding'}
-                onClick={() => {
-                  void handleAdd()
-                }}
+                disabled={!canBuy}
+                onClick={handleAdd}
               >
-                {isSoldOut ? 'Sold out' : addState === 'adding' ? 'Adding…' : 'Add to cart'}
+                {isSoldOut ? 'Sold out' : 'Add to cart'}
               </Button>
             </div>
           )}
@@ -207,13 +197,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
             which many screen readers do not announce at all.
           */}
           <p className="product-detail__add-status" role="status">
-            {addState === 'added' && !isCartConnected
-              ? 'Added — but the cart is not connected yet, so nothing has been saved. Checkout arrives in the next update.'
-              : addState === 'added'
-                ? `${String(quantity)} × ${product.name} added to your cart.`
-                : addState === 'error'
-                  ? "That didn't work. Please try again."
-                  : ''}
+            {addState === 'added'
+              ? `${String(quantity)} × ${product.name} added to your cart.`
+              : addState === 'error'
+                ? "That didn't work. Please try again."
+                : ''}
           </p>
 
           <div className="product-detail__pickup">

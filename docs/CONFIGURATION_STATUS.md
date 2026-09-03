@@ -49,7 +49,10 @@ lives* — **never record the value itself**.
 | Catalogue repositories (Appwrite) | ☑ | `appwriteProductRepository` / `appwriteCategoryRepository`. Query shapes verified against the live schema — no index or attribute errors. |
 | Shop listing (`/shop`, `/shop/:category`) | ☑ | One `CatalogView` for both. Category filter, sort, availability + dietary filters, loading/empty/error states. Filter state lives in the URL. |
 | Product detail (standard products) | ☑ | Breadcrumbs, gallery, price, availability, quantity, ingredients, allergens, serving, storage, pickup notice, Add to Cart UI. |
-| Cake configuration UI (weight + flavour) | ☐ | A cake's detail page explains that options are coming and does not offer Add to Cart — its price depends on an unchosen weight. |
+| Cake configuration UI (weight + flavour) | ☑ | `CakeFlavourSelector`, `CakeWeightSelector`, `CakeMessageField`, `CakeConfigurator`. Options come from `product_variants` / `product_flavours` — never the catalogue-wide weight list. |
+| Cart store + persistence | ☑ | `useSyncExternalStore` + zod-validated `localStorage`. No new dependency; see IMPLEMENTATION_PLAN §10.2 for why not Zustand. |
+| Cart UI (badge, drawer, `/cart`) | ☑ | Drawer and page share `CartLineItem` and `CartSummary`. `Drawer` shell shared with `MobileNav`. |
+| Server-side price revalidation at checkout | ☐ | **Required before launch.** Cart prices come from localStorage and are display-only; `create-order` must re-price every line. IMPLEMENTATION_PLAN §10.4. |
 | Catalogue seed data | ☐ | Appwrite has 0 products and 0 categories. Until seeded, set `VITE_CATALOG_SOURCE=development` to review the pages. |
 | Homepage copy from the business | ☐ | Bracketed drafts in `src/features/home/content/homeContent.ts` await real copy. |
 | Real testimonials | ☐ | Demo placeholders shown with an on-page notice until real reviews exist. |

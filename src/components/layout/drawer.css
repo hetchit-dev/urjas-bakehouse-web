@@ -1,0 +1,43 @@
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+}
+
+.drawer__scrim {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-overlay);
+  animation: drawer-fade var(--duration-base) var(--ease-soft);
+}
+
+.drawer__panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 92vw);
+  background-color: var(--color-cream);
+  box-shadow: var(--shadow-xl);
+  animation: drawer-slide var(--duration-base) var(--ease-out);
+}
+
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes drawer-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__scrim,
+  .drawer__panel {
+    animation: none;
+  }
+}

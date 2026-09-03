@@ -208,6 +208,8 @@ Seed rows: Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
 | `storageInfo`         | String(1000)            | No       | —          | No      |
 | `pickupInfo`          | String(1000)            | No       | —          | No      |
 | `isActive`            | Boolean                 | No       | `true`     | No      |
+| `allowsMessage`       | Boolean                 | No       | `false`    | No      |
+| `messageMaxLength`    | Integer (0–200)         | No       | `40`       | No      |
 | `isFeatured`          | Boolean                 | No       | `false`    | No      |
 | `isBestSeller`        | Boolean                 | No       | `false`    | No      |
 | `sortOrder`           | Integer (0–9999)        | No       | `0`        | No      |

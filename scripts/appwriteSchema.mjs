@@ -124,6 +124,8 @@ const CATALOG_TABLES = [
       { key: 'storageInfo', type: 'text' },
       { key: 'pickupInfo', type: 'text' },
       { key: 'isActive', type: 'boolean', default: true },
+      { key: 'allowsMessage', type: 'boolean', default: false },
+      { key: 'messageMaxLength', type: 'integer', min: 0, max: 200, default: 40 },
       { key: 'isFeatured', type: 'boolean', default: false },
       { key: 'isBestSeller', type: 'boolean', default: false },
       { key: 'sortOrder', type: 'integer', min: 0, max: 9999, default: 0 },

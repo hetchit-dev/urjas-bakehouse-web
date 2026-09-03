@@ -1,6 +1,7 @@
 export { Breadcrumbs } from './Breadcrumbs'
 export type { Crumb } from './Breadcrumbs'
 export { Container } from './Container'
+export { Drawer } from './Drawer'
 export { Footer } from './Footer'
 export { Header } from './Header'
 export { Logo } from './Logo'

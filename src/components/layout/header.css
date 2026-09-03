@@ -88,6 +88,16 @@
     color var(--transition-fast);
 }
 
+/* The cart action is a button rather than a link, so the browser's own button
+   chrome has to be cleared for it to match the icons beside it. */
+button.site-header__action-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 .site-header__action-link:hover {
   background-color: var(--color-surface-soft);
   color: var(--color-accent-hover);

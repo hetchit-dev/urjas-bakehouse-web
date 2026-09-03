@@ -204,6 +204,13 @@ export interface Product extends ProductSummary {
   storageInfo?: string
   pickupInfo?: string
   isActive: boolean
+  /**
+   * Whether this product accepts a short personal message — "Happy Birthday
+   * Aanya" piped on a cake. Off by default: a brownie has nowhere to put one.
+   */
+  allowsMessage: boolean
+  /** Character budget for that message. What the bakehouse can actually pipe. */
+  messageMaxLength: number
   seoTitle?: string
   seoDescription?: string
   images: readonly ProductImage[]
