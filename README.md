@@ -13,7 +13,7 @@ celebration cakes.
 | Document | Contents |
 |----------|----------|
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Frontend architecture, routing, components, state, TanStack Query strategy, auth, cart, products, checkout, admin, Appwrite, Stripe, permissions, storage, CMS, testing, deployment, delivery phases. |
-| [docs/APPWRITE_SETUP.md](docs/APPWRITE_SETUP.md) | Click-by-click **Appwrite** provisioning: project, platforms, database, all 15 collections with every attribute and index, permissions, buckets, auth, admin team, functions, and where every ID comes from. |
+| [docs/APPWRITE_SETUP.md](docs/APPWRITE_SETUP.md) | Click-by-click **Appwrite** provisioning: project, platforms, database, all 17 tables with every attribute and index, permissions, the single storage bucket, auth, admin team, functions, free-plan limits, and where every ID comes from. |
 | [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md) | The same backend planned on **Firebase** instead — Firestore collections and field types, security rules, composite indexes, Storage, Auth, custom-claim admins, Cloud Functions, the Emulator Suite, and a side-by-side comparison with a recommendation (§16). |
 | [docs/CONFIGURATION_STATUS.md](docs/CONFIGURATION_STATUS.md) | Live checklist of what is configured. Names and statuses only — no secrets, ever. |
 | [Plans/CLAUDE.md](Plans/CLAUDE.md) | Working rules, brand palette, and constraints for anyone (human or agent) contributing. |

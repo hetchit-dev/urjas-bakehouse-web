@@ -617,7 +617,7 @@ Full, click-by-click provisioning instructions live in **`docs/APPWRITE_SETUP.md
 - **Collections (v1):** `products`, `product_variants`, `product_flavours`, `categories`,
   `orders`, `order_items`, `customer_profiles`, `addresses`, `pickup_slots`, `testimonials`,
   `content_blocks`, `pages`, `site_settings`, `contact_messages`, `counters`.
-- **Buckets:** `product-images`, `content-images`, `brand-assets`.
+- **Bucket:** `bakehouse-media` — one bucket, a free-plan constraint. See §17.
 - **Mapping layer:** Appwrite documents are never passed into components. Each feature's
   `types.ts` exports `toProduct(doc)`, `toOrder(doc)` etc., converting `$id`/`$createdAt` and
   cents into domain types. This isolates the app from Appwrite's schema and from the
@@ -672,11 +672,18 @@ Principles:
 
 ## 17. Storage
 
-| Bucket           | Contents                                 | Read  | Write         | Limits                                                                      |
-| ---------------- | ---------------------------------------- | ----- | ------------- | --------------------------------------------------------------------------- |
-| `product-images` | product photography + gallery images     | `Any` | `Team:admins` | 5 MB, `jpg/jpeg/png/webp/avif`, compression on, encryption on, antivirus on |
-| `content-images` | homepage/CMS/hero/about imagery          | `Any` | `Team:admins` | 5 MB, same types                                                            |
-| `brand-assets`   | logo, character art, OG images, favicons | `Any` | `Team:admins` | 10 MB, adds `svg`                                                           |
+**One bucket.** The Appwrite Cloud free plan allows a single bucket per project, so every file
+lives in `bakehouse-media`. Buckets are not folders and every file is reached by id from a
+database row, so nothing depended on the separation — see APPWRITE_SETUP.md §7.
+
+| Bucket            | Contents                                             | Read  | Write         | Limits                                                                          |
+| ----------------- | ---------------------------------------------------- | ----- | ------------- | ------------------------------------------------------------------------------- |
+| `bakehouse-media` | product photography, CMS/hero imagery, logo, favicon | `Any` | `Team:admins` | 10 MB, `jpg/jpeg/png/webp/avif/svg/ico`, encryption on, antivirus on, no compression |
+
+- Roles are distinguished by a **file-id prefix**: `prod-`, `cont-`, `brand-`.
+- The frontend still reads a bucket id **per role** (`imageBuckets.product/.content/.brand`), all
+  falling back to `VITE_APPWRITE_BUCKET_MEDIA`. Splitting into three buckets on a paid plan is a
+  configuration change, not a code change.
 
 - Files are referenced by `fileId`; URLs are built at render time by `ProductImage` using
   Appwrite's preview endpoint with explicit `width`/`height`/`quality`/`output=webp`, and

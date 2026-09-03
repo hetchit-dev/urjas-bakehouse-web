@@ -35,7 +35,7 @@ lives* — **never record the value itself**.
 | Route placeholders (21 routes) | ☑ | Adds /pickup, /faq, /privacy, /terms so every footer link resolves. |
 | Appwrite client foundation | ☑ | `src/lib/appwrite/` — lazy client, Account, TablesDB, Storage, Teams; centralised config; typed error mapping. |
 | Catalogue models + validation | ☑ | Domain types and zod schemas in `src/features/products/`. Money is integer cents throughout. |
-| Appwrite provisioning script | ☑ | `npm run appwrite:setup` — all 17 tables, 170 columns, 43 indexes, idempotent. Verified against the live project: 0 failed. |
+| Appwrite provisioning script | ☑ | `npm run appwrite:setup` — all 17 tables, 170 columns, 43 indexes and the media bucket, idempotent. Verified against the live project: 0 failed. |
 | Public header + navigation | ☑ | Sticky, responsive, mobile drawer with focus trap. Search and cart are UI-only hooks. |
 | Public footer | ☑ | Brand / Shop / Information / Help / Follow. Business details are bracketed placeholders. |
 | Homepage: hero | ☑ | Split/stacked, both CTAs, decorative CSS+SVG only. |
@@ -127,12 +127,22 @@ Verify every attribute and index shows status **available** before ticking a row
 
 ## 5. Storage
 
+One bucket, because the free plan allows one. Setup guide §7.
+
 | Bucket | Created | Size/type limits | Permissions | ID in `.env.local` |
 |--------|---------|------------------|-------------|--------------------|
-| `product-images` | ☐ | ☐ 5 MB, image types | ☐ read Any / write admins | ☐ |
-| `content-images` | ☐ | ☐ 5 MB, image types | ☐ read Any / write admins | ☐ |
-| `brand-assets` | ☐ | ☐ 10 MB, + svg/ico | ☐ read Any / write admins | ☐ |
-| Encryption + antivirus + compression on all | ☐ | | | |
+| `bakehouse-media` | ☑ | ☑ 10 MB, `jpg/jpeg/png/webp/avif/svg/ico` | ☑ read Any / write admins | ☐ |
+| Encryption + antivirus on | ☑ | | | |
+
+Created by `npm run appwrite:setup`, which also **reconciles the bucket's permissions on every
+run**. That matters: a bucket created by hand in the console starts with an empty permission list,
+which silently blocks every public read.
+
+It replaced the earlier empty `product-images` bucket — the plan allows one bucket, and the
+neutral name is accurate now that product, content and brand files share it.
+
+`VITE_APPWRITE_BUCKET_MEDIA` may be left blank; `bakehouse-media` is the default in
+`src/lib/appwrite/config.ts`.
 
 ---
 
@@ -161,7 +171,7 @@ Verify every attribute and index shows status **available** before ticking a row
 | First admin member invited | ☐ | Record *who*, not credentials. |
 | Invitation accepted | ☐ | |
 | Team role applied to all admin-writable collections | ☐ | See setup guide §6. |
-| Team role applied to all buckets | ☐ | |
+| Team role applied to the media bucket | ☐ | |
 | `RequireAdmin` guard implemented | ☐ | Phase 6. |
 
 **Current admins:** _(list names/emails of people who hold admin access — no passwords)_
@@ -234,9 +244,8 @@ Names only. Values live in `.env.local` (developers) and the host's dashboard (d
 | `VITE_APPWRITE_COLLECTION_PAGES` | ☐ | ☐ | ☐ |
 | `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | ☐ | ☐ | ☐ |
 | `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | ☐ | ☐ | ☐ |
-| `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_BUCKET_MEDIA` | ☐ | ☐ | ☐ |
+| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` / `_CONTENT_IMAGES` / `_BRAND_ASSETS` | ⊘ | ⊘ | ⊘ |
 | `VITE_APPWRITE_TEAM_ADMINS` | ☐ | ☐ | ☐ |
 | `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | ☐ | ☐ | ☐ |
 | `VITE_SITE_URL` | ☐ | ☐ | ☐ |
@@ -256,9 +265,9 @@ Names only. Values live in `.env.local` (developers) and the host's dashboard (d
 |------|--------|-------|
 | Brand palette tokens implemented | ☑ | Locked palette from `Assets/Color codes.png`; all other colours derived with `color-mix`. |
 | Display + body typefaces chosen and licensed | ☐ | `--font-display` / `--font-sans` currently resolve to system fonts — no external font request. |
-| Logo exported for web (SVG/PNG, favicon, OG) | ☐ | The `Logo` component already reserves the slot — pass a brand-bucket file id when ready. |
+| Logo exported for web (SVG/PNG, favicon, OG) | ☐ | The `Logo` component already reserves the slot — pass a `brand-` file id when ready. |
 | Placeholder image system | ☑ | `src/components/media/` — AppImage, ProductImage, ContentImage, PlaceholderImage; mark at `public/placeholders/bakehouse-mark.svg`. |
-| Final product photography | ☐ | Not available yet. Upload to the `product-images` bucket and store the file id on the product — no code change needed. |
+| Final product photography | ☐ | Not available yet. Upload to `bakehouse-media` with a `prod-` file id and store it on the product — no code change needed. |
 | Product copy (names, descriptions, ingredients, allergens) | ☐ | Needed from the business. Fixtures live in `src/features/products/data/`. |
 | Real pricing per product and weight tier | ☐ | **Fixture prices are illustrative**, taken from the mockup — not approved retail prices. |
 | Pickup address, hours, lead time | ☐ | Needed from the business. Placeholders live in `src/lib/siteConfig.ts` and move to `site_settings`. |

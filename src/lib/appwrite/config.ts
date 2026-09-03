@@ -46,7 +46,19 @@ export interface AppwriteTableIds {
   contactMessages: string
 }
 
+/**
+ * Storage bucket ids, one per logical role.
+ *
+ * The Appwrite Cloud free plan allows a single bucket per project, so all three
+ * roles resolve to `media` by default. They stay separate names here because
+ * that is the seam: on a plan that allows more buckets, setting the three
+ * VITE_APPWRITE_BUCKET_* variables splits the storage without touching a single
+ * component. Until then, roles are distinguished by a file-id prefix
+ * (`prod-`, `cont-`, `brand-`) — see docs/APPWRITE_SETUP.md §7.
+ */
 export interface AppwriteBucketIds {
+  /** The bucket everything is stored in unless a role is overridden. */
+  media: string
   productImages: string
   contentImages: string
   brandAssets: string
@@ -72,6 +84,11 @@ export interface AppwriteConfig {
  * IDs in every environment. Setting the variable always wins, which is what
  * makes a differently-named project possible.
  */
+/**
+ * The one bucket. Read once so the three role ids below can fall back to it.
+ */
+const mediaBucketId = optionalEnv('VITE_APPWRITE_BUCKET_MEDIA', 'bakehouse-media')
+
 export const appwriteConfig: AppwriteConfig = {
   endpoint: optionalEnv('VITE_APPWRITE_ENDPOINT', ''),
   projectId: optionalEnv('VITE_APPWRITE_PROJECT_ID', ''),
@@ -97,9 +114,10 @@ export const appwriteConfig: AppwriteConfig = {
   },
 
   buckets: {
-    productImages: optionalEnv('VITE_APPWRITE_BUCKET_PRODUCT_IMAGES', 'product-images'),
-    contentImages: optionalEnv('VITE_APPWRITE_BUCKET_CONTENT_IMAGES', 'content-images'),
-    brandAssets: optionalEnv('VITE_APPWRITE_BUCKET_BRAND_ASSETS', 'brand-assets'),
+    media: mediaBucketId,
+    productImages: optionalEnv('VITE_APPWRITE_BUCKET_PRODUCT_IMAGES', mediaBucketId),
+    contentImages: optionalEnv('VITE_APPWRITE_BUCKET_CONTENT_IMAGES', mediaBucketId),
+    brandAssets: optionalEnv('VITE_APPWRITE_BUCKET_BRAND_ASSETS', mediaBucketId),
   },
 
   adminTeamId: optionalEnv('VITE_APPWRITE_TEAM_ADMINS', 'admins'),

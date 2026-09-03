@@ -20,6 +20,9 @@ variable** — it lives only in Appwrite Function environment variables.
 
 ## 1. Create the Appwrite project
 
+> The free plan's limits shape several decisions in this guide — one database, one
+> storage bucket. See **§14** before deviating from it.
+
 1. Go to <https://cloud.appwrite.io> and sign in (or create an account).
    *Self-hosting instead? Everything below is identical except the endpoint in §3.*
 2. Pick or create an **Organization** (e.g. `Hetchit`).
@@ -739,23 +742,96 @@ touches it.
 
 ---
 
-## 7. Storage buckets
+## 7. Storage — one bucket
 
-**Storage → Create bucket** for each. Click the pencil on the Bucket ID and set it exactly.
+### 7.1 Why one
 
-| Bucket ID | Name | Max file size | Allowed extensions | Read | Create/Update/Delete |
-|-----------|------|---------------|--------------------|------|----------------------|
-| `product-images` | Product Images | 5 MB | `jpg, jpeg, png, webp, avif` | **Any** | **Team → admins** |
-| `content-images` | Content Images | 5 MB | `jpg, jpeg, png, webp, avif` | **Any** | **Team → admins** |
-| `brand-assets` | Brand Assets | 10 MB | `jpg, jpeg, png, webp, avif, svg, ico` | **Any** | **Team → admins** |
+The Appwrite Cloud **free plan allows a single bucket per project**. This site therefore stores
+product photography, editorial imagery and brand assets together in one bucket rather than the
+three the earlier draft of this guide described.
 
-For every bucket also enable: **File security = off**, **Encryption = on**,
-**Antivirus = on**, **Compression = gzip**.
+Nothing meaningful is lost. Appwrite buckets are not folders and impose no hierarchy; every file
+is already reached by id from a database row (`product_images.fileId`, `content_blocks.imageFileId`,
+and so on), so no lookup depended on which bucket a file lived in. The only things separate
+buckets bought were per-role size caps and extension lists — and those are simply merged into the
+widest of the three below.
 
-Bucket IDs are found at **Storage → <bucket> → Settings → Bucket ID**.
+### 7.2 The bucket
 
-→ `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES`, `VITE_APPWRITE_BUCKET_CONTENT_IMAGES`,
-`VITE_APPWRITE_BUCKET_BRAND_ASSETS`
+**Storage → Create bucket**. Click the pencil on the Bucket ID and set it exactly.
+
+| Bucket ID | Name | Max file size | Allowed extensions |
+|-----------|------|---------------|--------------------|
+| `bakehouse-media` | Bakehouse Media | 10 MB | `jpg, jpeg, png, webp, avif, svg, ico` |
+
+Settings:
+
+| Setting | Value | Why |
+|---------|-------|-----|
+| **File security** | **Off** | Bucket permissions apply to every file. Product images are public; there is nothing per-file to protect. |
+| **Encryption** | On | At rest. Free. |
+| **Antivirus** | On | Admin uploads only, but cheap insurance. |
+| **Compression** | **None** | Every allowed extension is an already-compressed image format. Gzip would spend CPU to make the file slightly *larger*. |
+
+Permissions:
+
+| Permission | Role | Why |
+|------------|------|-----|
+| **Read** | **Any** | A visitor must be able to load a product photo without a session. |
+| **Create / Update / Delete** | **Team → admins** | Only the admin panel uploads. |
+
+> A bucket created by hand in the console starts with an **empty permission list**, which means
+> nobody — not even the site loading a product photo — can read a file from it. `npm run
+> appwrite:setup` reconciles the permissions on every run, so it is the reliable way to create it.
+
+Bucket ID is at **Storage → bakehouse-media → Settings → Bucket ID**.
+
+→ `VITE_APPWRITE_BUCKET_MEDIA`
+
+### 7.3 File-id naming convention
+
+Because one bucket holds every kind of file, the **file id carries the role**. An Appwrite file id
+is at most 36 characters of `a-z A-Z 0-9 . - _` and may not start with a special character, which
+leaves plenty of room:
+
+| Prefix | Holds | Example |
+|--------|-------|---------|
+| `prod-` | Product photography | `prod-kunafa-pistachio-1` |
+| `cont-` | Editorial / homepage imagery | `cont-hero-storefront` |
+| `brand-` | Logo, favicon, wordmark | `brand-logo-primary` |
+
+This is a convention for humans reading the console and for bulk operations, not something the app
+depends on: the app always resolves a file id from a database row.
+
+### 7.4 Splitting the storage later
+
+The frontend already reads a bucket id **per logical role** — `imageBuckets.product`,
+`.content`, `.brand` in `src/lib/appwrite/imageUrl.ts`. All three resolve to
+`VITE_APPWRITE_BUCKET_MEDIA` by default.
+
+On a plan that allows several buckets, create them, set
+`VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` / `_CONTENT_IMAGES` / `_BRAND_ASSETS`, and the split takes
+effect with **no code change**. Existing files would need to be moved by hand, which is the real
+reason to decide before uploading a large library.
+
+### 7.5 If a differently-named bucket already exists
+
+On the free plan the single slot may already be taken by a bucket from the older three-bucket
+plan. `npm run appwrite:setup` detects this and stops rather than failing on the quota. Two ways
+out:
+
+**Keep the existing bucket** — add its id to `.env.local`:
+
+```
+VITE_APPWRITE_BUCKET_MEDIA=product-images
+```
+
+**Replace it** — deletes it and creates `bakehouse-media`. The script refuses unless the bucket is
+empty, so this is only free before you have uploaded anything:
+
+```
+npm run appwrite:setup -- --replace-bucket
+```
 
 ---
 
@@ -914,9 +990,8 @@ Create variable**. These are server-side only and are never exposed to the brows
 | `VITE_APPWRITE_COLLECTION_PAGES` | §5.14 — `pages` |
 | `VITE_APPWRITE_COLLECTION_SITE_SETTINGS` | §5.15 — `site_settings` |
 | `VITE_APPWRITE_COLLECTION_CONTACT_MESSAGES` | §5.16 — `contact_messages` |
-| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` | §7 — `product-images` |
-| `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | §7 — `content-images` |
-| `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | §7 — `brand-assets` |
+| `VITE_APPWRITE_BUCKET_MEDIA` | §7.2 — `bakehouse-media` |
+| `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES`, `_CONTENT_IMAGES`, `_BRAND_ASSETS` | §7.4 — leave blank; each falls back to the bucket above |
 | `VITE_APPWRITE_TEAM_ADMINS` | §9 — `admins` |
 | `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | §11.1 — Functions → `<function>` → Settings → Function ID |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | Stripe Dashboard → Developers → API keys → **Publishable** key (`pk_…`) — Stripe phase only |
@@ -953,7 +1028,7 @@ After completing every section, confirm:
 - [ ] `orders` and `order_items` have an **empty Create permission** and Document Security **on**.
 - [ ] `counters` has **no** permissions at all.
 - [ ] The `admins` team exists with at least one accepted member.
-- [ ] Three storage buckets exist with public read and admin write.
+- [ ] The `bakehouse-media` bucket exists with **Read = Any** and admin create/update/delete.
 - [ ] `site_settings` has one document with ID `default`.
 - [ ] `counters` has a document `order_number_<current year>`.
 - [ ] The API key secret is stored only in Function environment variables.
@@ -962,3 +1037,25 @@ After completing every section, confirm:
       `grep -r "VITE_.*API_KEY" .env.local` returning nothing.
 
 Track progress in `docs/CONFIGURATION_STATUS.md`.
+
+---
+
+## 14. Free-plan limits that shape this project
+
+Verified against this project on 2026-09-02:
+
+| Resource | Free plan | Effect here |
+|----------|-----------|-------------|
+| **Databases** | **1** | The single `bakehouse` database holds all 17 tables. No dev/prod split inside one project — use a second project for staging. |
+| **Buckets** | **1** | §7. One `bakehouse-media` bucket, roles distinguished by file-id prefix. |
+| **Tables per database** | Not hit — 17 exist | — |
+
+Not yet verified, and worth confirming in the console before relying on them:
+
+- **Functions.** The architecture depends on a `create-order` Function being the only writer to
+  `orders` (§11, IMPLEMENTATION_PLAN §12). If Functions are unavailable or too limited on the free
+  plan, order creation has to move — either to the paid plan or to a small server-side endpoint
+  hosted alongside the frontend. It cannot move into the browser: that would require giving
+  browsers create permission on `orders`, which is exactly what makes price tampering possible.
+- **Storage total and bandwidth.** Product photography is the only material consumer.
+- **Executions per month**, if Functions are used.

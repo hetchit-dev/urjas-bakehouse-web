@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_APPWRITE_PROJECT_ID?: string
   readonly VITE_APPWRITE_DATABASE_ID?: string
 
+  /** The single storage bucket. Everything below falls back to it. */
+  readonly VITE_APPWRITE_BUCKET_MEDIA?: string
   readonly VITE_APPWRITE_BUCKET_PRODUCT_IMAGES?: string
   readonly VITE_APPWRITE_BUCKET_CONTENT_IMAGES?: string
   readonly VITE_APPWRITE_BUCKET_BRAND_ASSETS?: string

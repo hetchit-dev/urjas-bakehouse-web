@@ -18,14 +18,21 @@
  *   npm run appwrite:setup:dry          # print the schema, connect to nothing
  *   npm run appwrite:setup              # provision everything
  *   npm run appwrite:setup -- --only=products,orders
+ *   npm run appwrite:setup -- --replace-bucket   # see ensureBucket()
  */
 
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
 
-import { Client, Databases, Permission, Query, Role, TablesDB } from 'node-appwrite'
+import { Client, Databases, Permission, Query, Role, Storage, TablesDB } from 'node-appwrite'
 
-import { ALL_TABLES, DATABASE_ID, DATABASE_NAME } from './appwriteSchema.mjs'
+import {
+  ALL_TABLES,
+  DATABASE_ID,
+  DATABASE_NAME,
+  LEGACY_BUCKET_IDS,
+  MEDIA_BUCKET,
+} from './appwriteSchema.mjs'
 
 /* -------------------------------------------------------------------------- */
 /*  Configuration                                                             */
@@ -55,15 +62,30 @@ const apiKey = process.env.APPWRITE_API_KEY
 const databaseId = process.env.APPWRITE_DATABASE_ID ?? DATABASE_ID
 const adminTeamId = process.env.APPWRITE_TEAM_ADMINS ?? 'admins'
 
+/*
+ * The bucket to provision. Overridable for the same reason the database id is:
+ * the free plan allows one bucket, and a project may already have one under a
+ * different name. Pointing this at that bucket reconciles its settings and
+ * permissions instead of trying to create a second one.
+ */
+const bucketId =
+  process.env.APPWRITE_BUCKET_ID ?? process.env.VITE_APPWRITE_BUCKET_MEDIA ?? MEDIA_BUCKET.id
+
 const dryRun = process.argv.includes('--dry-run')
 const onlyArg = process.argv.find((arg) => arg.startsWith('--only='))
 const onlyIds = onlyArg ? onlyArg.slice('--only='.length).split(',').map((s) => s.trim()) : null
+const replaceBucket = process.argv.includes('--replace-bucket')
 
 const tables = onlyIds ? ALL_TABLES.filter((t) => onlyIds.includes(t.id)) : ALL_TABLES
 
-if (onlyIds && tables.length === 0) {
+// `storage` is a valid selector that names the bucket rather than a table, so
+// `--only=storage` is a request for exactly zero tables, not a typo.
+const includeStorage = !onlyIds || onlyIds.includes('storage')
+
+if (onlyIds && tables.length === 0 && !includeStorage) {
   console.error(`\nNo tables matched --only=${onlyIds.join(',')}\n`)
-  console.error(`Known tables: ${ALL_TABLES.map((t) => t.id).join(', ')}\n`)
+  console.error(`Known tables: ${ALL_TABLES.map((t) => t.id).join(', ')}`)
+  console.error('Plus the selector `storage` for the media bucket.\n')
   process.exit(1)
 }
 
@@ -108,6 +130,13 @@ if (dryRun) {
   const columns = tables.reduce((n, t) => n + t.columns.length, 0)
   const indexes = tables.reduce((n, t) => n + t.indexes.length, 0)
   console.log(`${tables.length} tables, ${columns} columns, ${indexes} indexes.\n`)
+
+  console.log('--- storage ---\n')
+  console.log(`${MEDIA_BUCKET.id}  (${MEDIA_BUCKET.name})  [public_read_admin_write]`)
+  console.log(`    max file size  ${(MEDIA_BUCKET.maximumFileSize / 1_000_000).toFixed(0)} MB`)
+  console.log(`    extensions     ${MEDIA_BUCKET.allowedFileExtensions.join(', ')}`)
+  console.log(`    one bucket for product, content and brand files — see appwriteSchema.mjs\n`)
+
   process.exit(0)
 }
 
@@ -195,6 +224,7 @@ let skipped = 0
 let failed = 0
 const failures = []
 const drift = []
+const notices = []
 
 function recordFailure(scope, label, error) {
   const message = error?.message ?? String(error)
@@ -420,15 +450,157 @@ async function ensureDatabase(databasesApi) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Storage                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/** The full desired state of the media bucket, used for both create and update. */
+function bucketSettings() {
+  return {
+    bucketId,
+    name: MEDIA_BUCKET.name,
+    permissions: PERMISSION_BUILDERS.public_read_admin_write(),
+    fileSecurity: MEDIA_BUCKET.fileSecurity,
+    enabled: true,
+    maximumFileSize: MEDIA_BUCKET.maximumFileSize,
+    allowedFileExtensions: MEDIA_BUCKET.allowedFileExtensions,
+    compression: MEDIA_BUCKET.compression,
+    encryption: MEDIA_BUCKET.encryption,
+    antivirus: MEDIA_BUCKET.antivirus,
+  }
+}
+
+/** Every bucket in the project that is not the canonical one, with its file count. */
+async function findOtherBuckets(storageApi) {
+  const { buckets } = await storageApi.listBuckets()
+  const others = []
+
+  for (const bucket of buckets) {
+    if (bucket.$id === bucketId) continue
+    let fileCount = null
+    try {
+      const files = await storageApi.listFiles({ bucketId: bucket.$id, queries: [Query.limit(1)] })
+      fileCount = files.total
+    } catch {
+      // Unreadable bucket — treat the count as unknown, which blocks deletion.
+    }
+    others.push({ id: bucket.$id, name: bucket.name, fileCount })
+  }
+
+  return others
+}
+
+/**
+ * Ensures the single media bucket exists and matches the schema.
+ *
+ * Unlike tables, an existing bucket is *updated* rather than skipped. A bucket
+ * created by hand in the console starts with an empty permission list, which
+ * means nobody — not even an anonymous visitor loading a product photo — can
+ * read a file from it. Reconciling on every run is what makes that failure
+ * impossible to leave in place.
+ *
+ * The free plan allows one bucket per project, so if a differently-named bucket
+ * already occupies that slot the script cannot simply create another. It
+ * reports the situation and offers two ways out: keep the existing bucket by
+ * setting VITE_APPWRITE_BUCKET_MEDIA to its id, or re-run with
+ * `--replace-bucket` to delete it and create the canonical one. Deletion only
+ * ever happens on an empty bucket, and only when that flag is passed.
+ */
+async function ensureBucket(storageApi) {
+  try {
+    await storageApi.getBucket({ bucketId })
+    await storageApi.updateBucket(bucketSettings())
+    console.log(`  = bucket ${bucketId} (exists, settings and permissions reconciled)`)
+    skipped += 1
+    return true
+  } catch (error) {
+    if (error?.code !== 404) {
+      recordFailure('storage', `checking bucket ${bucketId}`, error)
+      return false
+    }
+  }
+
+  let others = []
+  try {
+    others = await findOtherBuckets(storageApi)
+  } catch (error) {
+    recordFailure('storage', 'listing buckets', error)
+    return false
+  }
+
+  if (others.length > 0 && replaceBucket) {
+    const occupied = others.filter((bucket) => bucket.fileCount !== 0)
+
+    if (occupied.length > 0) {
+      const describe = (bucket) =>
+        `${bucket.id} (${bucket.fileCount === null ? 'file count unknown' : `${bucket.fileCount} files`})`
+      recordFailure(
+        'storage',
+        'replacing bucket',
+        new Error(
+          `refusing to delete a bucket that is not empty: ${occupied.map(describe).join(', ')}. ` +
+            'Move or delete its files in the console first.',
+        ),
+      )
+      return false
+    }
+
+    for (const bucket of others) {
+      const legacy = LEGACY_BUCKET_IDS.includes(bucket.id) ? ' (from the old three-bucket plan)' : ''
+      await idempotent('storage', `deleted empty bucket ${bucket.id}${legacy}`, () =>
+        storageApi.deleteBucket({ bucketId: bucket.id }),
+      )
+    }
+  }
+
+  try {
+    await storageApi.createBucket(bucketSettings())
+    console.log(`  + bucket ${bucketId}`)
+    created += 1
+    return true
+  } catch (error) {
+    const message = error?.message ?? String(error)
+
+    if (/maximum number of buckets/i.test(message) && others.length > 0) {
+      const list = others
+        .map((b) => `        ${b.id}${b.fileCount === null ? '' : ` — ${b.fileCount} files`}`)
+        .join('\n')
+      console.warn(
+        [
+          `  ~ bucket ${bucketId} not created: this project's plan is at its bucket`,
+          '    limit and another bucket already occupies the slot:',
+          list,
+          '',
+          '    Either keep that bucket — add to .env.local and re-run, which also',
+          '    reconciles its permissions:',
+          `        VITE_APPWRITE_BUCKET_MEDIA=${others[0].id}`,
+          '    or replace it (deletes it, only if empty):',
+          '        npm run appwrite:setup -- --replace-bucket',
+          '',
+        ].join('\n'),
+      )
+      notices.push(
+        `storage: bucket "${others[0].id}" occupies the only slot. Its permissions are NOT ` +
+          'reconciled until you point VITE_APPWRITE_BUCKET_MEDIA at it or replace it.',
+      )
+      return false
+    }
+
+    recordFailure('storage', `bucket ${MEDIA_BUCKET.id}`, error)
+    return false
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Provision                                                                 */
 /* -------------------------------------------------------------------------- */
 
 const client = new Client().setEndpoint(endpoint).setProject(projectId).setKey(apiKey)
 const tablesApi = new TablesDB(client)
 const databasesApi = new Databases(client)
+const storageApi = new Storage(client)
 
 console.log(`\nProvisioning "${projectId}" -> database "${databaseId}"`)
-console.log(`${tables.length} tables, admin team "${adminTeamId}"\n`)
+console.log(`${tables.length} tables, bucket "${bucketId}", admin team "${adminTeamId}"\n`)
 
 console.log('Database')
 const databaseReady = await ensureDatabase(databasesApi)
@@ -436,6 +608,13 @@ const databaseReady = await ensureDatabase(databasesApi)
 if (!databaseReady) {
   console.error('\nCannot continue without a database.\n')
   process.exit(1)
+}
+
+// Storage is independent of the tables, so `--only=<table>` skips it unless
+// `storage` is named explicitly.
+if (includeStorage) {
+  console.log('\nStorage')
+  await ensureBucket(storageApi)
 }
 
 for (const table of tables) {
@@ -516,6 +695,11 @@ if (drift.length > 0) {
       '  the row-size budget and can stop later columns from being created.',
     ].join('\n'),
   )
+}
+
+if (notices.length > 0) {
+  console.warn('\nNeeds a decision:')
+  for (const notice of notices) console.warn(`  ~ ${notice}`)
 }
 
 console.log(`\nDone. ${created} created, ${skipped} already existed, ${failed} failed.`)

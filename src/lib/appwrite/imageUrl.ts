@@ -95,7 +95,13 @@ export function buildAppwriteSrcSet(
   return entries.length > 0 ? entries.join(', ') : null
 }
 
-/** Bucket ids, from the central configuration. */
+/**
+ * Bucket id per logical role, from the central configuration.
+ *
+ * On the free plan all three are the same bucket. Components keep asking for
+ * the role they mean, so splitting the storage later is a configuration change
+ * rather than a code change.
+ */
 export const imageBuckets = {
   product: appwriteConfig.buckets.productImages,
   content: appwriteConfig.buckets.contentImages,

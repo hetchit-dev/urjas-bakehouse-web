@@ -515,3 +515,57 @@ export const ALL_TABLES = [
 
 /** Kept for callers that only want the catalogue. */
 export const CATALOG_TABLE_IDS = CATALOG_TABLES.map((table) => table.id)
+
+/* ========================================================================== */
+/*  Storage                                                                   */
+/* ========================================================================== */
+
+/**
+ * One bucket for every file the site stores.
+ *
+ * The Appwrite Cloud free plan allows a single bucket per project, so product
+ * photography, editorial imagery and brand assets all live here together.
+ * Nothing is lost by this: buckets are not folders, and every file is already
+ * addressed by id from a database row, so the only things a second bucket would
+ * have bought are per-role size caps and extension lists. Those are merged into
+ * the widest of the three below.
+ *
+ * Roles are distinguished by a file-id prefix instead — see MEDIA_FILE_PREFIXES.
+ *
+ * `compression` is `none` deliberately: every allowed extension is an already
+ * compressed image format, so gzip would spend CPU to make the file slightly
+ * larger.
+ */
+export const MEDIA_BUCKET = {
+  id: 'bakehouse-media',
+  name: 'Bakehouse Media',
+  /** 10 MB — enough for a large source photo before Appwrite's preview resizing. */
+  maximumFileSize: 10_000_000,
+  allowedFileExtensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'svg', 'ico'],
+  /** Bucket-level permissions apply to every file; no per-file overrides. */
+  fileSecurity: false,
+  encryption: true,
+  antivirus: true,
+  compression: 'none',
+}
+
+/**
+ * Bucket ids from the earlier three-bucket plan.
+ *
+ * Kept so the setup script can recognise a project provisioned against the old
+ * guide and say something useful instead of failing on the plan's bucket limit.
+ */
+export const LEGACY_BUCKET_IDS = ['product-images', 'content-images', 'brand-assets']
+
+/**
+ * File-id prefixes that keep the single bucket legible.
+ *
+ * An Appwrite file id is at most 36 characters of `a-z A-Z 0-9 . - _` and may
+ * not begin with a special character, so a short prefix plus a slug fits
+ * comfortably: `prod-kunafa-pistachio-cheesecake-1`.
+ */
+export const MEDIA_FILE_PREFIXES = {
+  product: 'prod',
+  content: 'cont',
+  brand: 'brand',
+}
