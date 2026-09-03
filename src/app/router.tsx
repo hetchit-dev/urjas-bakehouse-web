@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
 
+import { LoadingBoundary } from '@/components/feedback/LoadingBoundary'
 import { NotFound } from '@/components/feedback/NotFound'
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary'
 import { AccountDashboardPage } from '@/features/account/pages/AccountDashboardPage'
@@ -28,18 +29,18 @@ import { CategoryPage } from '@/features/products/pages/CategoryPage'
 import { ProductDetailPage } from '@/features/products/pages/ProductDetailPage'
 import { ShopPage } from '@/features/products/pages/ShopPage'
 
+import { adminRoutes } from '@/features/admin/adminRoutes'
+
 import { AccountLayout } from './layouts/AccountLayout'
-import { AdminLayout } from './layouts/AdminLayout'
 import { RootLayout } from './layouts/RootLayout'
 
 /**
- * The admin panel is lazily loaded so its code never reaches customers. The
- * Suspense boundary that covers it lives in AdminLayout.
+ * The admin shell itself is lazily loaded, not just its pages, so a customer
+ * downloads none of it. The Suspense boundary that covers it is in the route
+ * below, because AdminLayout cannot provide a fallback for its own loading.
  */
-const AdminDashboardPage = lazy(() =>
-  import('@/features/admin/pages/AdminDashboardPage').then((module) => ({
-    default: module.AdminDashboardPage,
-  })),
+const AdminLayout = lazy(() =>
+  import('./layouts/AdminLayout').then((module) => ({ default: module.AdminLayout })),
 )
 
 /**
@@ -115,30 +116,38 @@ export const router = createBrowserRouter([
         ],
       },
 
-      /*
-       * Admin panel. RequireAdmin wraps the layout, not the pages, for the same
-       * reason RequireAuth does above — and it sits *outside* AdminLayout so a
-       * customer who reaches /admin is not shown the admin shell around a
-       * refusal.
-       *
-       * It also means the lazy dashboard chunk is never even requested by a
-       * non-admin, since the <Outlet /> it would mount into is not rendered.
-       * That is tidiness, not secrecy: the chunk contains no data, and access
-       * to everything it would display is enforced by Appwrite itself.
-       */
-      {
-        path: 'admin',
-        element: (
-          <RequireAdmin>
-            <AdminLayout />
-          </RequireAdmin>
-        ),
-        children: [{ index: true, element: <AdminDashboardPage /> }],
-      },
-
       ...devRoutes,
 
       { path: '*', element: <NotFound /> },
     ],
+  },
+
+  /*
+   * The admin panel is a SIBLING of the storefront, not a child of it.
+   *
+   * Nested under RootLayout it would inherit the storefront header, the cart
+   * drawer and the marketing footer — chrome that is wrong for a tool, and a
+   * cart badge that means nothing to somebody working through the pickup queue.
+   * AdminLayout provides its own header, skip link, focus handling and scroll
+   * restoration instead.
+   *
+   * RequireAdmin wraps the layout rather than each page, so a screen added to
+   * `adminRoutes` is guarded by construction — a guard you have to remember to
+   * add is a guard that eventually gets forgotten. It sits *outside* the layout
+   * so a customer who reaches /admin is not shown the admin shell wrapped
+   * around a refusal, and outside Suspense so the shell chunk is not even
+   * requested for them.
+   */
+  {
+    path: '/admin',
+    element: (
+      <RequireAdmin>
+        <LoadingBoundary label="Opening the admin panel">
+          <AdminLayout />
+        </LoadingBoundary>
+      </RequireAdmin>
+    ),
+    errorElement: <RouteErrorBoundary />,
+    children: adminRoutes,
   },
 ])

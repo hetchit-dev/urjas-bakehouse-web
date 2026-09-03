@@ -836,6 +836,90 @@ to create a second order for the same key.
 
 Lazy-loaded `/admin` subtree behind `RequireAdmin` + Appwrite team-scoped write permissions.
 
+### 13.1 The shell (built)
+
+The navigation, layout and shared table/status primitives exist. **No section reads or writes
+records yet** — every one of them renders a shell that says so and lists what it will do.
+
+**`/admin` is a sibling of `/`, not a child.** Nested under `RootLayout` it would inherit the
+storefront header, the cart drawer and the marketing footer: chrome that is wrong for a tool,
+and a cart badge that means nothing to somebody working through the pickup queue. `AdminLayout`
+carries its own skip link, focus handling and scroll restoration instead — three lines, and the
+right trade.
+
+The shell itself is lazy, not just its pages, so a customer downloads none of it. The main
+bundle dropped from 335 kB to 314 kB when the split landed.
+
+| Piece | What it is |
+| --- | --- |
+| `adminNavigation.ts` | The seven sections, grouped Operations / Catalogue / Site, defined once |
+| `AdminNav` | One nav list rendered by both the rail and the drawer |
+| `AdminSidebar` | Chocolate rail, `lg` and up; brand, nav, account, sign out |
+| `AdminHeader` | Sticky bar: menu button, section name, "View storefront" |
+| `AdminMobileNav` | The same links in a `Drawer`, below `lg` |
+| `AdminLayout` | The responsive shell the seven screens render into |
+| `AdminPageHeader` | The `h1` block every section opens with |
+| `AdminPlaceholderPage` | The honest "not built yet" screen, shared by six sections |
+| `DataTable` | Records plus the four states, in `components/ui` |
+| `StatusBadge` | Lifecycle state, in `components/ui` |
+
+**Logout is not in the navigation.** It is an action, not a destination; putting it in a list of
+pages invites a mis-click that ends the session. It sits in the sidebar footer and the drawer
+footer, as a `button` rather than a link, because a link that ends a session is something a
+browser is entitled to prefetch.
+
+### 13.2 Why the admin looks different
+
+The storefront is warm, rounded and playful. The panel is a tool somebody uses for an hour at a
+time and has to read as a different place the instant it loads. It does that **without a second
+palette**: same thirteen brand colours, same spacing scale, different proportions.
+
+- Cream and pink recede to accents; a warm-white workspace and a chocolate rail take over.
+- Working headings are set in `--font-sans`, not the rounded `--font-display`. The brand lockup
+  in the rail keeps the display face, so the panel still reads as Urja's without every table
+  title being playful.
+- Radii step down from `--radius-card` (20px) to `--radius-md`; shadows go to hairline borders.
+- The mobile drawer is light rather than chocolate. A dark sheet over most of a phone screen is
+  heavy, and the "different place" job is already done by the time the menu is open.
+
+### 13.3 `DataTable` and `StatusBadge`
+
+Six screens are going to list records, and the part that always goes wrong is not the rows — it
+is loading, empty and failure, which get written last, per screen, and end up different on every
+page. `DataTable` owns all four states so fixing them is one file rather than six.
+
+It deliberately has **no sorting, pagination, selection or inline editing**. Those are shaped by
+the queries behind them — what the backend can order by, how it pages — and building them now
+would mean guessing at the API and the interaction. They arrive with the data.
+
+`StatusBadge` takes a semantic intent (`progress`, `success`, `critical`, …) rather than a
+colour, so the same state cannot be gold on one screen and blue on another. `progress` and
+`warning` currently resolve to the same gold on purpose: they mean different things, and keeping
+the names apart is what allows them to diverge later without revisiting call sites.
+
+The storefront's `OrderStatusBadge` stays separate. It speaks to customers ("Being baked"); the
+admin queue will speak to the kitchen ("Preparing"). Two audiences, two vocabularies — the same
+word in both places would be wrong for one of them.
+
+### 13.4 The dashboard shows no numbers
+
+Every figure is an em dash, and every blank names its reason. Nothing writes to `orders` yet, so
+there is no revenue to total and no queue to count.
+
+Filling a dashboard with plausible sample data to make the layout reviewable would be the single
+most dangerous thing on that screen: a dashboard is read at a glance and acted on, and a
+plausible number is indistinguishable from a real one. An em dash beside "no orders exist yet"
+cannot be misread. `MetricCard` has no default, sample or illustrative value — the absence is
+structural, not a convention someone has to remember.
+
+The **setup panel** below the metrics is the opposite: every row is computed from the actual
+environment the build is running against — whether Appwrite is configured, which catalogue is
+being served, whether the order Function has an id, whether payments are on. Those are the
+questions somebody opening the panel for the first time will have, and they can be answered
+honestly today.
+
+### 13.5 Still to build
+
 - **Dashboard:** KPI cards (total orders, new, preparing, ready for pickup, today's revenue,
   low-stock count) and a recent-orders table. KPIs come from a `admin-metrics` query
   (aggregated in an Appwrite Function once order volume makes client aggregation impractical).

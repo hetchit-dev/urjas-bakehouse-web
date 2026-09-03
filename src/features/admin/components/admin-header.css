@@ -1,0 +1,96 @@
+/* The admin top bar. Sticky, hairline-separated, deliberately quiet — it is
+   orientation and one escape hatch, not a place for controls. */
+
+.admin-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--admin-header-height);
+  padding-inline: var(--admin-gutter);
+  background-color: color-mix(in srgb, var(--color-white-warm) 88%, transparent);
+  border-bottom: var(--border-hairline);
+  backdrop-filter: blur(8px);
+}
+
+.admin-header__left,
+.admin-header__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.admin-header__section {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.admin-header__storefront {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-height-sm);
+  padding-inline: var(--space-3);
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.admin-header__storefront:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text-strong);
+}
+
+.admin-header__storefront-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* On a phone the icon carries the meaning; the label would push the section
+   name off the bar. The link keeps its accessible name from the label, which is
+   why the label is hidden rather than removed. */
+.admin-header__storefront-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .admin-header__storefront-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+/* The rail replaces the menu button and already names the section. */
+@media (min-width: 900px) {
+  .admin-header__menu,
+  .admin-header__section {
+    display: none;
+  }
+}

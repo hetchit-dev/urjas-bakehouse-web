@@ -55,6 +55,8 @@ lives* — **never record the value itself**.
 | Customer authentication | ☑ | Signup, login, logout, session restore, forgot/reset password. `AuthProvider` + `RequireAuth`. Verified end to end against the live project. |
 | Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
 | Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
+| Admin application shell | ☑ | Sidebar, header, mobile drawer, responsive content shell; seven sections routed and lazily loaded. `DataTable` and `StatusBadge` added to the design system. **No CRUD** — every section says so and lists what it will do. |
+| Admin dashboard data | ☐ | Deliberately blank. Metrics show an em dash and name their reason; the setup panel is computed from the real environment. No sample analytics anywhere — IMPLEMENTATION_PLAN §13.4. |
 | Admin authorization | ☑ | `RequireAdmin` + `checkAdminAccess` verify membership of the Appwrite `admins` team. The guard is a convenience; the enforcement is the collection permissions, verified live (§7). |
 | Customer account UI | ☑ | `/account`, `/account/profile`, `/account/orders`, `/account/orders/:orderId`. Profile view/edit saves to the Appwrite account **and** `customer_profiles`. |
 | Order list + detail UI | ☑ | Real queries against `orders` / `order_items`. All four states (loading, error, empty, populated) implemented and asserted. |

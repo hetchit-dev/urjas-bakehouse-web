@@ -1,0 +1,17 @@
+/* Adds the state marker to a Badge. Everything else — shape, padding, tone —
+   comes from badge.css, so the two can never drift apart. */
+
+.status-badge__dot {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-circle);
+  background-color: currentcolor;
+}
+
+/* The soft tones set a readable text colour, and the dot inherits it. Neutral's
+   text is chocolate, which would make a grey state look like a dark one — so it
+   takes the muted colour instead. */
+.status-badge--neutral .status-badge__dot {
+  background-color: var(--color-text-subtle);
+}

@@ -1,0 +1,129 @@
+/* The desktop navigation rail. Chocolate ground, warm-white type: the same
+   palette as the storefront in different proportions, so the panel reads as a
+   tool without becoming a second brand. */
+
+.admin-sidebar {
+  --admin-nav-heading: color-mix(in srgb, var(--color-white-warm) 52%, transparent);
+  --admin-nav-link: color-mix(in srgb, var(--color-white-warm) 82%, transparent);
+  --admin-nav-link-hover: var(--color-white-warm);
+  --admin-nav-link-hover-bg: color-mix(in srgb, var(--color-white-warm) 8%, transparent);
+  --admin-nav-link-active: var(--color-white-warm);
+  --admin-nav-link-active-bg: color-mix(in srgb, var(--color-white-warm) 12%, transparent);
+
+  display: none;
+  flex-direction: column;
+  width: var(--admin-sidebar-width);
+  height: 100dvh;
+  background-color: var(--color-chocolate);
+  border-right: 1px solid color-mix(in srgb, var(--color-outline) 40%, transparent);
+}
+
+.admin-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+/* The lockup is designed for a cream header, where its wordmark is chocolate on
+   cream. On a chocolate rail that is invisible, so the two halves are re-toned
+   here. Reaching into Logo's internals from the outside is the lesser evil: the
+   alternative is a `tone` prop on a shared component with exactly one caller
+   that needs it. */
+.admin-sidebar__logo .logo__word-top {
+  color: var(--color-pink-light);
+}
+
+.admin-sidebar__logo .logo__word-bottom {
+  color: var(--color-white-warm);
+}
+
+.admin-sidebar__eyebrow {
+  margin: 0;
+  padding: 2px var(--space-2);
+  background-color: color-mix(in srgb, var(--color-white-warm) 12%, transparent);
+  border-radius: var(--radius-pill);
+  color: color-mix(in srgb, var(--color-white-warm) 78%, transparent);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/* The nav scrolls independently, so the account block and Sign out stay put
+   however many sections are added later. */
+.admin-sidebar__scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-3) var(--space-5);
+}
+
+.admin-sidebar__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--color-white-warm) 12%, transparent);
+}
+
+.admin-sidebar__account {
+  padding: 0 var(--space-3);
+  min-width: 0;
+}
+
+.admin-sidebar__name,
+.admin-sidebar__email {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-sidebar__name {
+  color: var(--color-white-warm);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.admin-sidebar__email {
+  color: color-mix(in srgb, var(--color-white-warm) 55%, transparent);
+  font-size: var(--text-xs);
+}
+
+.admin-sidebar__signout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: color-mix(in srgb, var(--color-white-warm) 78%, transparent);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.admin-sidebar__signout:hover {
+  background-color: color-mix(in srgb, var(--color-white-warm) 8%, transparent);
+  color: var(--color-white-warm);
+}
+
+.admin-sidebar__signout-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 900px) {
+  .admin-sidebar {
+    display: flex;
+    position: sticky;
+    top: 0;
+  }
+}

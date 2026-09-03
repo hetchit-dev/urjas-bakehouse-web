@@ -1,0 +1,83 @@
+/* The mobile admin menu. Light rather than chocolate: a dark sheet over most of
+   a phone screen is heavy, and the panel has already announced itself as a
+   different place by the time this is open. */
+
+.admin-mobile-nav {
+  --admin-nav-heading: var(--color-text-subtle);
+  --admin-nav-link: var(--color-text);
+  --admin-nav-link-hover: var(--color-text-strong);
+  --admin-nav-link-hover-bg: var(--color-surface-soft);
+  --admin-nav-link-active: var(--color-text-strong);
+  --admin-nav-link-active-bg: var(--color-surface-soft);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background-color: var(--color-white-warm);
+}
+
+.admin-mobile-nav__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin-mobile-nav__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+
+.admin-mobile-nav__user {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.admin-mobile-nav__body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.admin-mobile-nav__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: var(--border-hairline);
+}
+
+.admin-mobile-nav__action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.admin-mobile-nav__action:hover {
+  background-color: var(--color-surface-soft);
+}
+
+.admin-mobile-nav__action-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-muted);
+}

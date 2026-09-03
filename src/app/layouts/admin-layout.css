@@ -1,0 +1,71 @@
+/**
+ * The admin shell.
+ *
+ * The panel shares the storefront's tokens — same thirteen brand colours, same
+ * spacing scale — and changes only their proportions. Cream and pink recede to
+ * accents; a warm white ground and a chocolate rail take over. That is what
+ * makes it read as a tool rather than as a second brand.
+ */
+
+.admin-shell {
+  --admin-sidebar-width: 248px;
+  --admin-header-height: 60px;
+  --admin-gutter: var(--space-4);
+  --admin-content-max: 1280px;
+
+  display: flex;
+  align-items: flex-start;
+  min-height: 100dvh;
+  background-color: var(--color-white-warm);
+}
+
+.admin-shell__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+.admin-shell__main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--admin-content-max);
+  padding: var(--space-5) var(--admin-gutter) var(--space-8);
+}
+
+/* Working headings are set in the body face, not the rounded display face. The
+   brand lockup in the rail keeps the display face, so the panel still reads as
+   Urja's without every table title being playful. */
+.admin-shell :is(h1, h2, h3) {
+  font-family: var(--font-sans);
+  letter-spacing: var(--tracking-tight);
+}
+
+.admin-shell h1 {
+  font-size: var(--text-2xl);
+}
+
+.admin-shell h2 {
+  font-size: var(--text-lg);
+}
+
+.admin-shell h3 {
+  font-size: var(--text-base);
+}
+
+@media (min-width: 640px) {
+  .admin-shell {
+    --admin-gutter: var(--space-5);
+  }
+}
+
+@media (min-width: 900px) {
+  .admin-shell {
+    --admin-gutter: var(--space-6);
+  }
+
+  .admin-shell__main {
+    padding-block: var(--space-6) var(--space-9);
+  }
+}

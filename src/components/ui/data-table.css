@@ -1,0 +1,83 @@
+/* Record tables for the admin panel. Quieter than a storefront card: hairline
+   rules, a tinted header row, no shadow. Density is the point. */
+
+.data-table {
+  overflow-x: auto;
+  background-color: var(--color-surface);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.data-table__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.data-table__caption {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline);
+  color: var(--color-text-strong);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+}
+
+.data-table__caption-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.data-table__head {
+  background-color: color-mix(in srgb, var(--color-pink-wall) 26%, var(--color-white-warm));
+}
+
+.data-table__th {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.data-table__td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline);
+  color: var(--color-text);
+  vertical-align: middle;
+}
+
+.data-table__row:last-child .data-table__td {
+  border-bottom: 0;
+}
+
+.data-table__row:hover .data-table__td {
+  background-color: color-mix(in srgb, var(--color-pink-wall) 16%, transparent);
+}
+
+.data-table__cell--end {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The state cells span the whole table, so the row hover and the bottom rule
+   would frame them oddly. */
+.data-table__state {
+  padding: var(--space-5) var(--space-4);
+  border-bottom: 0;
+}
+
+/* Detail columns step aside on narrow screens rather than forcing a horizontal
+   scroll for information that was never the point of the row. */
+@media (max-width: 639px) {
+  .data-table__cell--secondary {
+    display: none;
+  }
+}
