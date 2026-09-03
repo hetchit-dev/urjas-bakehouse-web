@@ -11,8 +11,8 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "appwrite:setup": "node scripts/setupCatalog.mjs",
-    "appwrite:setup:dry": "node scripts/setupCatalog.mjs --dry-run"
+    "appwrite:setup": "node scripts/setupAppwrite.mjs",
+    "appwrite:setup:dry": "node scripts/setupAppwrite.mjs --dry-run"
   },
   "dependencies": {
     "appwrite": "^26.2.0",

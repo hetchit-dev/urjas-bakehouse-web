@@ -35,7 +35,7 @@ lives* — **never record the value itself**.
 | Route placeholders (21 routes) | ☑ | Adds /pickup, /faq, /privacy, /terms so every footer link resolves. |
 | Appwrite client foundation | ☑ | `src/lib/appwrite/` — lazy client, Account, TablesDB, Storage, Teams; centralised config; typed error mapping. |
 | Catalogue models + validation | ☑ | Domain types and zod schemas in `src/features/products/`. Money is integer cents throughout. |
-| Catalogue provisioning script | ☑ | `npm run appwrite:setup` — 6 tables, 57 columns, 23 indexes, idempotent. |
+| Appwrite provisioning script | ☑ | `npm run appwrite:setup` — all 17 tables, 170 columns, 43 indexes, idempotent. Verified against the live project: 0 failed. |
 | Public header + navigation | ☑ | Sticky, responsive, mobile drawer with focus trap. Search and cart are UI-only hooks. |
 | Public footer | ☑ | Brand / Shop / Information / Help / Follow. Business details are bracketed placeholders. |
 | Homepage: hero | ☑ | Split/stacked, both CTAs, decorative CSS+SVG only. |
@@ -96,7 +96,7 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 
 | Item | Status | ID |
 |------|--------|-----|
-| Database created | ☐ | `bakehouse` |
+| Database created | ☑ | `bakehouse` |
 | Database ID in `.env.local` | ☐ | `VITE_APPWRITE_DATABASE_ID` |
 
 ### 4.1 Collections

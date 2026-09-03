@@ -101,26 +101,33 @@ For each collection, then:
 - add every index (**Indexes** tab → **Create index**),
 - set permissions (**Settings** tab → **Permissions**) per §6.
 
-> ### Provisioning the catalogue automatically
+> ### Provisioning automatically (recommended)
 >
-> The six catalogue tables (§5.1–§5.6) — 57 columns and 23 indexes — can be created by script
-> instead of by hand:
+> **All 17 tables** — 170 columns and 43 indexes — can be created by script instead of by hand:
 >
 > ```bash
-> npm run appwrite:setup:dry    # print the schema, connect to nothing
-> npm run appwrite:setup        # create it
+> npm run appwrite:setup:dry              # print the schema, connect to nothing
+> npm run appwrite:setup                  # create everything
+> npm run appwrite:setup -- --only=orders # just one or two tables
 > ```
 >
-> The schema lives as data in `scripts/catalogSchema.mjs`, so it can be read, reviewed and
-> diffed; `scripts/setupCatalog.mjs` applies it. The script is **idempotent** — anything that
-> already exists is skipped, so it is safe to re-run after adding a column.
+> The schema lives as data in `scripts/appwriteSchema.mjs`, so it can be read, reviewed and
+> diffed; `scripts/setupAppwrite.mjs` applies it. The script is **idempotent** — anything that
+> already exists is skipped, so it is safe to re-run after adding a column. It also reports
+> **column type drift**: a column created before the schema changed keeps its old type, which
+> the script cannot fix without discarding data, so it warns rather than acting.
+>
+> **Prose columns are TEXT, not VARCHAR.** Appwrite stores a VARCHAR inline in the row and
+> MySQL caps a row at 65,535 bytes; at 4 bytes per character a `varchar(5000)` consumes 20,000
+> of that on its own. A table with several long prose columns hits "maximum number or size of
+> columns reached" and the column fails to create. Every prose field in the schema is therefore
+> `text`, which stores its contents outside the row.
 >
 > It needs `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` and `APPWRITE_API_KEY` (§10). Those are
 > deliberately **not** prefixed `VITE_`: Vite only exposes `VITE_*`, so an API key placed here
 > cannot leak into the browser bundle.
 >
-> The remaining tables (§5.7 onward) are still created through the console — they arrive with
-> the ordering and CMS phases.
+> Row security and the per-table permission presets (§6) are applied automatically.
 
 **Attribute-type cheat sheet**
 
@@ -939,7 +946,7 @@ Set these as **Appwrite Function environment variables** (§11.4) or in your CI 
 After completing every section, confirm:
 
 - [ ] `localhost` is registered as a Web platform.
-- [ ] The six catalogue tables exist (`npm run appwrite:setup` reports 0 failed).
+- [ ] All tables exist (`npm run appwrite:setup` reports `0 failed`).
 - [ ] All 17 tables exist with the exact IDs above.
 - [ ] Every required attribute shows status **available** (not "processing" or "failed").
 - [ ] Every index shows status **available**.
