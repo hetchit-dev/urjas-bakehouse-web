@@ -16,6 +16,12 @@ export const authKeys = {
   all: ['auth'] as const,
   session: () => [...authKeys.all, 'session'] as const,
   profile: (userId: string) => [...authKeys.all, 'profile', userId] as const,
+  /**
+   * Whether this user is an administrator. Keyed by user id so signing out and
+   * in as somebody else can never serve the previous person's answer, and
+   * nested under `auth` so signing out drops it with the rest of the session.
+   */
+  admin: (userId: string) => [...authKeys.all, 'admin', userId] as const,
 }
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'

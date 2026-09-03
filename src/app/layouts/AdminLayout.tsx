@@ -10,9 +10,11 @@ const ADMIN_NAV = [{ to: '/admin', label: 'Dashboard', end: true }] as const
 /**
  * Shell for the admin panel.
  *
- * Access is enforced by Appwrite collection permissions (membership of the
- * `admins` team), not by this layout. A route guard is added with the admin
- * feature as a convenience on top of that, never as the security boundary.
+ * `RequireAdmin` wraps this route in the router, so anything rendered here can
+ * assume a verified member of the `admins` team — but only in the sense that
+ * the *browser* was told so. Access is enforced by Appwrite's collection and
+ * bucket permissions, which check the same team membership server-side on every
+ * write. This layout is a shell, never a boundary.
  */
 export function AdminLayout() {
   return (

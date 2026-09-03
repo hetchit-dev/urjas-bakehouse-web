@@ -9,6 +9,7 @@ import { OrderDetailPage } from '@/features/account/pages/OrderDetailPage'
 import { OrdersPage } from '@/features/account/pages/OrdersPage'
 import { ProfilePage } from '@/features/account/pages/ProfilePage'
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
+import { RequireAdmin } from '@/features/auth/components/RequireAdmin'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
@@ -114,10 +115,24 @@ export const router = createBrowserRouter([
         ],
       },
 
-      // Admin
+      /*
+       * Admin panel. RequireAdmin wraps the layout, not the pages, for the same
+       * reason RequireAuth does above — and it sits *outside* AdminLayout so a
+       * customer who reaches /admin is not shown the admin shell around a
+       * refusal.
+       *
+       * It also means the lazy dashboard chunk is never even requested by a
+       * non-admin, since the <Outlet /> it would mount into is not rendered.
+       * That is tidiness, not secrecy: the chunk contains no data, and access
+       * to everything it would display is enforced by Appwrite itself.
+       */
       {
         path: 'admin',
-        element: <AdminLayout />,
+        element: (
+          <RequireAdmin>
+            <AdminLayout />
+          </RequireAdmin>
+        ),
         children: [{ index: true, element: <AdminDashboardPage /> }],
       },
 

@@ -6,6 +6,7 @@ import { CartIcon, MenuIcon, SearchIcon, UserIcon } from '@/components/icons'
 import { IconButton } from '@/components/ui'
 import { CartDrawer } from '@/features/cart/components/CartDrawer'
 import { useCartCount } from '@/features/cart/hooks/useCart'
+import { useAdminAccess } from '@/features/auth/hooks/useAdminAccess'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 
 import { Container } from './Container'
@@ -37,6 +38,7 @@ export function Header({ onSearchClick }: HeaderProps) {
   const cartButtonRef = useRef<HTMLButtonElement>(null)
   const cartCount = useCartCount()
   const { isAuthenticated, user } = useAuth()
+  const { isAdmin } = useAdminAccess()
 
   return (
     <header className="site-header">
@@ -65,6 +67,28 @@ export function Header({ onSearchClick }: HeaderProps) {
           </nav>
 
           <div className="site-header__actions">
+            {/*
+              Shown only once the server has confirmed team membership. Pending
+              and failed checks both render nothing, so the link never flashes
+              in and out while the answer is loading.
+
+              Hiding it is a courtesy, not a control. Anyone may type /admin;
+              they will simply find nothing there that works, because Appwrite
+              refuses the writes rather than because this link is absent.
+            */}
+            {isAdmin ? (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'site-header__admin site-header__admin--active'
+                    : 'site-header__admin'
+                }
+              >
+                Admin
+              </NavLink>
+            ) : null}
+
             <IconButton
               label="Search"
               variant="ghost"

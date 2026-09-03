@@ -114,3 +114,14 @@
   width: 20px;
   height: 20px;
 }
+
+/* The admin entry sits under "My Account" and is marked out as a staff link so
+   it does not read as another customer destination. */
+.mobile-nav__account--admin {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mobile-nav__account--admin:hover {
+  color: var(--color-text-strong);
+}

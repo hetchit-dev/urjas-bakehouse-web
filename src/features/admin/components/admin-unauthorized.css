@@ -1,0 +1,23 @@
+/* Layout only. The panel itself reuses the shared `state` block so this screen
+   matches every other empty/error surface on the site. */
+
+.admin-denied__account {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-surface-soft);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.admin-denied__account strong {
+  color: var(--color-text-strong);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* Narrower than the lead paragraph: it is guidance, not the headline answer. */
+.admin-denied__note {
+  max-width: 46ch;
+  font-size: var(--text-sm);
+}

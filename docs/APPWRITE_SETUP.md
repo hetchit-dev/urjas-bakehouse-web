@@ -921,24 +921,119 @@ so an account whose profile creation failed heals on the customer's next visit.
 
 ## 9. Admin authorization (Teams)
 
-Admin rights are **team membership**, checked by the Appwrite server on every write. There is
-no "isAdmin" field on a user document, because a field the client can read is not a security
-boundary.
+Admin rights are **membership of the `admins` team**, and nothing else. There is no `isAdmin`
+column on any row, and there must never be one: a value the client can read is a suggestion, and
+a value the client can write is a vulnerability. Every table and the media bucket grant create,
+update and delete to `Team → admins` (§6, §7), so Appwrite itself checks membership on the
+server for every single write.
+
+The frontend has a matching check — `RequireAdmin`, backed by `checkAdminAccess` — but it exists
+only so that customers are not shown a panel that would be useless to them, and so that staff are
+not shown buttons that would fail. It runs in a browser the visitor controls and can be bypassed
+by anyone willing to open devtools. Doing so gains nothing: the admin panel that appears is inert,
+because every request it makes is refused by Appwrite. **Never move an authorization decision out
+of the collection permissions and into the client.**
+
+### 9.1 Create the team
 
 1. Left sidebar → **Auth → Teams → Create team**.
 2. **Name:** `Admins`
-3. Click the pencil on the **Team ID** and set it to `admins`.
+3. Click the pencil on the **Team ID** and set it to `admins` — lowercase, exactly.
+   This ID is what `Role.team('admins')` in the permissions refers to; a mismatch means the
+   permissions grant access to a team that does not exist, and nobody can administer anything.
 4. Click **Create**.
-5. Open the team → **Members → Create membership**.
-   - **Email:** the admin's email address.
-   - **Roles:** `owner` (or `manager` for staff who should not manage other admins).
-   - Appwrite emails an invitation; the invitee accepts to activate the membership.
-   - The redirect URL for the invite must be a registered platform hostname (§2).
-6. In every collection's permission picker, the role **Team → Admins** is now selectable — go
-   back through §6 if you set permissions before creating the team.
+5. If you set collection permissions before the team existed, go back through §6 now — the role
+   **Team → Admins** only appears in the permission picker once the team is there.
 
-In code, `RequireAdmin` verifies membership via the Teams API; the collection permissions are
-the actual enforcement.
+### 9.2 Create the first administrator
+
+The first admin is a chicken-and-egg problem: there is no admin panel to grant admin rights from,
+so it is done in the Appwrite console, by whoever owns the Appwrite account.
+
+1. **Create the person's customer account first.** They sign up on the site like anybody else at
+   `/signup`, with the email address that will hold admin access. Appwrite has no way to make a
+   membership for an email that has no account behind it except by sending an invitation, and
+   invitations are the step that most often goes wrong (see 9.3), so it is worth doing this way.
+   Confirm the account exists under **Auth → Users**.
+2. Left sidebar → **Auth → Teams → Admins → Members → Create membership**.
+3. In the member picker, **select the existing user** rather than typing a raw email address.
+   Console versions differ: some offer a user search, some only an email field. If yours only
+   takes an email, type the address of the account from step 1 — Appwrite matches it to the
+   existing user.
+4. **Roles:** type `owner` for the bakehouse owner. Use `manager` for staff who should administer
+   the shop but not other administrators.
+   These strings are informational for now: the table permissions grant on team membership, not
+   on role, so `owner` and `manager` currently have identical rights. The distinction is recorded
+   so it can be enforced later without re-inviting anyone.
+5. Click **Create**.
+6. **Verify it took effect** — this is the step people skip:
+
+   ```
+   npm run appwrite:admins
+   ```
+
+   It prints every member of the team and, for each, whether the membership is **confirmed**.
+   A membership that says `INVITED — not accepted` grants nothing at all (9.3).
+7. The new admin signs out and signs back in on the site. An **Admin** link appears in the header,
+   and `/admin` opens. If it does not, see 9.4.
+
+### 9.3 Invitations: the failure everyone hits
+
+When Appwrite cannot match the address to an existing user, **Create membership** sends an
+invitation email instead of creating the membership outright. That membership exists but is
+**unconfirmed**, and `Role.team('admins')` matches confirmed members only.
+
+The symptom is specific and confusing: the person can sign in, but the admin panel refuses them —
+or, on some Appwrite versions, lets them in and then rejects every save with a 403. That is why
+`checkAdminAccess` checks the `confirm` flag rather than trusting the team list, and why
+`npm run appwrite:admins` prints it.
+
+Two things must be right for the invitation email to work at all:
+
+- The **redirect URL** in the invitation must be on a hostname registered as a Web platform (§2).
+  An unregistered hostname is rejected outright.
+- The invitee has to actually open the email and accept. Invitations to addresses that cannot
+  receive mail never complete.
+
+If an invitation is stuck, delete the membership, have the person sign up on the site normally,
+and redo 9.2 against the account that now exists.
+
+### 9.4 When a new admin still cannot get in
+
+Work down this list in order:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `npm run appwrite:admins` says `INVITED — not accepted` | The invitation was never accepted | 9.3 |
+| The script says the team does not exist | Team ID is not `admins` | 9.1 step 3 |
+| The script lists them as confirmed, but the site disagrees | The browser is holding a stale answer | Sign out and back in; the check is cached for five minutes |
+| The site says "Admin access required" and names a different email | Signed in as the wrong account | Use **Sign in as someone else** on that screen |
+| The panel opens but every save fails with 403 | Permissions were set before the team existed | Redo §6 |
+| The site says "We couldn't confirm your access" | The membership check could not be completed — usually the network | Retry; this state deliberately denies access rather than guessing |
+
+### 9.5 Removing an administrator
+
+**Auth → Teams → Admins → Members →** delete the membership. Appwrite stops honouring
+`Role.team('admins')` for that user immediately, so every admin write is refused from that moment.
+The **Admin** link may linger in their navigation for up to five minutes, which is the client-side
+cache; it opens a panel in which nothing works. Removing the membership is sufficient — there is
+no second place to revoke, precisely because there is no second source of truth.
+
+To revoke access completely rather than just admin rights, block the account under
+**Auth → Users → (user) → Update status**.
+
+### 9.6 What was verified
+
+Against the live `urjas-bakehouse-prod` project, signed in as an ordinary customer account:
+
+- `GET /teams` returns `total: 0` — a customer is on no teams.
+- `GET /teams/admins` returns **404**, not the team.
+- Creating a row in `products`, `categories`, `site_settings`, `product_variants`, `orders` and
+  `order_items` is refused with **401 `user_unauthorized`** in every case.
+- The same writes as a signed-out guest are refused identically.
+
+That last group is the point of this section: the refusals come from Appwrite, with no frontend
+involved at all.
 
 - Team ID → `VITE_APPWRITE_TEAM_ADMINS` (value: `admins`)
 
@@ -1088,7 +1183,11 @@ After completing every section, confirm:
 - [ ] Every index shows status **available**.
 - [ ] `orders` and `order_items` have an **empty Create permission** and Document Security **on**.
 - [ ] `counters` has **no** permissions at all.
-- [ ] The `admins` team exists with at least one accepted member.
+- [ ] The `admins` team exists with at least one **confirmed** member — verify with
+      `npm run appwrite:admins`, which prints the member list and flags unaccepted invitations.
+- [ ] A signed-in non-admin account is refused a write to `products` (attempt it and confirm
+      Appwrite answers 401 `user_unauthorized`). This is the check that proves the boundary is
+      the database and not the browser.
 - [ ] The `bakehouse-media` bucket exists with **Read = Any** and admin create/update/delete.
 - [ ] `site_settings` has one document with ID `default`.
 - [ ] `counters` has a document `order_number_<current year>`.

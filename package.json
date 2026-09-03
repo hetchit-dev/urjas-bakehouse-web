@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "appwrite:setup": "node scripts/setupAppwrite.mjs",
-    "appwrite:setup:dry": "node scripts/setupAppwrite.mjs --dry-run"
+    "appwrite:setup:dry": "node scripts/setupAppwrite.mjs --dry-run",
+    "appwrite:admins": "node scripts/listAdmins.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.102.8",

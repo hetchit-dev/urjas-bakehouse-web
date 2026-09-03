@@ -505,10 +505,10 @@ Appwrite Account API, email + password, cookie-based sessions (`account.createEm
   (`createRecovery` / `updateRecovery`), email verification (`createVerification` / `updateVerification`).
 - Session errors (401) clear the auth cache and any account-scoped queries.
 - **Admin authorization** is a _server-side_ fact, never a client claim: membership of the
-  Appwrite **`admins` team**. `RequireAdmin` checks team membership from `account.get()` /
-  `teams.list()`, and — critically — the collection permissions in Appwrite deny writes to
-  non-members regardless of what the UI allows. The UI check is convenience; the database is
-  the enforcement point.
+  Appwrite **`admins` team**. `checkAdminAccess` reads it from `teams.list()` and narrows it with
+  the membership's `confirm` flag; `RequireAdmin` gates the `/admin` subtree on the result. Every
+  collection and the media bucket deny writes to non-members regardless of what the UI allows.
+  The UI check is convenience; the database is the enforcement point. See §9.4.
 - OAuth (Google) is a later, additive option; the provider abstraction leaves room for it.
 
 ---
@@ -543,8 +543,8 @@ Appwrite Account API, email + password, cookie-based sessions (`account.createEm
   them turns the login form into a way to discover which addresses have accounts. Forgot-password
   reports success either way for the same reason, with rate limiting as the one exception, since
   that is about this browser rather than the address.
-- **Admin authorisation is deliberately absent.** `RequireAuth` answers "is anyone signed in"
-  and nothing more. Admin access is team membership enforced by Appwrite's own permissions.
+- **`RequireAuth` answers "is anyone signed in" and nothing more.** Admin access is a separate
+  question, answered by `RequireAdmin` — see §9.4.
 
 ### 9.2 The cart across sign-in
 
@@ -601,6 +601,79 @@ inside a form that also saves a phone number.
 The form has no synced state. Pressing Edit snapshots the saved values into a draft, and the
 displayed values are the draft when there is one and the saved values otherwise — so a refetch
 landing mid-edit cannot overwrite what somebody is typing.
+
+### 9.4 Administrator authorization
+
+**The rule: no customer becomes an administrator by changing anything in their own browser.**
+The only way to become one is for somebody with access to the Appwrite console to add them to
+the `admins` team. Everything below follows from that.
+
+#### Where the boundary is
+
+| Layer | What it does | Can a visitor defeat it? |
+| --- | --- | --- |
+| Appwrite collection + bucket permissions | Refuse every create/update/delete from outside `Team:admins` | **No.** Evaluated server-side per request |
+| `RequireAdmin` | Keeps the `/admin` subtree from rendering | Yes — it runs in their browser |
+| The Admin link in the header | Points staff at the panel | Yes — the URL is typeable anyway |
+
+Only the first row is a security control. The other two exist so that customers are not shown a
+door they cannot open, and staff are not shown buttons that fail. Someone who patches the bundle
+past `RequireAdmin` reaches a panel in which no product saves, no order updates and no upload
+succeeds. **Verified against the live project** — a signed-in non-admin is refused with 401
+`user_unauthorized` on `products`, `categories`, `site_settings`, `product_variants`, `orders`
+and `order_items`; see CONFIGURATION_STATUS §7 for the full table.
+
+#### Teams, not a flag and not a label
+
+There is no `isAdmin` column, and adding one would be a mistake: a field the client can read is
+a suggestion, and a field the client can write is a vulnerability.
+
+Appwrite user **labels** would also be unforgeable — only an API key can set them — and would
+arrive free with `account.get()`, costing one fewer request. They are still not used, because
+the table permissions are written in terms of `Role.team('admins')`. A label would be a second
+source of truth that could drift from the thing actually doing the enforcing; the check reads
+the same fact the database checks.
+
+#### `confirm`, and why the check makes two calls
+
+`teams.list()` returns the caller's own teams: a customer gets an empty list rather than an
+error, so a negative answer is cheap and unambiguous. (`teams.get('admins')` was rejected as the
+primary check — a non-member gets **404**, which cannot be told apart from a missing team.)
+
+A positive answer is then narrowed by the membership row's `confirm` flag. An emailed invitation
+that was never accepted still produces a membership, but `Role.team('admins')` matches confirmed
+ones only — so the team list alone would show somebody an admin panel in which every save
+returned 403. A guard that disagrees with the enforcement is worse than no guard.
+
+If the membership call fails — a member's ability to list memberships depends on their team role
+— the team-list answer stands. That is not a way in: the refinement can only turn a positive into
+a negative, and the case it catches is one the database rejects regardless.
+
+#### Three states, not two
+
+"Not an admin", "we don't know yet" and "we couldn't find out" are different answers, and
+collapsing them into a boolean is how guards end up granting access during a network failure.
+
+- **Pending** → a loading state. Nothing is decided, and the Admin link stays hidden so it cannot
+  flash in and out.
+- **Failed** → access is **denied**, shown as a retryable error rather than as the refusal screen,
+  so a real admin on a flaky connection is not told they lack access they have.
+- **Not an admin** → the unauthorized screen, which names the signed-in account, because the
+  commonest cause is being signed in as the wrong person.
+
+Signed-out is settled before authorization is asked about at all: "sign in" is a better answer
+than "you are not an admin" for somebody with no session, and it returns them to `/admin` after.
+
+#### Cost and revocation
+
+The check runs for signed-in visitors only — a signed-out one never issues it — and is one small
+request cached for five minutes and shared by every component that asks. Removing a membership
+therefore takes up to five minutes to disappear from the navigation. That delay is cosmetic:
+Appwrite refuses the writes from the moment the membership is deleted.
+
+`npm run appwrite:admins` prints the team's members and whether each membership is confirmed. It
+is deliberately read-only — granting admin access belongs in the console, where it is logged, not
+in a command whose arguments are easy to mistype. Exact steps: APPWRITE_SETUP.md §9.
 
 ---
 

@@ -55,7 +55,7 @@ lives* — **never record the value itself**.
 | Customer authentication | ☑ | Signup, login, logout, session restore, forgot/reset password. `AuthProvider` + `RequireAuth`. Verified end to end against the live project. |
 | Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
 | Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
-| Admin authorization | ☐ | Deliberately not built. `RequireAuth` answers "signed in", not "is an admin". |
+| Admin authorization | ☑ | `RequireAdmin` + `checkAdminAccess` verify membership of the Appwrite `admins` team. The guard is a convenience; the enforcement is the collection permissions, verified live (§7). |
 | Customer account UI | ☑ | `/account`, `/account/profile`, `/account/orders`, `/account/orders/:orderId`. Profile view/edit saves to the Appwrite account **and** `customer_profiles`. |
 | Order list + detail UI | ☑ | Real queries against `orders` / `order_items`. All four states (loading, error, empty, populated) implemented and asserted. |
 | Order data | ☐ | **The `orders` table is empty and nothing writes to it.** Every customer correctly sees the empty state. Order creation is the `create-order` Function — IMPLEMENTATION_PLAN §12. |
@@ -183,14 +183,42 @@ neutral name is accurate now that product, content and brand files share it.
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Team `admins` created | ☐ | Team ID must be `admins`. |
-| First admin member invited | ☐ | Record *who*, not credentials. |
-| Invitation accepted | ☐ | |
-| Team role applied to all admin-writable collections | ☐ | See setup guide §6. |
-| Team role applied to the media bucket | ☐ | |
-| `RequireAdmin` guard implemented | ☐ | Phase 6. |
+| Team `admins` created | ☑ | Team ID is `admins`, created 2026-09-03. |
+| First admin member invited | ☑ | See **Current admins** below. |
+| Invitation accepted | ☑ | Membership is **confirmed** (`invited` == `joined`), so `Role.team('admins')` matches it. Re-check any time with `npm run appwrite:admins`. |
+| Team role applied to all admin-writable collections | ☑ | Applied by `npm run appwrite:setup`; see setup guide §6. |
+| Team role applied to the media bucket | ☑ | `bakehouse-media` create/update/delete = `Team:admins`. |
+| `RequireAdmin` guard implemented | ☑ | `src/features/auth/components/RequireAdmin.tsx`. Denies on a failed check rather than guessing. |
+| Backend enforcement verified against a real non-admin session | ☑ | See below. |
 
-**Current admins:** _(list names/emails of people who hold admin access — no passwords)_
+**Current admins:** Het Kansara &lt;hetchitdev@gmail.com&gt;, role `owner`, confirmed.
+List names and email addresses here only — never credentials. Regenerate this list with
+`npm run appwrite:admins`.
+
+### What was verified, and how
+
+Signed in as an ordinary customer account against the live `urjas-bakehouse-prod` project
+(2026-09-03). The account was blocked afterwards.
+
+| Attempt | Result |
+|---------|--------|
+| `GET /teams` | `total: 0` — a customer is on no teams |
+| `GET /teams/admins` | 404 `team_not_found` |
+| `GET /teams/admins/memberships` | 404 `team_not_found` |
+| Create a row in `products` | 401 `user_unauthorized` |
+| Create a row in `categories` | 401 `user_unauthorized` |
+| Create a row in `site_settings` | 401 `user_unauthorized` |
+| Create a row in `product_variants` | 401 `user_unauthorized` |
+| Create a row in `orders` | 401 `user_unauthorized` |
+| Create a row in `order_items` | 401 `user_unauthorized` |
+| The same writes signed out | Refused identically |
+
+These refusals come from Appwrite with no frontend involved, which is the whole claim: a
+customer who forges admin state in their own browser reaches an admin panel where nothing works.
+
+> `GET /teams/admins` answering **404** rather than 403 is why `checkAdminAccess` uses
+> `teams.list()` as its primary check — a 404 cannot be told apart from a missing team, whereas
+> an empty team list is unambiguous.
 
 ---
 
@@ -269,7 +297,7 @@ names — a misspelling is a compile error, not a silent `undefined`.
 | `VITE_APPWRITE_BUCKET_PRODUCT_IMAGES` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
 | `VITE_APPWRITE_BUCKET_CONTENT_IMAGES` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
 | `VITE_APPWRITE_BUCKET_BRAND_ASSETS` | ⊘ | ⊘ | ⊘ | **Blank** — falls back to the media bucket |
-| `VITE_APPWRITE_TEAM_ADMINS` | ☑ | ☐ | ☐ | `admins` — the team itself is not created yet (§7) |
+| `VITE_APPWRITE_TEAM_ADMINS` | ☑ | ☑ | ☐ | `admins` — team created, one confirmed member (§7) |
 | `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | ⊘ | ⊘ | ⊘ | Blank until the Function is deployed (Phase 5) |
 | `VITE_SITE_URL` | ⊘ | ☐ | ☐ | Blank locally — defaults to `http://localhost:5173`. Set the real origin per deploy. |
 | `VITE_CURRENCY` | ☑ | ☐ | ☐ | `CAD` |
@@ -330,7 +358,7 @@ Nothing goes live until all of these are ☑:
 - [ ] `orders` / `order_items` cannot be created by a browser session (verified by attempt).
 - [ ] Order totals are computed server-side and a tampered client price is rejected.
 - [ ] A non-admin account cannot read another customer's order (verified by attempt).
-- [ ] A non-admin account cannot write to `products` (verified by attempt).
+- [x] A non-admin account cannot write to `products` (verified by attempt — §7).
 - [ ] Stock cannot go negative under concurrent checkout.
 - [ ] Order confirmation email delivers to a real inbox, not spam.
 - [ ] Full purchase flow completed end-to-end on production with a real card (then refunded).

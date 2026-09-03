@@ -1,8 +1,9 @@
 import { NavLink } from 'react-router-dom'
 
-import { CloseIcon, UserIcon } from '@/components/icons'
+import { CloseIcon, SparkleIcon, UserIcon } from '@/components/icons'
 import { IconButton } from '@/components/ui'
 import { PRIMARY_NAV, SHOP_NAV } from '@/app/navigation'
+import { useAdminAccess } from '@/features/auth/hooks/useAdminAccess'
 
 import { Drawer } from './Drawer'
 import { Logo } from './Logo'
@@ -25,6 +26,8 @@ interface MobileNavProps {
  * leave the drawer standing open over the page it just opened.
  */
 export function MobileNav({ open, onClose, returnFocusTo }: MobileNavProps) {
+  const { isAdmin } = useAdminAccess()
+
   return (
     <Drawer
       open={open}
@@ -84,6 +87,15 @@ export function MobileNav({ open, onClose, returnFocusTo }: MobileNavProps) {
           <UserIcon className="mobile-nav__account-icon" />
           My Account
         </NavLink>
+
+        {/* Same rule as the header: rendered only on a confirmed membership,
+            and never a substitute for the server-side permission check. */}
+        {isAdmin ? (
+          <NavLink to="/admin" className="mobile-nav__account mobile-nav__account--admin">
+            <SparkleIcon className="mobile-nav__account-icon" />
+            Admin panel
+          </NavLink>
+        ) : null}
       </div>
     </Drawer>
   )
