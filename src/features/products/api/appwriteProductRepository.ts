@@ -104,11 +104,13 @@ export const appwriteProductRepository: ProductRepository = {
    * one page would be wasteful.
    */
   async getDetailBySlug(slug): Promise<Product | null> {
-    const productRows = await listAllRows(tables.products, [
-      Query.equal('slug', slug),
-      Query.equal('isActive', true),
-      Query.limit(1),
-    ])
+    const productRows = await listAllRows(
+      tables.products,
+      [Query.equal('slug', slug), Query.equal('isActive', true)],
+      // `max`, not Query.limit — listAllRows appends its own page-size limit,
+      // and two limit clauses in one request is unspecified behaviour.
+      { max: 1 },
+    )
 
     const row = productRows[0]
     if (row === undefined) return null

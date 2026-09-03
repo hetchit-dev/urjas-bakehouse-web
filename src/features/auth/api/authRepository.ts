@@ -208,3 +208,73 @@ export async function ensureProfile(user: AuthUser): Promise<CustomerProfile | n
     return null
   }
 }
+
+export interface ProfileUpdate {
+  /** The single name field, split across the profile's two columns. */
+  name: string
+  phone?: string
+  marketingOptIn: boolean
+}
+
+/**
+ * Saves the customer's profile.
+ *
+ * The name is written to **two places**, deliberately: `account.updateName`
+ * because Appwrite's account is the source of truth for identity and is what
+ * appears in the console and in emails it sends, and the profile row because
+ * that is what an order slip and the admin screens read. Skipping either would
+ * leave the two disagreeing about who the customer is.
+ *
+ * The email is not editable here. Changing it in Appwrite requires the current
+ * password and resets verification, so it belongs in its own flow rather than
+ * hidden inside a form that also saves a phone number.
+ *
+ * Unlike `ensureProfile`, failures here are **not** swallowed: the customer
+ * pressed Save and is entitled to know whether it worked.
+ */
+export async function updateProfile(
+  user: AuthUser,
+  update: ProfileUpdate,
+): Promise<CustomerProfile> {
+  const trimmedName = update.name.trim()
+  if (trimmedName !== user.name) {
+    await getAccount().updateName({ name: trimmedName })
+  }
+
+  const existing = await getProfile(user.id)
+  const { firstName, lastName } = splitName(trimmedName)
+  const phone = update.phone?.trim() ?? ''
+
+  const data = {
+    firstName,
+    // Sent as an empty string rather than omitted: leaving the key out would
+    // keep the previous surname, so somebody correcting a name to a mononym
+    // could never clear it.
+    lastName: lastName ?? '',
+    phone,
+    marketingOptIn: update.marketingOptIn,
+  }
+
+  if (existing === null) {
+    const created = await ensureProfile(user)
+    if (created === null) {
+      throw new Error('Could not create your profile. Please try again.')
+    }
+    const row = await getTables().updateRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.tables.customerProfiles,
+      rowId: created.id,
+      data,
+    })
+    return toProfile(row)
+  }
+
+  const row = await getTables().updateRow({
+    databaseId: appwriteConfig.databaseId,
+    tableId: appwriteConfig.tables.customerProfiles,
+    rowId: existing.id,
+    data,
+  })
+
+  return toProfile(row)
+}

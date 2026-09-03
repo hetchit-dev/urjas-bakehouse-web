@@ -563,6 +563,47 @@ it and re-fetch every product for no reason.
 
 ---
 
+### 9.3 Customer account UI
+
+`/account`, `/account/profile`, `/account/orders`, `/account/orders/:orderId`, all behind
+`RequireAuth`.
+
+**No order fixtures exist, deliberately.** The catalogue has development fixtures because a shop
+with no products cannot be designed. Orders are different: an invented order is a record of a
+purchase that never happened, and the list of things somebody has bought is the one screen they
+must be able to trust completely. So `orderRepository` has a single implementation, it always
+queries Appwrite, and today it returns nothing — because nothing writes to `orders` until the
+`create-order` Function lands (§12). The empty state a customer sees is therefore a **true**
+statement about their account, and it stays true for every new customer afterwards.
+
+The four states are implemented in `OrdersView`, which is presentational — it takes a query's
+result rather than running one — so each state can be rendered and asserted directly. A page
+that owns both the fetch and the branching is a page whose empty and error states are only ever
+seen by accident. Both `/account` and `/account/orders` render it, so there is one
+implementation of "you have no orders".
+
+**Permissions do the filtering.** `orders` has row security on and no table-level read for
+customers; each row carries read permission for its owner, written at creation. The `userId`
+clause narrows an already-safe result rather than creating the safety. "No such order" and "not
+your order" are the same answer for the same reason — telling them apart would turn the URL into
+a way to discover which order ids exist.
+
+**Order items are snapshots.** `productName`, `unitPriceCents` and the chosen options are copied
+onto the order at purchase and never re-read from the catalogue: a price change or a renamed
+product must not rewrite what somebody already bought.
+
+**Profile editing** writes the name to two places — `account.updateName` (Appwrite's account is
+the source of truth for identity, and what appears in emails it sends) and the profile row (what
+an order slip and the admin screens read). Email is shown but not editable: changing it requires
+the current password and resets verification, so it belongs in its own flow rather than hidden
+inside a form that also saves a phone number.
+
+The form has no synced state. Pressing Edit snapshots the saved values into a draft, and the
+displayed values are the draft when there is one and the saved values otherwise — so a refetch
+landing mid-edit cannot overwrite what somebody is typing.
+
+---
+
 ## 10. Cart architecture
 
 **Built.** `features/cart/` — `types.ts`, `schema.ts`, `store.ts`, `hooks/useCart.ts`,

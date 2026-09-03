@@ -56,6 +56,9 @@ lives* — **never record the value itself**.
 | Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
 | Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
 | Admin authorization | ☐ | Deliberately not built. `RequireAuth` answers "signed in", not "is an admin". |
+| Customer account UI | ☑ | `/account`, `/account/profile`, `/account/orders`, `/account/orders/:orderId`. Profile view/edit saves to the Appwrite account **and** `customer_profiles`. |
+| Order list + detail UI | ☑ | Real queries against `orders` / `order_items`. All four states (loading, error, empty, populated) implemented and asserted. |
+| Order data | ☐ | **The `orders` table is empty and nothing writes to it.** Every customer correctly sees the empty state. Order creation is the `create-order` Function — IMPLEMENTATION_PLAN §12. |
 | Server-side price revalidation at checkout | ☐ | **Required before launch.** Cart prices come from localStorage and are display-only; `create-order` must re-price every line. IMPLEMENTATION_PLAN §10.4. |
 | Catalogue seed data | ☐ | Appwrite has 0 products and 0 categories. Until seeded, set `VITE_CATALOG_SOURCE=development` to review the pages. |
 | Homepage copy from the business | ☐ | Bracketed drafts in `src/features/home/content/homeContent.ts` await real copy. |
