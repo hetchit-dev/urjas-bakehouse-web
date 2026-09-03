@@ -120,6 +120,7 @@ const CATALOG_TABLES = [
       { key: 'dietaryTags', type: 'varchar', size: 32, array: true },
       { key: 'ingredients', type: 'text' },
       { key: 'allergens', type: 'text' },
+      { key: 'servingInfo', type: 'text' },
       { key: 'storageInfo', type: 'text' },
       { key: 'pickupInfo', type: 'text' },
       { key: 'isActive', type: 'boolean', default: true },

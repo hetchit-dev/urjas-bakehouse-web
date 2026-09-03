@@ -15,6 +15,7 @@
     "appwrite:setup:dry": "node scripts/setupAppwrite.mjs --dry-run"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.102.8",
     "appwrite": "^26.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

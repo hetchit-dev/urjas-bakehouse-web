@@ -45,6 +45,12 @@ lives* — **never record the value itself**.
 | Homepage: Celebration Cakes CTA | ☑ | The page's one dark band. |
 | Homepage: storytelling sections | ☑ | Who's Urja?, About, Pickup Only. Copy is bracketed placeholder — no biography invented. |
 | Homepage: qualities / testimonials / social / final CTA | ☑ | Testimonials are visibly marked demo data. |
+| TanStack Query | ☑ | v5. One `QueryClient` in `src/lib/query/`. Replaced `useAsyncData`, which has been deleted. |
+| Catalogue repositories (Appwrite) | ☑ | `appwriteProductRepository` / `appwriteCategoryRepository`. Query shapes verified against the live schema — no index or attribute errors. |
+| Shop listing (`/shop`, `/shop/:category`) | ☑ | One `CatalogView` for both. Category filter, sort, availability + dietary filters, loading/empty/error states. Filter state lives in the URL. |
+| Product detail (standard products) | ☑ | Breadcrumbs, gallery, price, availability, quantity, ingredients, allergens, serving, storage, pickup notice, Add to Cart UI. |
+| Cake configuration UI (weight + flavour) | ☐ | A cake's detail page explains that options are coming and does not offer Add to Cart — its price depends on an unchosen weight. |
+| Catalogue seed data | ☐ | Appwrite has 0 products and 0 categories. Until seeded, set `VITE_CATALOG_SOURCE=development` to review the pages. |
 | Homepage copy from the business | ☐ | Bracketed drafts in `src/features/home/content/homeContent.ts` await real copy. |
 | Real testimonials | ☐ | Demo placeholders shown with an on-page notice until real reviews exist. |
 | Vitest + Testing Library | ☐ | Phase 1. |
@@ -258,6 +264,7 @@ names — a misspelling is a compile error, not a silent `undefined`.
 | `VITE_SITE_URL` | ⊘ | ☐ | ☐ | Blank locally — defaults to `http://localhost:5173`. Set the real origin per deploy. |
 | `VITE_CURRENCY` | ☑ | ☐ | ☐ | `CAD` |
 | `VITE_ENABLE_PAYMENTS` | ☑ | ☐ | ☐ | `false` until the Stripe phase |
+| `VITE_CATALOG_SOURCE` | ☑ | ⊘ | ⊘ | `development` locally while the catalogue is empty. **Leave blank in every deploy** — blank means "use Appwrite". |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | ⊘ | ⊘ | ⊘ | Deferred to the Stripe phase |
 
 Every collection ID above equals the default in `src/lib/appwrite/config.ts`, so each could be

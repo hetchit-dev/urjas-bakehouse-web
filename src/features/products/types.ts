@@ -66,16 +66,11 @@ export function formatWeight(grams: CakeWeightGrams): string {
 /*  Entities                                                                  */
 /* -------------------------------------------------------------------------- */
 
-export interface Category {
-  id: string
-  name: string
-  slug: string
-  description?: string
-  imageFileId?: string
-  imageAlt: string
-  sortOrder: number
-  isActive: boolean
-}
+/**
+ * Re-exported so the catalogue mappers in `schemas.ts` have one import site.
+ * The definition lives in the categories feature.
+ */
+export type { Category } from '@/features/categories/types'
 
 /**
  * One image belonging to a product.
@@ -187,6 +182,12 @@ export interface ProductSummary {
   isFeatured: boolean
   isBestSeller: boolean
   sortOrder: number
+  /**
+   * ISO 8601, from Appwrite's `$createdAt`. Carried on the summary because the
+   * "Newest" sort needs it, and a listing must not have to load full products
+   * to order itself.
+   */
+  createdAt: string
 }
 
 /** The full product, as loaded by a detail page. */
@@ -198,6 +199,8 @@ export interface Product extends ProductSummary {
   trackInventory: boolean
   ingredients?: string
   allergens?: string
+  /** Servings, slicing and how to present it. Distinct from storage advice. */
+  servingInfo?: string
   storageInfo?: string
   pickupInfo?: string
   isActive: boolean
@@ -235,4 +238,32 @@ export const AVAILABILITY_LABELS: Record<Availability, string> = {
   in_stock: 'Available',
   low_stock: 'Only a few left',
   sold_out: 'Sold out',
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Listing: sorting and filtering                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The orders a customer can put a listing in.
+ *
+ * `featured` is the default and is not "no order": it puts the bakehouse's own
+ * choices first — featured items, then best sellers, then the curated
+ * `sortOrder` — which is what a shopper expects from a boutique's front page.
+ */
+export const SORT_OPTIONS = ['featured', 'newest', 'price-asc', 'price-desc'] as const
+
+export type SortOption = (typeof SORT_OPTIONS)[number]
+
+export const SORT_LABELS: Record<SortOption, string> = {
+  featured: 'Featured',
+  newest: 'Newest',
+  'price-asc': 'Price: Low to High',
+  'price-desc': 'Price: High to Low',
+}
+
+export const DEFAULT_SORT: SortOption = 'featured'
+
+export function isSortOption(value: string): value is SortOption {
+  return (SORT_OPTIONS as readonly string[]).includes(value)
 }

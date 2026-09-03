@@ -331,15 +331,21 @@ no colour props — variants only. A development-only gallery of the whole set r
   struck-through price is never read as the current one).
 
 **Data layer.** Both features read through an async repository interface
-(`productRepository`, `categoryRepository`) backed by development fixtures in
-`features/*/data/`. Every method returns a Promise and a **domain type**, never an Appwrite
-document, so introducing `appwriteProductRepository` changes one exported constant and no UI.
-`lib/useAsyncData.ts` is a deliberate stand-in for TanStack Query: real loading and error
-states now, replaced by `useQuery` later with the repositories untouched.
+(`productRepository`, `categoryRepository`). Every method returns a Promise and a **domain
+type**, never an Appwrite row, so the source is swappable without touching a component. Two
+implementations exist: `appwriteProductRepository` and a fixture-backed static one, chosen at
+module load by `lib/catalogSource.ts`.
 
-**Still to build:** `ProductFilters`, `SortSelect`, `ProductGallery`, `ProductInfoAccordions`,
-`FlavourSelector`, `WeightPriceSelector`, `CakeMessageField`, cart/checkout/account/admin
-components.
+**Which source is used.** Appwrite whenever it is configured; the fixtures otherwise. A
+configured-but-empty project therefore shows an *empty shop* rather than quietly substituting
+invented products — an empty catalogue is a true statement, fake products presented as real are
+not. `VITE_CATALOG_SOURCE=development` overrides this so the pages can be reviewed before the
+catalogue is seeded, and every catalogue surface then renders `DevelopmentDataNotice`. Both
+implementations are dynamically imported, so the fixtures are not merely unused in a production
+build — their chunk is never fetched.
+
+**Still to build:** `ProductInfoAccordions`, `FlavourSelector`, `WeightPriceSelector`,
+`CakeMessageField`, cart/checkout/account/admin components.
 
 ### 6.4 Images and placeholders (per `Plans/CLAUDE.md`)
 
@@ -457,6 +463,31 @@ site settings.
 
 **SSR/hydration:** not applicable (SPA). If SEO later demands it, the query layer is already
 serialisable and can move to a prerender/SSG step without touching feature code.
+
+### 8.1 What the catalogue phase actually built
+
+The plan above still describes the destination. Two deliberate divergences were made when the
+shop was implemented, both recorded here so the code and the plan do not disagree:
+
+**Keys live beside their feature, not in one `lib/query/keys.ts`.** `productKeys` sits in
+`features/products/api/queries.ts` and `categoryKeys` in the categories feature. A central key
+file becomes a second place to edit for every feature change; keeping the factory next to the
+hooks that use it means one file moves when a feature does. The `qk` shape above is otherwise
+unchanged.
+
+**The catalogue is one query, not a query per filter combination.** `products.list(filters)`
+would create a cache entry — and a request — for every combination of category, sort and filter.
+Instead `useCatalog` fetches every active product once under `["products","catalog"]`, and the
+listing derives its view with pure functions in `catalog/catalogQuery.ts`. For a catalogue of
+this size that is strictly better: filtering is instant with no network round trip, `/shop` and
+`/shop/:category` share a single cache entry, and the homepage's Best Sellers and What's Baking
+rails are `select` slices of the same entry rather than two more requests. `keepPreviousData`
+and pagination become relevant only once the catalogue is large enough to page, at which point
+the change is confined to `queries.ts` and the repository.
+
+**Freshness.** Catalogue queries use the 5-minute default with `refetchOnWindowFocus: false`.
+The stock/availability tier above (30 s) is not yet implemented — it belongs with the cart
+phase, where a stale stock count would actually cost something.
 
 ---
 

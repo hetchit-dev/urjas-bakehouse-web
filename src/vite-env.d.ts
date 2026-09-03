@@ -18,6 +18,8 @@ interface ImportMetaEnv {
   readonly VITE_SITE_URL?: string
   readonly VITE_CURRENCY?: string
   readonly VITE_ENABLE_PAYMENTS?: string
+  /** `development` forces the invented fixtures; `appwrite` forces the live catalogue. */
+  readonly VITE_CATALOG_SOURCE?: string
 
   /* Appwrite — connection ------------------------------------------------- */
   readonly VITE_APPWRITE_ENDPOINT?: string

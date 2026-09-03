@@ -1,0 +1,78 @@
+.quantity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.quantity__label {
+  color: var(--color-text-strong);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.quantity__control {
+  display: inline-flex;
+  align-items: stretch;
+  align-self: start;
+  border: var(--border-width-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+.quantity__step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.quantity__step:hover:not(:disabled) {
+  background-color: var(--color-pink-soft);
+  color: var(--color-accent);
+}
+
+.quantity__step:disabled {
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.quantity__input {
+  width: 3.25rem;
+  min-height: var(--control-height-md);
+  padding: 0;
+  border: 0;
+  border-inline: var(--border-width-hairline) solid var(--color-border);
+  background-color: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+/* The native steppers duplicate the buttons either side of the field. */
+.quantity__input::-webkit-outer-spin-button,
+.quantity__input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.quantity__input[type='number'] {
+  appearance: textfield;
+}
+
+.quantity__input:disabled {
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}

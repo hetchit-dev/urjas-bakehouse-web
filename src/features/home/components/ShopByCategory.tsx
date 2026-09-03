@@ -3,21 +3,17 @@ import { Link } from 'react-router-dom'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Section } from '@/components/layout/Section'
 import { Skeleton, SkeletonGroup } from '@/components/ui'
-import { categoryRepository } from '@/features/categories/api/categoryRepository'
 import { CategoryCard } from '@/features/categories/components/CategoryCard'
-import { useAsyncData } from '@/lib/useAsyncData'
+import { useCategories } from '@/features/categories/api/queries'
 
 import './shop-by-category.css'
-
-// Defined at module scope so its identity is stable across renders.
-const loadCategories = () => categoryRepository.list()
 
 /**
  * "Shop by Category" — the five categories, read through the repository rather
  * than hard-coded here, so the section is already wired for Appwrite.
  */
 export function ShopByCategory() {
-  const { status, data, error } = useAsyncData(loadCategories)
+  const { data, error, isPending, isError, isSuccess } = useCategories()
 
   return (
     <Section
@@ -29,7 +25,7 @@ export function ShopByCategory() {
         </Link>
       }
     >
-      {status === 'loading' ? (
+      {isPending ? (
         <SkeletonGroup label="Loading categories" className="category-grid">
           {Array.from({ length: 5 }, (_, index) => (
             <div key={index} className="category-grid__skeleton">
@@ -40,7 +36,7 @@ export function ShopByCategory() {
         </SkeletonGroup>
       ) : null}
 
-      {status === 'error' ? (
+      {isError ? (
         <ErrorState
           bare
           size="sm"
@@ -51,7 +47,7 @@ export function ShopByCategory() {
         />
       ) : null}
 
-      {status === 'success' ? (
+      {isSuccess ? (
         <ul className="category-grid" role="list">
           {data.map((category) => (
             <li key={category.id}>

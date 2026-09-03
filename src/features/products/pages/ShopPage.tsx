@@ -1,10 +1,21 @@
-import { RoutePlaceholder } from '@/components/feedback/RoutePlaceholder'
+import { CatalogView } from '../components/CatalogView'
 
+/**
+ * `/shop` — the whole counter.
+ *
+ * Everything but the heading and the breadcrumb trail lives in `CatalogView`,
+ * which `/shop/:category` also renders.
+ */
 export function ShopPage() {
   return (
-    <RoutePlaceholder
-      title="Shop"
-      note="Product grid with category, price and dietary filters, sorting and pagination. Screen 02."
+    <CatalogView
+      heading="The whole counter"
+      eyebrow="Shop"
+      description="Everything we bake, all in one place. Made in small batches for pickup."
+      breadcrumbs={[
+        { label: 'Home', to: '/' },
+        { label: 'Shop' },
+      ]}
     />
   )
 }

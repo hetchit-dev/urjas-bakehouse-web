@@ -135,6 +135,7 @@ export const productRowSchema = rowSchema.extend({
   dietaryTags: z.array(dietaryTagSchema).default([]),
   ingredients: optionalText(2000),
   allergens: optionalText(1000),
+  servingInfo: optionalText(1000),
   storageInfo: optionalText(1000),
   pickupInfo: optionalText(1000),
   isActive: z.boolean().default(true),
@@ -364,6 +365,7 @@ export function toProductSummary(
     isFeatured: parsed.isFeatured,
     isBestSeller: parsed.isBestSeller,
     sortOrder: parsed.sortOrder,
+    createdAt: parsed.$createdAt,
   }
 }
 
@@ -392,6 +394,7 @@ export function toProduct(
     trackInventory: parsed.trackInventory,
     ...(parsed.ingredients !== undefined ? { ingredients: parsed.ingredients } : {}),
     ...(parsed.allergens !== undefined ? { allergens: parsed.allergens } : {}),
+    ...(parsed.servingInfo !== undefined ? { servingInfo: parsed.servingInfo } : {}),
     ...(parsed.storageInfo !== undefined ? { storageInfo: parsed.storageInfo } : {}),
     ...(parsed.pickupInfo !== undefined ? { pickupInfo: parsed.pickupInfo } : {}),
     isActive: parsed.isActive,

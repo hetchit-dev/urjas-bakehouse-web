@@ -5,6 +5,7 @@ import { Badge, Button, Card } from '@/components/ui'
 import { AVAILABILITY_LABELS, BADGE_LABELS } from '../types'
 import type { ProductSummary } from '../types'
 
+import { AvailabilityIndicator } from './AvailabilityIndicator'
 import { PriceDisplay } from './PriceDisplay'
 
 import './product-card.css'
@@ -94,11 +95,7 @@ export function ProductCard({ product, priority = false, className }: ProductCar
             from={type === 'cake'}
           />
 
-          <p
-            className={`product-card__availability product-card__availability--${availability}`}
-          >
-            {AVAILABILITY_LABELS[availability]}
-          </p>
+          <AvailabilityIndicator availability={availability} size="sm" />
         </div>
 
         {secondaryBadges.length > 0 ? (

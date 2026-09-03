@@ -204,6 +204,7 @@ Seed rows: Cheesecakes, Brownies, Gift Hampers, Cupcakes, Cakes.
 | `dietaryTags`         | String(32)[]            | No       | —          | **Yes** |
 | `ingredients`         | String(2000)            | No       | —          | No      |
 | `allergens`           | String(1000)            | No       | —          | No      |
+| `servingInfo`         | String(1000)            | No       | —          | No      |
 | `storageInfo`         | String(1000)            | No       | —          | No      |
 | `pickupInfo`          | String(1000)            | No       | —          | No      |
 | `isActive`            | Boolean                 | No       | `true`     | No      |

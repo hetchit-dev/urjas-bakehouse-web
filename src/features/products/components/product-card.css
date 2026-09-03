@@ -69,23 +69,6 @@
   padding-top: var(--space-2);
 }
 
-.product-card__availability {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-
-.product-card__availability--in_stock {
-  color: var(--color-success);
-}
-
-.product-card__availability--low_stock {
-  color: var(--color-warning);
-}
-
-.product-card__availability--sold_out {
-  color: var(--color-text-subtle);
-}
-
 .product-card__badges {
   display: flex;
   flex-wrap: wrap;

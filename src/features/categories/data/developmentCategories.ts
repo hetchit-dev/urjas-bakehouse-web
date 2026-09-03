@@ -17,6 +17,8 @@ export const DEVELOPMENT_CATEGORIES: readonly Category[] = [
     slug: 'cheesecakes',
     description: 'Rich, slow-set and finished by hand',
     imageAlt: "Cheesecakes from Urja's Bakehouse",
+    sortOrder: 1,
+    isActive: true,
   },
   {
     id: 'dev-brownies',
@@ -24,6 +26,8 @@ export const DEVELOPMENT_CATEGORIES: readonly Category[] = [
     slug: 'brownies',
     description: 'Fudgy centres, crackled tops',
     imageAlt: "Brownies from Urja's Bakehouse",
+    sortOrder: 2,
+    isActive: true,
   },
   {
     id: 'dev-gift-hampers',
@@ -31,6 +35,8 @@ export const DEVELOPMENT_CATEGORIES: readonly Category[] = [
     slug: 'gift-hampers',
     description: 'Boxed up for someone lovely',
     imageAlt: "Gift hampers from Urja's Bakehouse",
+    sortOrder: 3,
+    isActive: true,
   },
   {
     id: 'dev-cupcakes',
@@ -38,6 +44,8 @@ export const DEVELOPMENT_CATEGORIES: readonly Category[] = [
     slug: 'cupcakes',
     description: 'Small batch, piped to order',
     imageAlt: "Cupcakes from Urja's Bakehouse",
+    sortOrder: 4,
+    isActive: true,
   },
   {
     id: 'dev-cakes',
@@ -45,5 +53,7 @@ export const DEVELOPMENT_CATEGORIES: readonly Category[] = [
     slug: 'cakes',
     description: 'Custom celebration cakes',
     imageAlt: "Celebration cakes from Urja's Bakehouse",
+    sortOrder: 5,
+    isActive: true,
   },
 ]

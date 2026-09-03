@@ -2,13 +2,10 @@ import { Link } from 'react-router-dom'
 
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Section } from '@/components/layout/Section'
-import { productRepository } from '@/features/products/api/productRepository'
+import { useHighlights } from '@/features/products/api/queries'
 import { DessertRail } from '@/features/products/components/DessertRail'
-import { useAsyncData } from '@/lib/useAsyncData'
 
 import { whatsBaking } from '../content/homeContent'
-
-const loadHighlights = () => productRepository.listHighlights(6)
 
 /**
  * "What's Baking" — this week's selection, shown as a scrolling rail rather
@@ -19,7 +16,7 @@ const loadHighlights = () => productRepository.listHighlights(6)
  * Two adjacent sections that look the same waste the reader's attention.
  */
 export function WhatsBaking() {
-  const { status, data, error } = useAsyncData(loadHighlights)
+  const { data, error, isPending, isError } = useHighlights(6)
 
   return (
     <Section
@@ -32,7 +29,7 @@ export function WhatsBaking() {
         </Link>
       }
     >
-      {status === 'error' ? (
+      {isError ? (
         <ErrorState
           bare
           size="sm"
@@ -44,7 +41,7 @@ export function WhatsBaking() {
       ) : (
         <DessertRail
           products={data ?? []}
-          loading={status === 'loading'}
+          loading={isPending}
           label="This week's bakes, scrollable"
         />
       )}

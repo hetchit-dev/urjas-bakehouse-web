@@ -1,0 +1,36 @@
+.availability {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.availability--sm {
+  font-size: var(--text-xs);
+}
+
+.availability--md {
+  font-size: var(--text-sm);
+}
+
+.availability__dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-circle);
+  background-color: currentcolor;
+}
+
+.availability--in_stock {
+  color: var(--color-success);
+}
+
+.availability--low_stock {
+  color: var(--color-warning);
+}
+
+.availability--sold_out {
+  color: var(--color-text-subtle);
+}

@@ -1,0 +1,53 @@
+.breadcrumbs {
+  font-size: var(--text-sm);
+}
+
+.breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbs__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+/*
+ * Separators are decoration, so they are drawn rather than written. A literal
+ * "/" in the markup would be announced between every crumb.
+ */
+.breadcrumbs__item + .breadcrumbs__item::before {
+  content: '';
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-top: var(--border-width-base) solid var(--color-border-heavy);
+  border-right: var(--border-width-base) solid var(--color-border-heavy);
+  transform: rotate(45deg);
+}
+
+.breadcrumbs__link {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-radius: var(--radius-xs);
+  transition: color var(--transition-fast);
+}
+
+.breadcrumbs__link:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.breadcrumbs__current {
+  color: var(--color-text-strong);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}

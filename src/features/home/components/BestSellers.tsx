@@ -2,23 +2,20 @@ import { Link } from 'react-router-dom'
 
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Section } from '@/components/layout/Section'
-import { productRepository } from '@/features/products/api/productRepository'
+import { useBestSellers } from '@/features/products/api/queries'
 import { ProductGrid } from '@/features/products/components/ProductGrid'
-import { useAsyncData } from '@/lib/useAsyncData'
-
-// Stable identity — see the note on useAsyncData.
-const loadBestSellers = () => productRepository.listBestSellers(3)
 
 /**
  * "Best Sellers" — the products customers order most.
  *
- * Data comes from the repository, so when the Appwrite implementation replaces
- * the fixtures this component does not change at all.
+ * Derived from the shared catalogue query, so this section costs no request of
+ * its own — the homepage, the shop and the category pages all read one cached
+ * list.
  */
 export function BestSellers() {
-  const { status, data, error } = useAsyncData(loadBestSellers)
+  const { data, error, isPending, isError } = useBestSellers(3)
 
-  if (status === 'error') {
+  if (isError) {
     return (
       <Section title="Best Sellers" tone="surface">
         <ErrorState
@@ -47,7 +44,7 @@ export function BestSellers() {
     >
       <ProductGrid
         products={data ?? []}
-        loading={status === 'loading'}
+        loading={isPending}
         skeletonCount={3}
         columns={3}
       />
