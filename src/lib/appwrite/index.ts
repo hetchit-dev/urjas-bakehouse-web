@@ -22,6 +22,7 @@ export type {
 export {
   getAccount,
   getAppwriteClient,
+  getFunctions,
   getStorage,
   getTables,
   getTeams,

@@ -5,12 +5,15 @@ import type { BadgeTone } from '@/components/ui'
  *
  * ## No orders exist yet
  *
- * The `orders` and `order_items` tables are provisioned, but nothing writes to
- * them: order creation is the `create-order` Appwrite Function, which is a
- * later phase. These types describe what the UI will receive, so the account
- * screens are built against the real shape rather than a guess — and so the
- * empty state a customer sees today is a **true** statement about their
- * account, not a placeholder standing in for invented history.
+ * The `orders` and `order_items` tables are provisioned and the only thing that
+ * can write to them — the `create-order` Appwrite Function
+ * (`functions/create-order/`) — is built. Nothing has placed an order yet
+ * because the checkout screens are the next phase, so the empty state a
+ * customer sees is a **true** statement about their account rather than a
+ * placeholder standing in for invented history.
+ *
+ * These types are what the function actually produces, verified by parsing rows
+ * it wrote: see docs/IMPLEMENTATION_PLAN.md §12.
  *
  * ## Snapshots, not references
  *
@@ -103,6 +106,8 @@ export interface OrderItem {
   /** Snapshot of the name at purchase. Never re-read from the catalogue. */
   productName: string
   productSlug?: string
+  /** The SKU as it read at purchase — a cake takes its variant's. */
+  sku?: string
   imageFileId?: string
   type: 'standard' | 'cake'
   variantLabel?: string
@@ -112,6 +117,8 @@ export interface OrderItem {
   unitPriceCents: number
   quantity: number
   lineTotalCents: number
+  /** Position on the receipt, fixed at creation so the lines cannot reshuffle. */
+  lineNumber: number
 }
 
 /** Everything the order list needs. The detail page loads `Order`. */

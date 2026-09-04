@@ -235,9 +235,15 @@ export function deriveDisplayPriceCents(
 /**
  * The total for one cake line, in cents.
  *
- * The single place this arithmetic exists. The product page, the cart, the
- * checkout summary and the server-side `create-order` function all call it, so
- * the number a customer sees and the number they are charged cannot drift.
+ * The single place this arithmetic exists **on the storefront** — the product
+ * page and the cart both call it, so the price on a detail page and the price
+ * in the drawer cannot disagree.
+ *
+ * The server has its own copy, in `functions/create-order/src/pricing.js`, and
+ * that is the one that decides money. It is a second implementation on purpose:
+ * the Function deploys separately as plain Node and cannot import this module.
+ * The rule both must state is `variant.priceCents + flavourDelta`, clamped at
+ * zero. See docs/IMPLEMENTATION_PLAN.md §11.
  */
 export function calculateCakeLinePriceCents(
   variant: Pick<ProductVariant, 'priceCents'>,

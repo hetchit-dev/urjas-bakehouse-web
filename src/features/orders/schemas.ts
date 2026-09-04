@@ -62,6 +62,7 @@ export const orderItemRowSchema = rowSchema.extend({
   productId: z.string().min(1).max(64),
   productName: z.string().min(1).max(200),
   productSlug: optionalText(200),
+  sku: optionalText(64),
   imageFileId: optionalText(64),
   type: withDefault(z.enum(['standard', 'cake']), 'standard'),
   variantLabel: optionalText(64),
@@ -71,6 +72,10 @@ export const orderItemRowSchema = rowSchema.extend({
   unitPriceCents: centsSchema,
   quantity: z.int().min(1).max(1000),
   lineTotalCents: centsSchema,
+  // Position on the receipt, written at creation. Rows without it — there are
+  // none, but the column is defaulted rather than required — sort to the top
+  // together, which is no worse than the unordered read this replaced.
+  lineNumber: withDefault(z.int().min(0).max(1000), 0),
 })
 
 export function toOrderSummary(row: unknown): OrderSummary {
@@ -99,6 +104,7 @@ export function toOrderItem(row: unknown): OrderItem {
     productId: parsed.productId,
     productName: parsed.productName,
     ...(parsed.productSlug !== undefined ? { productSlug: parsed.productSlug } : {}),
+    ...(parsed.sku !== undefined ? { sku: parsed.sku } : {}),
     ...(parsed.imageFileId !== undefined ? { imageFileId: parsed.imageFileId } : {}),
     type: parsed.type,
     ...(parsed.variantLabel !== undefined ? { variantLabel: parsed.variantLabel } : {}),
@@ -108,6 +114,7 @@ export function toOrderItem(row: unknown): OrderItem {
     unitPriceCents: parsed.unitPriceCents,
     quantity: parsed.quantity,
     lineTotalCents: parsed.lineTotalCents,
+    lineNumber: parsed.lineNumber,
   }
 }
 

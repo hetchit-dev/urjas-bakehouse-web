@@ -60,4 +60,18 @@ export default tseslint.config(
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
   },
+  {
+    /*
+     * Appwrite Functions. Deployed separately, written in plain Node ESM, and
+     * outside the app's TypeScript project — but they are the code that writes
+     * orders, so they are held to the same unused-variable and correctness
+     * rules the rest of the repository is.
+     */
+    files: ['functions/**/*.js'],
+    extends: [js.configs.recommended, tseslint.configs.disableTypeChecked],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: globals.node },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
 )

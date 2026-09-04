@@ -1,4 +1,4 @@
-import { Account, Client, Storage, TablesDB, Teams } from 'appwrite'
+import { Account, Client, Functions, Storage, TablesDB, Teams } from 'appwrite'
 
 import { appwriteConfig, assertAppwriteConfigured, isAppwriteConfigured } from './config'
 
@@ -30,6 +30,7 @@ let accountInstance: Account | null = null
 let tablesInstance: TablesDB | null = null
 let storageInstance: Storage | null = null
 let teamsInstance: Teams | null = null
+let functionsInstance: Functions | null = null
 
 /**
  * The configured Appwrite client.
@@ -69,6 +70,19 @@ export function getStorage(): Storage {
   return storageInstance
 }
 
+/**
+ * Server-side Functions.
+ *
+ * The browser calls these where a table write would be unsafe. `create-order`
+ * is the whole of it today: `orders` and `order_items` grant create permission
+ * to nobody, so an order can only come from a function holding a server API
+ * key. See `features/checkout/api/checkoutClient.ts`.
+ */
+export function getFunctions(): Functions {
+  functionsInstance ??= new Functions(getAppwriteClient())
+  return functionsInstance
+}
+
 /** Team membership — used to check the `admins` team. */
 export function getTeams(): Teams {
   teamsInstance ??= new Teams(getAppwriteClient())
@@ -86,6 +100,7 @@ export function resetAppwriteClient(): void {
   tablesInstance = null
   storageInstance = null
   teamsInstance = null
+  functionsInstance = null
 }
 
 export { appwriteConfig, isAppwriteConfigured }

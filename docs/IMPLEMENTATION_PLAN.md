@@ -573,7 +573,8 @@ with no products cannot be designed. Orders are different: an invented order is 
 purchase that never happened, and the list of things somebody has bought is the one screen they
 must be able to trust completely. So `orderRepository` has a single implementation, it always
 queries Appwrite, and today it returns nothing — because nothing writes to `orders` until the
-`create-order` Function lands (§12). The empty state a customer sees is therefore a **true**
+checkout screens land (§12) — the Function that writes them is built. The empty state a
+customer sees is therefore a **true**
 statement about their account, and it stays true for every new customer afterwards.
 
 The four states are implemented in `OrdersView`, which is presentational — it takes a query's
@@ -788,9 +789,22 @@ quantity selector, Add to Cart / Buy Now.
 - Line price = `variant.priceCents + (flavour.priceDeltaCents ?? 0)`, then `× quantity`.
 - Optional message, max 100 characters, validated client- and server-side.
 
-**Price resolution** lives in one pure module, `features/products/pricing.ts`, imported by the
-product page, the cart, the checkout summary, and (as shared logic) the `create-order`
-Appwrite Function. One implementation, no drift.
+**Price resolution on the storefront** is `calculateCakeLinePriceCents` in
+`features/products/schemas.ts` — one function, used by the product page and the cart, so what
+a customer is shown on a detail page and in the drawer cannot disagree.
+
+**The server has its own**, in `functions/create-order/src/pricing.js`. That is a second
+implementation, deliberately: the Function deploys separately as plain Node ESM and cannot
+import a TypeScript module through a Vite path alias, and building a shared package to avoid
+it would be a build step and a version to keep in step for about twenty lines of arithmetic.
+
+They are not kept in agreement by discipline, and they do not need to be. The storefront's
+copy is **display only** — its inputs come from `localStorage`, which the customer controls.
+The server's is the only one that decides money. If they ever diverge, the customer sees a
+price that changes at checkout, which is a visible bug; the alternative failure — a shared
+module that lets a client number reach an order — is the one that cannot be allowed. The
+two rules that must match (`variant.priceCents + flavourDelta`, clamped at zero) are stated
+in both files with a pointer to the other.
 
 Listing concerns: filtering by category, price range, and dietary flags; sorting by featured /
 price asc / price desc / newest; server-side pagination via Appwrite `Query.limit`/`offset`
@@ -814,21 +828,135 @@ Three steps plus a confirmation screen, each a real route so refresh and back be
    (pay at pickup)" path so the end-to-end flow is testable.
 4. **Confirmation** — order number, pickup details, "confirmation email sent" notice.
 
-**Order creation is server-side.** The browser never writes an order document directly. The
-`create-order` Appwrite Function (Node 20, server SDK) is the only writer and it:
+**Not built yet.** The four screens above are the next phase. What exists today is
+everything underneath them.
 
-1. Re-reads every product/variant/flavour referenced by the cart.
-2. Recomputes every line total and the order total from database prices — the client's
-   numbers are input, never truth.
-3. Validates stock and pickup-slot capacity.
-4. Generates `UB-YYYY-NNNNN` from an atomic counter document.
-5. Creates the `orders` document plus one `order_items` document per line, decrements stock,
-   increments slot bookings.
-6. Returns `{ orderNumber, totalCents, paymentIntentClientSecret? }`.
+### 12.1 The order backend (built)
 
-This makes price tampering, stock oversell, and double-booking structurally impossible from
-the client. Idempotency: the client sends a generated `idempotencyKey`; the function refuses
-to create a second order for the same key.
+`functions/create-order/` — an Appwrite Function, Node 20, plain ESM, no dependency but
+`node-appwrite`. Two routes over one pricing engine:
+
+| Route | Does |
+| --- | --- |
+| `POST /checkout/quote` | Prices a basket. Reads the catalogue, writes nothing. |
+| `POST /checkout/order` | Prices a basket and creates a pending order. |
+| `GET /health` | Whether it is configured. Never returns a secret. |
+
+Two routes rather than one because the customer has to see a total before committing to
+it, and the number they are shown must be the number they are charged. They are not two
+calculations kept in step — `/checkout/quote` is `/checkout/order` with the writes left
+out, over the same `priceBasket`.
+
+`/checkout/quote` is also the seam Stripe attaches to. A PaymentIntent needs a
+server-decided amount before a card field appears; that amount is `totals.totalCents`, and
+both responses carry a `payment` block whose `provider` and `clientSecret` are `null`
+because none is connected. Nothing about Stripe is implemented (§14).
+
+### 12.2 Why the client cannot set a price
+
+Not because it is checked. Because there is nowhere to put one.
+
+- `orders` and `order_items` grant **create permission to no role at all** — not `Any`, not
+  `Users`, not `Team:admins`. A browser session, however authenticated, cannot write an
+  order. Only the function's server API key can, and that key exists solely in the
+  function's environment.
+- The request type has no price field. `buildQuoteLines` (`features/checkout/cartRequest.ts`)
+  reduces a `CartLine` to `{ lineId, productId, quantity, variantId?, flavourId?, message? }`
+  and drops the name, the price, the currency and the image on the floor. That is a
+  subtraction, not a validation: no future edit can accidentally start sending a price,
+  because `CheckoutLineRequest` has no member to hold one.
+- A price *in* the body is ignored rather than rejected, which is the stronger property —
+  a stale cached bundle still checks out correctly, and there is no code path in which a
+  client number reaches an order.
+
+### 12.3 What the server decides
+
+Per line: the product, whether it is active, the variant (and that it belongs to *that*
+product), the flavour link and its per-pairing surcharge, whether a message is allowed and
+how long it may be, the unit price, the line total, and the SKU — a cake's from its
+variant, so the kitchen slip names the weight that sold.
+
+Per order: the subtotal, the pickup fee (once, not per line), tax from `site_settings`
+`taxRateBps`, the total, the currency, the item count, the order number, the status, the
+payment status, and the pickup window when a slot was chosen.
+
+### 12.4 A changed basket does not become a smaller order
+
+Prices are re-read at checkout, so a basket can disagree with the catalogue: sold out,
+deactivated, a weight retired, a message longer than the cake now allows. Each of those
+comes back as a `rejected` line with a reason and a sentence naming the item.
+
+`/checkout/quote` returns them alongside the priced lines so the customer sees a diff.
+`/checkout/order` **refuses the whole order**. Deciding on somebody's behalf that they
+still want the other four things is not the server's call, and an order that silently
+dropped a line is a complaint at the pickup counter.
+
+Two lines drawing on the same shelf — the same 1 kg cake with two different messages — are
+summed before the stock comparison. Checking each line alone would let a basket of five
+ones pass a stock of one.
+
+### 12.5 Correctness under concurrency
+
+Three database-level guarantees, each verified against `urjas-bakehouse-prod`:
+
+- **Order numbers.** `counters/order_number_<year>` incremented with `incrementRowColumn`,
+  which is atomic in the database. Fifty concurrent increments returned fifty distinct
+  values. Backed by the unique index on `orders.orderNumber` and a bounded retry. The
+  sequence has gaps — a number is claimed before the write and not returned if it fails.
+  A gap is a curiosity; a duplicate would be a wrong receipt.
+- **Stock.** `decrementRowColumn` with `min: 0` is an atomic floor, so oversell is refused
+  by the database rather than prevented by a check. A two-way race for the last two cakes
+  produced exactly one order and a stock of zero.
+- **Atomicity.** The `orders` row, every `order_items` row, every stock decrement and the
+  slot booking are staged in one Appwrite transaction and committed together. There is no
+  state in which an order exists with three of its five items.
+
+A guard can refuse at stage time *or* at commit, and the two are indistinguishable from
+the error. So a commit-time refusal is recovered by re-pricing the basket, which turns
+"something conflicted" into "the 1 kg Kunafa sold out".
+
+### 12.6 Idempotency
+
+The browser generates one `idempotencyKey` per checkout attempt and reuses it for every
+retry of that attempt — a double-tapped button, a request whose reply was lost, a refresh
+mid-submit. It is checked before any work is done (so a retry burns no order number and
+re-runs no catalogue reads) and again on a commit conflict, backed by a unique index.
+
+The key is a **capability**, not just an identifier: whoever presents it is handed the
+order it created. So the requester must match — the same account for a signed-in customer,
+the same email for a guest. Without that, guessing a key would return somebody's name,
+phone number and what they bought.
+
+### 12.7 Identity
+
+A signed-in customer's browser mints a JWT (`account.createJWT()`, fifteen minutes) and
+sends it as `x-ub-session-jwt`. The function verifies it with Appwrite and believes only
+the answer, then writes `Permission.read(Role.user(id))` on the order and its items —
+read and nothing else, because an order is a record of a commitment and letting the person
+who made it edit or delete it afterwards is not a feature.
+
+`x-appwrite-user-id` is deliberately not read. The guarantee behind it depends on how the
+execution was triggered, and being wrong means filing one customer's order under another
+account.
+
+No token is a guest order, which is a normal way to buy a cake here. An *invalid* token is
+a 401 rather than a silent downgrade to guest, so a signed-in customer never loses an order
+out of their account; the client mints a fresh token and retries once, and only for that.
+
+### 12.8 The browser's side
+
+| File | What it is |
+| --- | --- |
+| `features/checkout/types.ts` | The wire format, and `CheckoutFailure` with `fields` and `lines` |
+| `features/checkout/schemas.ts` | zod parsing of the responses — against version skew, not against our own server |
+| `features/checkout/cartRequest.ts` | `buildQuoteLines`, the gate; `newIdempotencyKey` |
+| `features/checkout/api/checkoutClient.ts` | `requestCheckoutQuote`, `placeOrder` |
+
+Responses are parsed rather than cast because the browser is a cached bundle that may be
+days older than the deployed function, and the failure mode of a cast is a confirmation
+page with no order number on it.
+
+Nothing calls this yet — the four checkout screens are the next phase.
 
 ---
 

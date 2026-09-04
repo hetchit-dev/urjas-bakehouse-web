@@ -17,9 +17,10 @@ import type { Order, OrderSummary } from '../types'
  * one — would be a screen that says "you ordered this" when they did not.
  *
  * So these queries always go to Appwrite. Today they return nothing, because
- * nothing writes to `orders` yet: order creation is the `create-order` Function
- * (IMPLEMENTATION_PLAN §12), a later phase. The empty state a customer sees is
- * therefore **true** — they have no orders — rather than a placeholder.
+ * nobody has ordered anything yet: the only writer is the `create-order`
+ * Function (IMPLEMENTATION_PLAN §12), which is built but has no checkout
+ * screens in front of it. The empty state a customer sees is therefore
+ * **true** — they have no orders — rather than a placeholder.
  *
  * ## Permissions do the filtering
  *
@@ -67,8 +68,15 @@ export const appwriteOrderRepository: OrderRepository = {
     const row = rows[0]
     if (row === undefined) return null
 
+    /*
+     * Ordered explicitly. A list with no order clause comes back in whatever
+     * order the database finds convenient, which is not promised to be stable —
+     * a receipt whose lines reshuffle between two loads reads as a different
+     * order. `lineNumber` is written when the order is created.
+     */
     const itemRows = await listAllRows(appwriteConfig.tables.orderItems, [
       Query.equal('orderId', orderId),
+      Query.orderAsc('lineNumber'),
     ])
 
     return toOrder(row, itemRows.map(toOrderItem))

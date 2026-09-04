@@ -65,8 +65,10 @@ lives* — **never record the value itself**.
 | Admin authorization | ☑ | `RequireAdmin` + `checkAdminAccess` verify membership of the Appwrite `admins` team. The guard is a convenience; the enforcement is the collection permissions, verified live (§7). |
 | Customer account UI | ☑ | `/account`, `/account/profile`, `/account/orders`, `/account/orders/:orderId`. Profile view/edit saves to the Appwrite account **and** `customer_profiles`. |
 | Order list + detail UI | ☑ | Real queries against `orders` / `order_items`. All four states (loading, error, empty, populated) implemented and asserted. |
-| Order data | ☐ | **The `orders` table is empty and nothing writes to it.** Every customer correctly sees the empty state. Order creation is the `create-order` Function — IMPLEMENTATION_PLAN §12. |
-| Server-side price revalidation at checkout | ☐ | **Required before launch.** Cart prices come from localStorage and are display-only; `create-order` must re-price every line. IMPLEMENTATION_PLAN §10.4. |
+| Order data | ☐ | `orders` is empty and every customer correctly sees the empty state. The only writer — the `create-order` Function — is built; the checkout screens in front of it are the next phase. |
+| Server-side order backend | ☑ | `functions/create-order/`. Prices every line from the catalogue, refuses a changed basket, reserves stock atomically, writes the order and its items in one transaction, `UB-YYYY-NNNNN` from an atomic counter, idempotent by key. Verified live: 67 assertions against `urjas-bakehouse-prod`. **Not deployed** — see §9. |
+| Server-side price revalidation at checkout | ☑ | `POST /checkout/quote` re-prices every line and reports what changed. The request type has no price field, so the browser cannot send one. IMPLEMENTATION_PLAN §12.2. |
+| Checkout UI | ☐ | The three steps and the confirmation screen. `features/checkout/api/checkoutClient.ts` is written and typechecked but nothing calls it yet. |
 | Catalogue seed data | ☐ | Appwrite has 0 products and 0 categories. Until seeded, set `VITE_CATALOG_SOURCE=development` to review the pages. |
 | Homepage copy from the business | ☐ | Bracketed drafts in `src/features/home/content/homeContent.ts` await real copy. |
 | Real testimonials | ☐ | Demo placeholders shown with an on-page notice until real reviews exist. |
@@ -132,8 +134,8 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 | `cake_flavours` | ☐ | ☐ | ☐ | ☐ | ☐ (flavour library) |
 | `product_variants` | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `product_flavours` | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `orders` | ☐ | ☐ | ☐ | ☐ (create empty, doc security on) | ⊘ |
-| `order_items` | ☐ | ☐ | ☐ | ☐ (create empty, doc security on) | ⊘ |
+| `orders` | ☑ | ☑ | ☑ | ☑ (create empty, row security on) | ⊘ |
+| `order_items` | ☑ | ☑ | ☑ | ☑ (create empty, row security on) | ⊘ |
 | `customer_profiles` | ☐ | ☐ | ☐ | ☐ (doc security on) | ⊘ |
 | `addresses` | ☐ | ☐ | ☐ | ☐ (doc security on) | ⊘ |
 | `pickup_slots` | ☐ | ☐ | ☐ | ☐ | ☐ |
@@ -142,9 +144,22 @@ Each blocks or reshapes Phase 0. Recommended option is listed first.
 | `pages` | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `site_settings` | ☐ | ☐ | ⊘ | ☐ | ☐ (doc `default`) |
 | `contact_messages` | ☐ | ☐ | ☐ | ☐ | ⊘ |
-| `counters` | ☐ | ☐ | ☐ | ☐ (no permissions) | ☐ (`order_number_<year>`) |
+| `counters` | ☑ | ☑ | ☑ | ☑ (no permissions at all) | ⊘ created on demand |
 
 Verify every attribute and index shows status **available** before ticking a row.
+
+The three ticked rows were read back column by column from the live project on
+2026-09-04, along with their indexes and permissions, while building the order
+backend. The rest exist and are in use but have not been audited to that depth,
+so they are left unticked rather than assumed.
+
+`order_items` gained two columns in that work — `sku` (the SKU as it read at
+purchase; a cake takes its variant's) and `lineNumber` (the receipt's line order,
+which is otherwise not promised to be stable) — plus the `idx_order_line` index.
+Applied with `npm run appwrite:setup -- --only=order_items`.
+
+`counters` needs no seeding: the function creates the year's row on first use, in
+a way two simultaneous first orders cannot both start at 1. Setup guide §5.17.
 
 ---
 
@@ -188,7 +203,7 @@ neutral name is accurate now that product, content and brand files share it.
 
 ## 6b. Known drift and plan limits
 
-Confirmed by reading the live project on 2026-09-03 — the tables, the bucket and the
+Confirmed by reading the live project on 2026-09-03 and 2026-09-04 — the tables, the bucket and the
 endpoints — rather than from the provisioning script.
 
 | Finding | Effect | Status |
@@ -199,6 +214,9 @@ endpoints — rather than from the provisioning script.
 | `products` prose columns are VARCHAR, not TEXT | `description` is `string(5000)`, `ingredients` `string(2000)`, `allergens`/`storageInfo`/`pickupInfo` `string(1000)`. Only `servingInfo` is TEXT. Workable, and the admin form caps each field to match. | ☐ |
 | `categories.description` is `string(500)`, not TEXT | The admin form caps descriptions at 500 characters to match. Harmless for a one-line description; the prose columns on `products` should still be checked before that screen is built. | ☐ |
 | No column has a database default | A row written without `sortOrder` or `isActive` stores **`null`**, not `0` / `true`. Verified live: a row created with only `name` and `slug` comes back with three nulls. | ☑ handled |
+| **Transactions are available on this plan** | `createTransaction` / `updateTransaction(commit)` / `deleteTransaction` all work here (ttl must be 60–3600 seconds). A staged row is invisible to a reader outside the transaction and a rolled-back one never appears. This is what lets an order and its items commit together instead of one call at a time. | ☑ used |
+| Atomic column arithmetic is genuinely atomic | Fifty concurrent `incrementRowColumn` calls returned fifty distinct values and the stored value ended at exactly the fiftieth. `min`/`max` are enforced by the database, and a refused change leaves the value untouched. Order numbers and stock reservations both rest on this. | ☑ used |
+| The two conflict shapes differ, and it matters | A `min`/`max` refusal is **400 `attribute_limit_exceeded`**; a unique-index violation inside a transaction is **409 `transaction_conflict`, raised at commit, not when staged**. An early draft treated every conflict as a 409, so the customer who lost a race for the last cake got a generic "something went wrong" instead of being told what sold out. Caught by the live suite. | ☑ handled |
 
 The second one was a live bug. `toCategory` and every other row parser used zod
 `.default()`, which only fills in `undefined` — so the first category created
@@ -269,13 +287,14 @@ customer who forges admin state in their own browser reaches an admin panel wher
 
 | Function | Status | Needed by phase |
 |----------|--------|-----------------|
-| `create-order` | ☐ | Phase 5 — required before any real order. |
+| `create-order` | ◐ | **Written and verified; not deployed.** Source in `functions/create-order/`. Deploying needs the Appwrite CLI and an API key with `functions.read`/`functions.write` — the current key has neither, so this is the one step of the phase that could not be completed from here. Steps: `functions/create-order/README.md`. |
 | `send-order-email` | ☐ | Phase 5. |
 | `stripe-payment-intent` | ⊘ | Phase 7 — deferred. |
 | `stripe-webhook` | ⊘ | Phase 7 — deferred. |
 | `admin-metrics` | ⊘ | Optional, when volume warrants. |
 | `guest-order-lookup` | ⊘ | Optional. |
-| Appwrite CLI configured for deploys | ☐ | |
+| Appwrite CLI configured for deploys | ☐ | `npm i -g appwrite-cli`, then `appwrite login` and `appwrite push function`. |
+| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` set | ☐ | The deployed function's ID. Until it is set, checkout says it is unavailable rather than failing obscurely. |
 
 ---
 

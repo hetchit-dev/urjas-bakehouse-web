@@ -452,8 +452,9 @@ product later — a price change must not rewrite history.
 | `productId`      | String(64)                      | Yes      | —          | No    |
 | `productName`    | String(200)                     | Yes      | —          | No    |
 | `productSlug`    | String(200)                     | No       | —          | No    |
+| `sku`            | String(64)                      | No       | —          | No    |
 | `imageFileId`    | String(64)                      | No       | —          | No    |
-| `type`           | Enum[`standard`,`customizable`] | No       | `standard` | No    |
+| `type`           | Enum[`standard`,`cake`]         | No       | `standard` | No    |
 | `variantId`      | String(64)                      | No       | —          | No    |
 | `variantLabel`   | String(64)                      | No       | —          | No    |
 | `flavourId`      | String(64)                      | No       | —          | No    |
@@ -462,14 +463,24 @@ product later — a price change must not rewrite history.
 | `unitPriceCents` | Integer (min 0)                 | Yes      | —          | No    |
 | `quantity`       | Integer (min 1)                 | Yes      | —          | No    |
 | `lineTotalCents` | Integer (min 0)                 | Yes      | —          | No    |
+| `lineNumber`     | Integer (min 0)                 | No       | `0`        | No    |
+
+`sku` is the SKU **as it read at purchase**. A cake takes its variant's SKU, so
+the kitchen slip says which weight was sold, not which product.
+
+`lineNumber` fixes the order of the lines on the receipt. Without it a read with
+no order clause returns rows in whatever order the database finds convenient,
+which is not promised to be stable — a receipt that reshuffles between two loads
+reads as a different order.
 
 **Indexes**
 
-| Key                | Type | Attributes    | Order |
-| ------------------ | ---- | ------------- | ----- |
-| `idx_order`        | Key  | `orderId`     | ASC   |
-| `idx_order_number` | Key  | `orderNumber` | ASC   |
-| `idx_product`      | Key  | `productId`   | ASC   |
+| Key                | Type | Attributes              | Order    |
+| ------------------ | ---- | ----------------------- | -------- |
+| `idx_order`        | Key  | `orderId`               | ASC      |
+| `idx_order_line`   | Key  | `orderId`, `lineNumber` | ASC, ASC |
+| `idx_order_number` | Key  | `orderNumber`           | ASC      |
+| `idx_product`      | Key  | `productId`             | ASC      |
 
 → `VITE_APPWRITE_COLLECTION_ORDER_ITEMS`
 
@@ -668,8 +679,19 @@ Backs sequential order numbers. **Server-only — no client role may read or wri
 
 **Indexes:** `idx_key` — Unique — `key` ASC
 
-Seed one document per year with Document ID = the key, e.g. `order_number_2026` with
-`key = "order_number_2026"`, `value = 0`.
+**No seeding required.** The `create-order` Function creates the year's counter
+on first use, and does it in a way that two simultaneous first orders cannot
+both start at 1: `createRow` with an explicit row id is exclusive, so exactly one
+execution creates the row and every other one is refused with a 409 and
+increments the row that now exists. (`upsertRow` would be shorter and wrong — it
+would happily reset a counter that had reached 40 back to 0 and hand out forty
+numbers a second time.)
+
+Row ID = the key, e.g. `order_number_2026` with `key = "order_number_2026"`.
+
+Verified against this project: fifty concurrent increments returned fifty
+distinct values and the stored value ended at exactly the fiftieth. That atomicity
+is the first of the three layers described in §11.1.
 
 → `VITE_APPWRITE_COLLECTION_COUNTERS` _(optional in the frontend env — the Function needs it,
 the browser does not)_
@@ -1152,26 +1174,105 @@ Needed by the Appwrite Functions in §11.
 
 ---
 
-## 11. Functions (needed later — not in the initial build)
+## 11. Functions
 
 Create under **Functions → Create function**, runtime **Node.js 20**, deployed from
-`functions/<name>/` in this repository via the Appwrite CLI.
+`functions/<name>/` in this repository via the Appwrite CLI. `create-order` is
+built and is the only one that exists; the rest are later phases.
 
-### 11.1 `create-order`
+### 11.1 `create-order` — **built**
 
-- **Trigger:** HTTP execute, callable by role **Any** (guest checkout) — with rate limiting.
-- **Does:** re-reads products/variants/flavours, recomputes every total from database prices,
-  validates stock and pickup-slot capacity, atomically increments `counters` to produce
-  `UB-YYYY-NNNNN`, writes `orders` + `order_items`, decrements stock, sets per-document read
-  permission for the buyer, enforces `idempotencyKey`.
-- **Why a Function:** the client must never be able to set a price, an order status, or a
-  stock level.
-- **Env vars:** `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, all collection IDs.
+Source: `functions/create-order/`. Its README carries the deployment steps, the
+full request and response shapes and the file-by-file layout; this section is
+the configuration.
+
+- **Runtime:** Node.js 20. **Entrypoint:** `src/main.js`. **Build command:** `npm install`.
+- **Execute access:** role **Any**. Guest checkout has to work, and the function is
+  the security boundary — not the ability to call it.
+- **Routes:** `POST /checkout/quote` (prices a basket, writes nothing),
+  `POST /checkout/order` (prices it and creates a pending order),
+  `GET /health` (configuration only — it never returns a secret).
+
+**Why a Function.** `orders` and `order_items` grant create permission to **no
+role at all** (§6.2). A browser session, however authenticated, has nowhere to
+write an order. The function holds a server API key, which bypasses table
+permissions, and it is the only thing in the system that can produce an order
+row. Price tampering is therefore structurally impossible, not merely checked
+for: the client sends product ids, variant ids, flavour ids and quantities, and
+a price in the request body is read by nothing.
+
+**Environment variables**
+
+| Variable                         | Value                                                    |
+| -------------------------------- | -------------------------------------------------------- |
+| `APPWRITE_FUNCTION_API_ENDPOINT` | injected by Appwrite                                     |
+| `APPWRITE_FUNCTION_PROJECT_ID`   | injected by Appwrite                                     |
+| `APPWRITE_API_KEY`               | **required** — scopes `tables.read`, `rows.read`, `rows.write` |
+| `APPWRITE_DATABASE_ID`           | `bakehouse`                                              |
+| `ORDER_CURRENCY`                 | `CAD` (default)                                          |
+| `ORDER_TIMEZONE`                 | `America/Toronto` (default)                              |
+
+Table ids default to the ids in §5 and need setting only for a differently
+provisioned project — the README lists the ten variable names.
+
+Afterwards, put the function's id in `.env.local` as
+`VITE_APPWRITE_FUNCTION_CREATE_ORDER` and restart the dev server. Until that is
+set, checkout reports that it is not available rather than failing obscurely.
+
+**How order numbers cannot collide.** Three independent layers:
+
+1. `counters/order_number_<year>` is incremented with `incrementRowColumn`, which
+   is a single atomic `UPDATE … SET value = value + 1` in the database, not a
+   read-modify-write in the function. Fifty concurrent increments against this
+   project returned fifty distinct values.
+2. `orders.orderNumber` carries a **unique index**. If layer 1 were ever wrong —
+   a restored backup that rewound the counter, a hand-edited row — the second
+   order to claim a number is refused rather than written.
+3. The function retries with a fresh number, a bounded number of times.
+
+The sequence has **gaps**: a number is claimed before the order is written and is
+not returned to the pool if that write fails. That is the correct trade — a gap
+is a curiosity, a duplicate is a wrong receipt.
+
+The number is not a secret. `UB-2026-00126` is one more than the last one, so
+anybody can name a number that exists and the count of orders taken is legible
+from any receipt. Nothing is reachable by order number alone: `orders` rows carry
+per-row read permission for their buyer, and a guest lookup (§11.6) must require
+the number **and** the email address.
+
+**How stock cannot oversell.** `decrementRowColumn` with `min: 0` is an atomic
+floor. Two customers racing for the last cake do not both pass a check — the
+second decrement is refused with a 400 and its transaction never commits.
+Verified: the refused decrement leaves the value untouched, and a two-way race
+for the last two cakes produced exactly one order and a stock of zero, never
+a negative.
+
+**Why the whole order commits together.** Appwrite supports transactions, and
+this project was verified to have them: a staged row is invisible to a reader
+outside the transaction, a rolled-back one never appears, and a unique-index
+violation is refused at commit with a 409 rather than written. The `orders` row,
+every `order_items` row, every stock decrement and the slot booking are staged in
+one transaction. There is no state in which an order exists with three of its
+five items, or stock is taken for an order that was never created.
+
+**Identity.** A signed-in customer's browser mints a JWT (`account.createJWT()`,
+fifteen minutes) and sends it as `x-ub-session-jwt`; the function verifies it
+with Appwrite and believes only the answer. `x-appwrite-user-id` is deliberately
+not read — the guarantee behind it depends on how the execution was triggered,
+and being wrong means filing one customer's order under another account. No
+token is a guest order; an *invalid* token is a 401 rather than a silent
+downgrade to guest.
 
 ### 11.2 `stripe-payment-intent` _(Stripe phase only)_
 
 - Creates a Stripe PaymentIntent for the **server-computed** total in CAD, attaches
   `orderId`/`orderNumber` as metadata, returns only `client_secret`.
+- The amount is already decided and already server-side: it is `totals.totalCents`
+  from `/checkout/quote` or `/checkout/order`. Both responses carry a `payment`
+  block — `{ required, provider, method, amountCents, currency, clientSecret }` —
+  whose `provider` and `clientSecret` are `null` today because none is connected.
+  A PaymentIntent is `{ amount: amountCents, currency: currency.toLowerCase() }`;
+  nothing about the total needs recomputing when Stripe lands.
 - **Env vars:** `STRIPE_SECRET_KEY`, `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, `ORDERS_COLLECTION_ID`.
 
 ### 11.3 `stripe-webhook` _(Stripe phase only)_
@@ -1240,6 +1341,17 @@ Create variable**. These are server-side only and are never exposed to the brows
 | `VITE_SITE_URL`                                                           | Your deployed origin, e.g. `https://urjasbakehouse.com`                                     |
 | `VITE_CURRENCY`                                                           | `CAD`                                                                                       |
 | `VITE_ENABLE_PAYMENTS`                                                    | `false` until the Stripe phase                                                              |
+
+### `create-order` Function environment (set in the Appwrite console, not in any file)
+
+`APPWRITE_API_KEY` (scopes `tables.read`, `rows.read`, `rows.write`),
+`APPWRITE_DATABASE_ID`, and optionally `ORDER_CURRENCY` and `ORDER_TIMEZONE`.
+Appwrite injects `APPWRITE_FUNCTION_API_ENDPOINT` and
+`APPWRITE_FUNCTION_PROJECT_ID` itself. Full list in §11.1 and in
+`functions/create-order/README.md`.
+
+`GET /health` on the deployed function reports which of these are missing, by
+name, and never reports what any of them is set to.
 
 ### Server-side only (NEVER prefixed `VITE_`, never committed)
 

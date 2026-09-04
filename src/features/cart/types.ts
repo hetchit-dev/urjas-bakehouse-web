@@ -30,9 +30,11 @@ export interface CartLineOptions {
  *
  * Checkout therefore re-prices every line server-side from the catalogue, in
  * the `create-order` Appwrite Function, and the order total is computed from
- * *that*, never from anything the browser sent. See
- * docs/IMPLEMENTATION_PLAN.md §12. The client sends product ids, variant ids,
- * flavour ids and quantities; the server decides what they cost.
+ * *that*, never from anything the browser sent. `buildQuoteLines` in
+ * `features/checkout/cartRequest.ts` is where the two shapes part company: it
+ * copies across the ids and the quantity and drops the price, the name and the
+ * image, so a request has nowhere to carry one. See
+ * docs/IMPLEMENTATION_PLAN.md §12.
  *
  * The same reasoning applies to `name`, `flavourName` and the image: they are
  * denormalised copies for rendering, and the server uses its own catalogue.

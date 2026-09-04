@@ -305,6 +305,9 @@ const ORDER_TABLES = [
       // Snapshots. Never recalculated — a price change must not rewrite history.
       { key: 'productName', type: 'varchar', size: 200, required: true },
       { key: 'productSlug', type: 'varchar', size: 200 },
+      // The SKU as it read at purchase. Optional because not every product has
+      // one, and a cake takes its variant's SKU rather than the product's.
+      { key: 'sku', type: 'varchar', size: 64 },
       { key: 'imageFileId', type: 'varchar', size: 64 },
       { key: 'type', type: 'enum', elements: ['standard', 'cake'], default: 'standard' },
       { key: 'variantId', type: 'varchar', size: 64 },
@@ -316,9 +319,15 @@ const ORDER_TABLES = [
       { key: 'unitPriceCents', type: 'integer', min: 0, max: 10000000, required: true },
       { key: 'quantity', type: 'integer', min: 1, max: 1000, required: true },
       { key: 'lineTotalCents', type: 'integer', min: 0, max: 10000000, required: true },
+      // Position on the receipt, assigned at creation. Without it the lines
+      // come back in whatever order the database returns them, which is not
+      // promised to be stable — a receipt that reshuffles between two loads
+      // looks like a different order.
+      { key: 'lineNumber', type: 'integer', min: 0, max: 1000, default: 0 },
     ],
     indexes: [
       { key: 'idx_order', type: 'key', attributes: ['orderId'], orders: ['ASC'] },
+      { key: 'idx_order_line', type: 'key', attributes: ['orderId', 'lineNumber'], orders: ['ASC', 'ASC'] },
       { key: 'idx_order_number', type: 'key', attributes: ['orderNumber'], orders: ['ASC'] },
       { key: 'idx_product', type: 'key', attributes: ['productId'], orders: ['ASC'] },
     ],
