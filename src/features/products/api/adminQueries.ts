@@ -6,6 +6,7 @@ import { categoryKeys } from '@/features/categories/api/queries'
 import * as api from './adminProductRepository'
 import { productKeys } from './queries'
 import type { Product } from '../types'
+import type { ProductForEditing } from './adminProductRepository'
 import type { ProductFormValues } from '../adminSchema'
 
 /**
@@ -47,10 +48,12 @@ export function useAdminProducts(): UseQueryResult<readonly Product[], Error> {
  * by URL, so somebody arriving from a bookmark or a page refresh has no list to
  * read from.
  */
-export function useAdminProduct(id: string | undefined): UseQueryResult<Product | null, Error> {
+export function useAdminProduct(
+  id: string | undefined,
+): UseQueryResult<ProductForEditing | null, Error> {
   return useQuery({
     queryKey: adminProductKeys.detail(id ?? ''),
-    queryFn: () => api.getProduct(id ?? ''),
+    queryFn: () => api.getProductForEditing(id ?? ''),
     enabled: id !== undefined && id.length > 0,
     staleTime: 0,
   })
@@ -71,6 +74,10 @@ function useInvalidate() {
 
   return async () => {
     await queryClient.invalidateQueries({ queryKey: productKeys.all })
+    // A cake's flavour pairings are read through the library, so a save that
+    // changed which flavours a cake offers changes what the library screen's
+    // delete guard would count.
+    await queryClient.invalidateQueries({ queryKey: ['flavours'] })
     // A product carries its category's name and slug, so the two lists are not
     // independent — and the category screen shows nothing about products, but
     // its delete guard counts them.

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { LoadingFallback } from '@/components/feedback/LoadingBoundary'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useAdminCategories } from '@/features/categories/api/adminQueries'
+import { useAdminFlavours } from '@/features/flavours/api/adminQueries'
 import { emptyProductForm } from '@/features/products/adminSchema'
 import type { ProductFormValues } from '@/features/products/adminSchema'
 import { useCreateProduct } from '@/features/products/api/adminQueries'
@@ -16,6 +17,9 @@ import { resolveCategoryRef } from './productCategory'
 /** `/admin/products/new` — create a standard product. */
 export function AdminProductNewPage() {
   const categories = useAdminCategories()
+  // Loaded up front so the cake sections have their tick boxes the moment the
+  // kind of product is switched, rather than popping in a request later.
+  const flavours = useAdminFlavours()
   const create = useCreateProduct()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -37,17 +41,20 @@ export function AdminProductNewPage() {
     }
   }
 
-  if (categories.isPending) return <LoadingFallback label="Loading categories" />
+  if (categories.isPending || flavours.isPending) {
+    return <LoadingFallback label="Loading categories" />
+  }
 
-  if (categories.isError) {
+  if (categories.isError || flavours.isError) {
     return (
       <ErrorState
-        error={categories.error}
+        error={categories.error ?? flavours.error}
         title="Categories didn't load"
         description="A product has to be filed under a category, and the list of them could not be fetched."
         showHomeLink={false}
         onRetry={() => {
           void categories.refetch()
+          void flavours.refetch()
         }}
       />
     )
@@ -57,12 +64,13 @@ export function AdminProductNewPage() {
     <>
       <AdminPageHeader
         title="New product"
-        description="A standard product: one price, one stock count. Cakes with weights and flavours come later."
+        description="Pictures are added after the product exists — there is nothing to attach them to until then."
       />
 
       <ProductForm
         isNew
-        defaultValues={emptyProductForm()}
+        defaultValues={emptyProductForm('', flavours.data)}
+        flavourLibrary={flavours.data}
         categories={categories.data}
         submitting={create.isPending}
         error={error}

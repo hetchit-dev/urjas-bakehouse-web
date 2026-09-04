@@ -8,7 +8,7 @@ import { categoryFormSchema, defaultImageAlt, slugify } from '../../adminSchema'
 import type { CategoryFormValues } from '../../adminSchema'
 import type { Category } from '../../types'
 
-import './category-form-dialog.css'
+import '@/features/admin/components/admin-form.css'
 
 interface CategoryFormDialogProps {
   open: boolean
@@ -150,8 +150,7 @@ function CategoryFormBody({
 
   return (
     <form
-      className="category-form"
-      id="category-form"
+      className="admin-form"
       onSubmit={(event) => {
         void handleSubmit(event)
       }}
@@ -225,12 +224,12 @@ function CategoryFormBody({
       />
 
       {error ? (
-        <p className="category-form__error" role="alert">
+        <p className="admin-form__error" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="category-form__actions">
+      <div className="admin-form__actions">
         <Button variant="ghost" onClick={onClose} disabled={submitting}>
           Cancel
         </Button>

@@ -6,8 +6,17 @@ import { listAllRows } from '@/lib/appwrite/listAllRows'
 import { env } from '@/lib/env'
 
 import { toProduct } from '../schemas'
-import type { Product } from '../types'
+import type { Product, ProductFlavour, ProductVariant } from '../types'
 import type { ProductFormValues } from '../adminSchema'
+import { deleteAllProductImages } from './adminImageRepository'
+import {
+  deleteCakeRelations,
+  deriveBasePriceCents,
+  listFlavourLinksForProduct,
+  listVariantsForProduct,
+  saveFlavourLinks,
+  saveVariants,
+} from './adminCakeRelations'
 
 /**
  * Standard-product reads and writes for the admin panel.
@@ -48,6 +57,8 @@ function productsTable() {
  * silently clears a product's dietary tags.
  */
 function managedFields(values: ProductFormValues, category: CategoryRef) {
+  const isCake = values.type === 'cake'
+
   return {
     name: values.name,
     slug: values.slug,
@@ -57,12 +68,19 @@ function managedFields(values: ProductFormValues, category: CategoryRef) {
     categoryName: category.name,
     categorySlug: category.slug,
     sku: values.sku,
-    basePriceCents: values.price,
+    /*
+     * A cake advertises the cheapest weight it actually sells, so the shop's
+     * "From $48" is a price somebody can pay. The column stays populated either
+     * way, because it is required and because a listing sorts on it.
+     */
+    basePriceCents: isCake ? deriveBasePriceCents(values.offeredVariants) : values.priceCents,
     shortDescription: values.shortDescription,
     description: values.description,
     trackInventory: values.trackInventory,
-    stock: values.stock,
-    lowStockThreshold: values.lowStockThreshold,
+    // A cake's stock lives on its weights. Zeroing the product-level numbers
+    // keeps them from being mistaken for a second, contradicting count.
+    stock: isCake ? 0 : values.stockCount,
+    lowStockThreshold: isCake ? 0 : values.lowStockCount,
     ingredients: values.ingredients,
     allergens: values.allergens,
     servingInfo: values.servingInfo,
@@ -70,6 +88,8 @@ function managedFields(values: ProductFormValues, category: CategoryRef) {
     isActive: values.isActive,
     seoTitle: values.seoTitle,
     seoDescription: values.seoDescription,
+    allowsMessage: isCake && values.allowsMessage,
+    messageMaxLength: isCake && values.allowsMessage ? values.messageLength : 40,
   }
 }
 
@@ -117,9 +137,16 @@ export async function createProduct(
     data: {
       ...managedFields(values, category),
 
+      /*
+       * `type` is written once and never again. Turning a cake into a standard
+       * product would orphan its weights and flavours, and turning a standard
+       * product into a cake would leave it with no price; the editor shows the
+       * type as fixed text rather than a control for exactly that reason.
+       */
+      type: values.type,
+
       // Not on this form. Written once so the row holds no nulls, and left
       // alone by every subsequent update.
-      type: 'standard',
       currency: env.currency,
       badges: [],
       dietaryTags: [],
@@ -127,15 +154,28 @@ export async function createProduct(
       pickupInfo: '',
       isBestSeller: false,
       sortOrder: 0,
-      // Cake-only. A brownie has nowhere to pipe a message.
-      allowsMessage: false,
-      messageMaxLength: 40,
     },
   })
 
-  return toProduct(row)
+  const product = toProduct(row)
+
+  if (values.type === 'cake') {
+    await saveVariants(product.id, values.offeredVariants)
+    await saveFlavourLinks(product.id, values.offeredFlavours)
+  }
+
+  return product
 }
 
+/**
+ * Saves an edited product, and a cake's weights and flavours with it.
+ *
+ * There is no transaction — Appwrite has none — so the order matters. The
+ * product row goes first because everything else points at it, then the weights
+ * (which carry the price), then the flavours (which are additive). A save that
+ * fails partway leaves a coherent cake rather than a broken one, and the editor
+ * refetches so the admin sees what is actually stored.
+ */
 export async function updateProduct(
   id: string,
   values: ProductFormValues,
@@ -147,7 +187,63 @@ export async function updateProduct(
     data: managedFields(values, category),
   })
 
+  if (values.type === 'cake') {
+    await saveVariants(id, values.offeredVariants)
+    await saveFlavourLinks(id, values.offeredFlavours)
+
+    /*
+     * The advertised price is derived from the weights, and the weights were
+     * only just written. Re-deriving here rather than before means a weight
+     * whose creation failed cannot leave the product advertising a price it
+     * does not offer.
+     */
+    const stored = await listVariantsForProduct(id)
+    const sellable = stored.filter((variant) => variant.isActive)
+    const basePriceCents =
+      sellable.length === 0 ? 0 : Math.min(...sellable.map((variant) => variant.priceCents))
+
+    if (basePriceCents !== row.basePriceCents) {
+      const corrected = await getTables().updateRow({
+        ...productsTable(),
+        rowId: id,
+        data: { basePriceCents },
+      })
+      return toProduct(corrected)
+    }
+  }
+
   return toProduct(row)
+}
+
+/** A product with everything the editor needs, including inactive rows. */
+export interface ProductForEditing {
+  product: Product
+  variants: readonly ProductVariant[]
+  flavourLinks: readonly ProductFlavour[]
+}
+
+/**
+ * Loads a product for editing.
+ *
+ * Returns the **raw** variant and pairing rows rather than the storefront's
+ * resolved shapes, because the admin has to see what a customer does not: a
+ * weight that exists but is switched off, a pairing that is currently inactive.
+ * The storefront mappers drop both, correctly.
+ */
+export async function getProductForEditing(id: string): Promise<ProductForEditing | null> {
+  const product = await getProduct(id)
+  if (product === null) return null
+
+  if (product.type !== 'cake') {
+    return { product, variants: [], flavourLinks: [] }
+  }
+
+  const [variants, flavourLinks] = await Promise.all([
+    listVariantsForProduct(id),
+    listFlavourLinksForProduct(id),
+  ])
+
+  return { product, variants, flavourLinks }
 }
 
 /** Flips one boolean, leaving everything else alone. */
@@ -201,9 +297,10 @@ export async function countOrderLines(productId: string): Promise<number> {
  *
  * `product_images` rows belong to the product and nothing else, so they go with
  * it — otherwise the table accumulates rows pointing at an id that no longer
- * exists, and the images screen inherits a mess it did not make. The image
- * *files* are left in storage, for the same reason category images are: a file
- * another row might reference is not this function's to delete.
+ * exists. A cake's weights and flavour pairings go the same way, and safely:
+ * deletion only gets this far once nothing has ever been ordered, so there is
+ * no history to preserve. The image *files* are handled by the image manager,
+ * which owns their whole lifecycle.
  */
 export async function deleteProduct(id: string): Promise<void> {
   const orderLines = await countOrderLines(id)
@@ -211,24 +308,10 @@ export async function deleteProduct(id: string): Promise<void> {
     throw new ProductSoldError(orderLines)
   }
 
-  const images = await listAllRows(appwriteConfig.tables.productImages, [
-    Query.equal('productId', id),
-  ])
-
-  // `listAllRows` returns `unknown[]` on purpose — a row is not typed until a
-  // schema has parsed it. Only the id is needed here, so it is read and
-  // narrowed rather than parsing rows that are about to be deleted.
-  for (const image of images) {
-    const rowId = (image as { $id?: unknown }).$id
-    if (typeof rowId !== 'string') continue
-
-    await getTables().deleteRow({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.tables.productImages,
-      rowId,
-    })
-  }
-
+  // Rows *and* the files behind them: nothing else references a product's
+  // photography, so leaving the files would grow the bucket forever.
+  await deleteAllProductImages(id)
+  await deleteCakeRelations(id)
   await getTables().deleteRow({ ...productsTable(), rowId: id })
 }
 

@@ -1,10 +1,14 @@
-.category-form {
+/* Layout shared by the small admin dialogs — the category and flavour forms.
+   The product editor has its own, because a seventeen-field page is a different
+   shape from a four-field dialog. */
+
+.admin-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.category-form__error {
+.admin-form__error {
   margin: 0;
   padding: var(--space-3);
   background-color: var(--color-danger-surface);
@@ -14,10 +18,10 @@
   font-size: var(--text-sm);
 }
 
-/* The form owns its own actions rather than using the Modal footer: the submit
-   button has to be inside the <form> to submit it, and a footer button wired up
-   with a form attribute is one more thing to get wrong. */
-.category-form__actions {
+/* The form owns its actions rather than using the Modal footer: a submit button
+   has to be inside the <form> to submit it, and wiring one up from outside with
+   a `form` attribute is one more thing to get wrong. */
+.admin-form__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -26,12 +30,12 @@
   border-top: var(--border-hairline);
 }
 
-.category-form__actions > * {
+.admin-form__actions > * {
   flex: 1;
 }
 
 @media (min-width: 480px) {
-  .category-form__actions > * {
+  .admin-form__actions > * {
     flex: none;
   }
 }

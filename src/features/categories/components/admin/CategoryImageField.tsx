@@ -4,21 +4,13 @@ import { ContentImage } from '@/components/media'
 import { Button, Input } from '@/components/ui'
 import { imageTransformsEnabled } from '@/lib/appwrite/imageUrl'
 import {
-  CATEGORY_IMAGE_MAX_BYTES,
-  CATEGORY_IMAGE_TYPES,
-  uploadCategoryImage,
-} from '../../api/adminCategoryRepository'
+  COMFORTABLE_BYTES,
+  IMAGE_MAX_BYTES,
+  IMAGE_MIME_TYPES,
+  uploadImage,
+} from '@/lib/appwrite/uploadImage'
 
 import './category-image-field.css'
-
-/**
- * Above this, a picture is worth a word of warning — not a refusal.
- *
- * It is not the bucket's limit, which is ten times larger. It is roughly where
- * a single image starts to dominate the page weight on a phone, given that the
- * free plan serves the original bytes.
- */
-const COMFORTABLE_BYTES = 300_000
 
 interface CategoryImageFieldProps {
   fileId: string
@@ -96,7 +88,8 @@ export function CategoryImageField({
     setUploading(true)
 
     try {
-      onFileIdChange(await uploadCategoryImage(file))
+      // `cont-` marks this as content imagery inside the one shared bucket.
+      onFileIdChange(await uploadImage('cont', file))
 
       if (!imageTransformsEnabled && file.size > COMFORTABLE_BYTES) {
         setSizeWarning(
@@ -144,7 +137,7 @@ export function CategoryImageField({
           id={inputId}
           type="file"
           className="category-image-field__file"
-          accept={CATEGORY_IMAGE_TYPES.join(',')}
+          accept={IMAGE_MIME_TYPES.join(',')}
           disabled={disabled || uploading}
           onChange={(event) => {
             void handleFile(event.target.files?.[0])
@@ -172,7 +165,7 @@ export function CategoryImageField({
       </div>
 
       <p className="category-image-field__hint">
-        JPG, PNG, WebP or AVIF, up to {String(CATEGORY_IMAGE_MAX_BYTES / 1_000_000)} MB.
+        JPG, PNG, WebP or AVIF, up to {String(IMAGE_MAX_BYTES / 1_000_000)} MB.
         {imageTransformsEnabled
           ? ' Customers are served a version scaled to their screen.'
           : ' Customers are served this exact file — resizing needs a paid Appwrite plan — so please upload it close to the size it will be shown at.'}

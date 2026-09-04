@@ -1,0 +1,95 @@
+/* The weight and flavour grids on the cake editor. A table because that is what
+   they are — a row per option, a column per property — and because the header
+   cells then name every input for a screen reader without a label each. */
+
+.cake-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-x: auto;
+}
+
+.cake-rows__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.cake-rows__caption {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.cake-rows__table th[scope='col'] {
+  padding: var(--space-2);
+  border-bottom: var(--border-hairline);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cake-rows__table td,
+.cake-rows__table th[scope='row'] {
+  padding: var(--space-2);
+  border-bottom: var(--border-hairline);
+  vertical-align: middle;
+}
+
+.cake-rows__weight,
+.cake-rows__flavour {
+  color: var(--color-text-strong);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cake-rows__retired {
+  color: var(--color-text-subtle);
+  font-weight: var(--weight-regular);
+}
+
+/* An offered row is tinted, so the ones in play are visible at a glance rather
+   than only by reading eight checkboxes. */
+.cake-rows__row--on {
+  background-color: color-mix(in srgb, var(--color-pink-wall) 20%, transparent);
+}
+
+.cake-rows__table input[type='checkbox'],
+.cake-rows__table input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.cake-rows__table input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.cake-rows__error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-danger-surface);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.cake-rows__empty {
+  margin: 0;
+  padding: var(--space-4);
+  background-color: var(--color-warning-surface);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}

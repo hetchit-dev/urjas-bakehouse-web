@@ -75,3 +75,39 @@ export async function listAllRows(
     }
   }
 }
+
+/**
+ * Renumbers a set of rows so their `sortOrder` runs `0…n-1` in the order given.
+ *
+ * Shared by every admin list that can be reordered — categories, cake flavours,
+ * and the per-cake weight tiers — because they all had the same two problems.
+ *
+ * Swapping two neighbours' values would be fewer writes, but only works if the
+ * existing numbers are already distinct and contiguous, and nothing guarantees
+ * that: rows created in the Appwrite console all arrive with the same
+ * `sortOrder`, or with none at all. Renumbering is idempotent and self-healing —
+ * run it once over a list of duplicates and they are duplicates no longer.
+ *
+ * Only rows whose position actually changed are written, and sequentially
+ * rather than in parallel: a handful of rows is not worth a burst of concurrent
+ * writes against a rate-limited API, and an ordered failure leaves a state that
+ * is easier to reason about.
+ */
+export async function renumberRows(
+  tableId: string,
+  orderedIds: readonly string[],
+  currentSortOrder: ReadonlyMap<string, number>,
+): Promise<void> {
+  const tables = getTables()
+
+  for (const [index, id] of orderedIds.entries()) {
+    if (currentSortOrder.get(id) === index) continue
+
+    await tables.updateRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId,
+      rowId: id,
+      data: { sortOrder: index },
+    })
+  }
+}

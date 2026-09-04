@@ -6,6 +6,7 @@ import {
   DocumentIcon,
   GridIcon,
   ReceiptIcon,
+  SparkleIcon,
   SettingsIcon,
   TagIcon,
 } from '@/components/icons'
@@ -79,6 +80,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         to: '/admin/categories',
         icon: TagIcon,
         description: 'How the shop is grouped',
+      },
+      {
+        label: 'Flavours',
+        to: '/admin/flavours',
+        icon: SparkleIcon,
+        description: 'The shared cake-flavour library',
       },
       {
         label: 'Inventory',

@@ -55,6 +55,9 @@ lives* — **never record the value itself**.
 | Customer authentication | ☑ | Signup, login, logout, session restore, forgot/reset password. `AuthProvider` + `RequireAuth`. Verified end to end against the live project. |
 | Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
 | Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
+| Admin cake products | ☑ | Weight tiers with their own price, SKU, stock and switch; per-cake flavour pairings with their own surcharge and default; the piped-message settings. No two cakes are forced to match. |
+| Admin cake flavour library | ☑ | `/admin/flavours`. Create, edit, retire, reorder, delete guarded by usage. |
+| Admin product images | ☑ | Upload with progress, preview, required alt text, primary picture, ordering, delete (row and file). Placeholder fallback kept. |
 | Admin product management (standard) | ☑ | List with search and URL-backed filters, create, edit, show/hide, feature/unfeature, delete guarded by order history. React Hook Form + Zod. Cake fields deliberately absent. |
 | Admin category management | ☑ | List, create, edit, show/hide, reorder, delete. Image upload with required alt text, verified end to end against the live bucket. Deletion refused while products reference the category. |
 | Admin application shell | ☑ | Sidebar, header, mobile drawer, responsive content shell; seven sections routed and lazily loaded. `DataTable` and `StatusBadge` added to the design system. **No CRUD** — every section says so and lists what it will do. |

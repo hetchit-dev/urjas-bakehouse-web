@@ -1010,7 +1010,75 @@ one column rather than resubmitting the form, so it cannot save half-finished ed
 the dialog. Deleting an unsold product takes its `product_images` rows with it; the image *files*
 stay in storage, for the same reason category images do.
 
-### 13.7 Shared pieces this screen added
+### 13.7 Cake products, and the flavour library
+
+**Flavours are a library, pairings are not.** "Belgian Chocolate" is one thing the bakehouse
+makes, defined once at `/admin/flavours` and offered by whichever cakes want it — storing the
+name per cake would mean renaming it in six places and getting it wrong in one. What is *not*
+shared is the pairing: `product_flavours` carries the surcharge, the default flag and the active
+flag, because pistachio may add $4 to a small cake and $8 to a large one. **Nothing forces two
+cakes to offer the same flavours, or the same prices for them.**
+
+**All eight weights are always on screen; none is assumed.** The tick box is what turns a row
+into a `product_variants` row, so a cake offering only 1 kg and 2 kg is the normal case rather
+than a special one. Each weight carries its own typed price — a 2 kg cake is not twice the price
+of a 1 kg one, the ingredients scale and the labour does not — and there is deliberately no
+"calculate from" control, which would be wrong more often than right and quietly so. The rows
+stay mounted when unticked, so what was typed survives a change of mind and React Hook Form is
+not rebuilding a field array on every click.
+
+**The advertised price is derived, not typed.** A cake's `basePriceCents` is the cheapest weight
+that is actually available, so the shop's "From $48" is a price somebody can pay. It is
+re-derived *after* the weights are written, so a weight whose save failed cannot leave the
+product advertising a price it does not offer.
+
+**The kind of product is fixed after creation.** Turning a cake into a standard product would
+orphan its weights and flavours; the reverse would leave it with no price. Neither is a thing to
+do by accident from a dropdown, so the editor shows the kind as text and says why.
+
+**Un-offering a weight does not always delete it.** One that has never been ordered is deleted;
+one that appears on an order is kept and switched off, because `order_items` stores the
+`variantId` alongside its snapshot and deleting the row would leave that pointing at nothing.
+Since the storefront only offers active variants, deactivating removes it from sale just as
+completely, with the history intact. The same rule applies to flavour pairings.
+
+**There is no transaction.** Appwrite has none, so saving a cake is a product write followed by
+variant and flavour writes. The order is chosen so a partial failure leaves something coherent —
+product first (everything points at it), then weights (which carry the price), then flavours
+(which are additive) — and the editor refetches, so what the admin sees afterwards is what is
+actually stored rather than what they typed. This is stated in the code rather than hidden.
+
+### 13.8 Product images
+
+**Reading is public, writing is admin.** The `bakehouse-media` bucket and the `product_images`
+table are both `read("any")` with create, update and delete granted to `Team:admins` alone,
+enforced by Appwrite on every request. A shop whose photographs 403 is not a shop; an upload from
+a customer's browser is refused regardless of what any component allows. Full table in
+APPWRITE_SETUP §7.5.
+
+**The placeholder system stays, deliberately.** Most products have no photography yet and some
+may never get any. `AppImage` keeps falling back to the branded placeholder when a product has no
+images *or* when an image fails to load, and the manager's empty state says so plainly rather
+than implying something is broken.
+
+**Alt text is asked for before the file, not after.** The field sits above the picker and the
+upload is refused without it. Alt text collected afterwards is alt text written to dismiss a
+warning; asked for first, while the person still has the picture in mind, it describes what the
+picture shows. A product photograph is never decorative — it is often the only thing
+distinguishing two cakes. The database agrees: `product_images.alt` is a required column, and a
+row without it is refused with a 400.
+
+**Rows and files are deleted together, row first.** Every file was uploaded by this module and is
+referenced by exactly one row, so leaving files behind would grow the bucket forever on a
+two-gigabyte plan. The row goes first because a row pointing at a missing file renders as a
+broken image, while a file with no row is a few kilobytes nobody sees — if only one can succeed,
+that is the one to be left with. Deleting the primary promotes the next image, so a product with
+photography never falls back to the placeholder because the marked one was the one removed.
+
+This is the opposite of the category image field, which leaves files alone. There the id is a
+value in a form somebody could have pasted; here this module owns the whole lifecycle.
+
+### 13.9 Shared pieces this screen added
 
 - **`useDialogBehavior`** — the focus trap, Escape, scroll lock and focus return
   extracted from `Drawer`. Two hand-rolled focus traps is two chances to get one
@@ -1022,7 +1090,7 @@ stay in storage, for the same reason category images do.
 - **`lib/forms/fieldErrors`** — `fieldErrors` and `errorProp` moved out of the
   auth feature, which is not their owner.
 
-### 13.8 Still to build
+### 13.10 Still to build
 
 - **Dashboard:** KPI cards (total orders, new, preparing, ready for pickup, today's revenue,
   low-stock count) and a recent-orders table. KPIs come from a `admin-metrics` query
@@ -1031,12 +1099,6 @@ stay in storage, for the same reason category images do.
   customer contact, pickup slot, and a status transition control that enforces the legal
   lifecycle (no jumping from `pending_payment` to `completed`). Every transition writes an
   audit entry.
-- **Products — cake editor:** the **Flavours & Weights** tab, a repeatable grid (weight, price,
-  SKU, stock, active toggle) writing to `product_variants` / `product_flavours`, plus the
-  piped-message settings. The standard-product editor is built (§13.6); this is what it stops
-  short of.
-- **Products — images:** the **Images** tab. `product_images` rows, upload, reordering, choosing
-  the primary. The standard editor manages no images today.
 - **Customers, Content, Settings:** CRUD over the corresponding collections.
 - Admin forms are zod-validated with the same schemas the storefront uses to read the data,
   so a malformed product cannot be saved.

@@ -21,6 +21,8 @@ import { defaultImageAlt } from '@/features/categories/adminSchema'
 import type { Category } from '@/features/categories/types'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
+import { ReorderControls } from '../components/ReorderControls'
+import { moveInList } from '../components/moveInList'
 
 import './admin-categories.css'
 
@@ -114,16 +116,8 @@ export function AdminCategoriesPage() {
   }
 
   async function handleMove(index: number, direction: -1 | 1) {
-    const target = index + direction
-    if (target < 0 || target >= rows.length) return
-
-    const next = [...rows]
-    const moved = next[index]
-    const displaced = next[target]
-    if (!moved || !displaced) return
-
-    next[index] = displaced
-    next[target] = moved
+    const next = moveInList(rows, index, direction)
+    if (next === null) return
 
     setActionError(null)
     try {
@@ -224,31 +218,15 @@ export function AdminCategoriesPage() {
         const index = rows.indexOf(category)
 
         return (
-          <div className="admin-categories__order">
-            <button
-              type="button"
-              className="admin-categories__move"
-              disabled={index === 0 || busy}
-              aria-label={`Move ${category.name} up`}
-              onClick={() => {
-                void handleMove(index, -1)
-              }}
-            >
-              ↑
-            </button>
-            <span className="admin-categories__position">{index + 1}</span>
-            <button
-              type="button"
-              className="admin-categories__move"
-              disabled={index === rows.length - 1 || busy}
-              aria-label={`Move ${category.name} down`}
-              onClick={() => {
-                void handleMove(index, 1)
-              }}
-            >
-              ↓
-            </button>
-          </div>
+          <ReorderControls
+            index={index}
+            total={rows.length}
+            label={category.name}
+            disabled={busy}
+            onMove={(direction) => {
+              void handleMove(index, direction)
+            }}
+          />
         )
       },
     },

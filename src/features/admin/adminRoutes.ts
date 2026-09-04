@@ -58,6 +58,13 @@ export const adminRoutes: RouteObject[] = [
     },
   },
   {
+    path: 'flavours',
+    lazy: async () => {
+      const { AdminFlavoursPage } = await import('./pages/AdminFlavoursPage')
+      return { Component: AdminFlavoursPage }
+    },
+  },
+  {
     path: 'inventory',
     lazy: async () => {
       const { AdminInventoryPage } = await import('./pages/AdminInventoryPage')

@@ -821,7 +821,57 @@ On a plan that allows several buckets, create them, set
 effect with **no code change**. Existing files would need to be moved by hand, which is the real
 reason to decide before uploading a large library.
 
-### 7.5 Image transformations are blocked on the free plan
+### 7.5 Who may upload, and who may look
+
+Both the bucket and the `product_images` table carry the same shape of permission, and both were
+read back from the live project on 2026-09-03 rather than taken from the provisioning script:
+
+| Resource                    | Read  | Create / Update / Delete |
+| --------------------------- | ----- | ------------------------ |
+| `bakehouse-media` bucket    | `Any` | `Team → admins`          |
+| `product_images` table      | `Any` | `Team → admins`          |
+| `products`, `categories`, `cake_flavours`, `product_variants`, `product_flavours` | `Any` | `Team → admins` |
+
+That is the whole authorisation story for images, and it is enforced by Appwrite on every
+request:
+
+- **Customers and signed-out visitors can read every product image.** They have to — a shop
+  whose photographs 403 is not a shop. `Read = Any` on both the bucket and the table is
+  deliberate, not an oversight.
+- **Only a confirmed member of the `admins` team can upload, replace or delete.** Verified by
+  attempt: a signed-in non-admin is refused `401 user_unauthorized` on these tables, and the
+  same applies to the bucket. The admin panel's own checks are conveniences; this is the control.
+- **`fileSecurity` is off**, so files carry no per-file permissions and the bucket's rules apply
+  to all of them uniformly. Upload code must **not** pass a `permissions` array — it would be
+  ignored, and would imply a per-file rule that does not exist.
+
+**File ids carry a role prefix**, because one bucket holds everything: `prod-` for product
+photography, `cont-` for category and editorial imagery, `brand-` for the logo and favicon.
+Appwrite caps an id at 36 characters, and the panel generates `<role>-<24 hex characters>` — 29
+characters, with room to spare.
+
+**The bucket's own limits**, which it enforces regardless of what any form checks first:
+
+| Setting | Value |
+| --- | --- |
+| Maximum file size | 10 MB |
+| Allowed extensions | `jpg`, `jpeg`, `png`, `webp`, `avif`, `svg`, `ico` |
+| Encryption | On |
+| Antivirus | On |
+| Compression | None |
+
+A disallowed extension is refused with `400 storage_file_type_unsupported` — verified by
+attempting to upload a `.txt`. The admin forms check type and size before sending, purely so
+nobody learns the limit after a nine-megabyte upload.
+
+**The placeholder system is not going away.** `AppImage` falls back to the branded placeholder
+whenever a product has no images, or an image fails to load. Most products have no photography
+yet and some may never get any; the image manager adds a way to replace that fallback, not a
+requirement to. See IMPLEMENTATION_PLAN §13.9.
+
+---
+
+### 7.6 Image transformations are blocked on the free plan
 
 Appwrite serves a stored image two ways:
 
@@ -857,7 +907,7 @@ required — no code, no re-upload.
 
 ---
 
-### 7.6 If a differently-named bucket already exists
+### 7.7 If a differently-named bucket already exists
 
 On the free plan the single slot may already be taken by a bucket from the older three-bucket
 plan. `npm run appwrite:setup` detects this and stops rather than failing on the quota. Two ways
@@ -1245,7 +1295,7 @@ Verified against this project on 2026-09-02, and 2026-09-03 for image transforma
 | **Databases**           | **1**              | The single `bakehouse` database holds all 17 tables. No dev/prod split inside one project — use a second project for staging. |
 | **Buckets**             | **1**              | §7. One `bakehouse-media` bucket, roles distinguished by file-id prefix.                                                      |
 | **Tables per database** | Not hit — 17 exist | —                                                                                                                             |
-| **Image transformations** | **Blocked**      | §7.5. `/preview` returns 403 for everyone; the app serves originals through `/view` and emits no `srcSet`. |
+| **Image transformations** | **Blocked**      | §7.6. `/preview` returns 403 for everyone; the app serves originals through `/view` and emits no `srcSet`. |
 
 Not yet verified, and worth confirming in the console before relying on them:
 

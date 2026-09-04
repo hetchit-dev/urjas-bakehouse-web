@@ -7,6 +7,7 @@ import { LoadingFallback } from '@/components/feedback/LoadingBoundary'
 import { Button, ConfirmDialog, StatusBadge } from '@/components/ui'
 import { buttonClassName } from '@/components/ui/buttonStyles'
 import { useAdminCategories } from '@/features/categories/api/adminQueries'
+import { useAdminFlavours } from '@/features/flavours/api/adminQueries'
 import { productToFormInput } from '@/features/products/adminSchema'
 import type { ProductFormValues } from '@/features/products/adminSchema'
 import {
@@ -18,6 +19,7 @@ import {
 } from '@/features/products/api/adminQueries'
 import { toProductErrorMessage } from '@/features/products/api/adminProductRepository'
 import { ProductForm } from '@/features/products/components/admin/ProductForm'
+import { ProductImageManager } from '@/features/products/components/admin/ProductImageManager'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
 import { resolveCategoryRef } from './productCategory'
@@ -40,6 +42,9 @@ export function AdminProductEditPage() {
   const { productId } = useParams<{ productId: string }>()
   const product = useAdminProduct(productId)
   const categories = useAdminCategories()
+  // The whole library, so every flavour appears with a tick box rather than
+  // only the ones this cake already offers.
+  const flavours = useAdminFlavours()
   const update = useUpdateProduct()
   const setFlag = useSetProductFlag()
   const remove = useDeleteProduct()
@@ -95,20 +100,21 @@ export function AdminProductEditPage() {
     }
   }
 
-  if (product.isPending || categories.isPending) {
+  if (product.isPending || categories.isPending || flavours.isPending) {
     return <LoadingFallback label="Loading the product" />
   }
 
-  if (product.isError || categories.isError) {
+  if (product.isError || categories.isError || flavours.isError) {
     return (
       <ErrorState
-        error={product.error ?? categories.error}
+        error={product.error ?? categories.error ?? flavours.error}
         title="This didn't load"
         description="The product could not be fetched. Nothing has been changed."
         showHomeLink={false}
         onRetry={() => {
           void product.refetch()
           void categories.refetch()
+          void flavours.refetch()
         }}
       />
     )
@@ -132,7 +138,7 @@ export function AdminProductEditPage() {
     )
   }
 
-  const saved = product.data
+  const { product: saved, variants, flavourLinks } = product.data
   const deleteBlocked = (orderLines.data ?? 0) > 0
 
   return (
@@ -163,14 +169,26 @@ export function AdminProductEditPage() {
          * away whatever somebody was in the middle of typing.
          */
         key={saved.id}
-        defaultValues={productToFormInput({ ...saved, priceCents: saved.priceCents })}
+        defaultValues={productToFormInput(saved, {
+          variants,
+          flavourLibrary: flavours.data,
+          productFlavours: flavourLinks,
+        })}
         categories={categories.data}
+        flavourLibrary={flavours.data}
         submitting={update.isPending}
         error={error}
         submitLabel="Save changes"
         cancelTo="/admin/products"
         onSubmit={handleSubmit}
       />
+
+      {/*
+        Below the form and saved independently: photography is managed
+        immediately rather than pending a Save, because an upload has already
+        happened by the time the button would be pressed.
+      */}
+      <ProductImageManager productId={saved.id} productName={saved.name} />
 
       <section className="admin-product-edit__danger" aria-labelledby="delete-heading">
         <h2 id="delete-heading" className="admin-product-edit__danger-heading">

@@ -1,8 +1,8 @@
 import { AppwriteException, ID, Query } from 'appwrite'
 
-import { getStorage, getTables } from '@/lib/appwrite/client'
+import { getTables } from '@/lib/appwrite/client'
 import { appwriteConfig } from '@/lib/appwrite/config'
-import { listAllRows } from '@/lib/appwrite/listAllRows'
+import { listAllRows, renumberRows } from '@/lib/appwrite/listAllRows'
 import { toCategory } from '@/features/products/schemas'
 
 import type { Category } from '../types'
@@ -35,8 +35,6 @@ import type { Category } from '../types'
  * the table-level grant is the whole story, and `createRow` must not send a
  * `permissions` array.
  */
-
-const CATEGORY_FILE_PREFIX = 'cont'
 
 export interface CategoryWrite {
   name: string
@@ -125,31 +123,15 @@ export async function setCategoryActive(id: string, isActive: boolean): Promise<
   return toCategory(row)
 }
 
-/**
- * Renumbers the list so that positions are `0…n-1` in the order given.
- *
- * Swapping two neighbours' values would be fewer writes, but only works if the
- * existing numbers are already distinct and contiguous — and nothing guarantees
- * that, since rows created in the Appwrite console all arrive with the same
- * `sortOrder`. Renumbering is idempotent and self-healing: run it once on a
- * list of duplicates and they are duplicates no longer.
- *
- * Only rows whose position actually changed are written.
- */
+/** Renumbers the list to the order given. See `renumberRows`. */
 export async function reorderCategories(orderedIds: readonly string[]): Promise<void> {
   const current = await listAllCategories()
-  const bySortOrder = new Map(current.map((category) => [category.id, category.sortOrder]))
 
-  const writes = orderedIds
-    .map((id, index) => ({ id, index }))
-    .filter(({ id, index }) => bySortOrder.get(id) !== index)
-
-  // Sequential rather than parallel: six categories is not worth a burst of
-  // concurrent writes against a rate-limited API, and an ordered failure leaves
-  // a state that is easier to reason about.
-  for (const { id, index } of writes) {
-    await getTables().updateRow({ ...table(), rowId: id, data: { sortOrder: index } })
-  }
+  await renumberRows(
+    appwriteConfig.tables.categories,
+    orderedIds,
+    new Map(current.map((category) => [category.id, category.sortOrder])),
+  )
 }
 
 /**
@@ -206,45 +188,6 @@ export class CategoryInUseError extends Error {
     this.name = 'CategoryInUseError'
     this.productCount = productCount
   }
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Images                                                                    */
-/* -------------------------------------------------------------------------- */
-
-/** What the bucket accepts, and what a category tile can actually display. */
-export const CATEGORY_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
-export const CATEGORY_IMAGE_MAX_BYTES = 10_000_000
-
-/**
- * Uploads a category image and returns its file id.
- *
- * The id is prefixed `cont-` because the free plan allows one bucket, so
- * product, content and brand files share it and the prefix is what tells them
- * apart. See docs/APPWRITE_SETUP.md §7.
- *
- * Type and size are checked before the request as a courtesy — the bucket
- * enforces both, but a rejection that arrives after a 9MB upload is a poor way
- * to learn the limit.
- */
-export async function uploadCategoryImage(file: File): Promise<string> {
-  if (!CATEGORY_IMAGE_TYPES.includes(file.type)) {
-    throw new Error('Choose a JPG, PNG, WebP or AVIF image.')
-  }
-
-  if (file.size > CATEGORY_IMAGE_MAX_BYTES) {
-    throw new Error('That image is larger than 10 MB. Please use a smaller file.')
-  }
-
-  const fileId = `${CATEGORY_FILE_PREFIX}-${crypto.randomUUID().replaceAll('-', '').slice(0, 24)}`
-
-  const created = await getStorage().createFile({
-    bucketId: appwriteConfig.buckets.contentImages,
-    fileId,
-    file,
-  })
-
-  return created.$id
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from 'react-router-dom'
 
@@ -8,8 +8,11 @@ import { slugify } from '@/features/categories/adminSchema'
 import type { Category } from '@/features/categories/types'
 import { env } from '@/lib/env'
 
+import type { CakeFlavour } from '../../types'
 import { productFormSchema } from '../../adminSchema'
 import type { ProductFormInput, ProductFormValues } from '../../adminSchema'
+import { CakeFlavourRows } from './CakeFlavourRows'
+import { CakeWeightRows } from './CakeWeightRows'
 
 import './product-form.css'
 
@@ -23,6 +26,8 @@ interface ProductFormProps {
   /** `true` while creating, so the web address follows the name as it is typed. */
   isNew: boolean
   cancelTo: string
+  /** The whole cake-flavour library. Only read when the product is a cake. */
+  flavourLibrary: readonly CakeFlavour[]
 }
 
 /**
@@ -62,6 +67,7 @@ export function ProductForm({
   submitLabel,
   isNew,
   cancelTo,
+  flavourLibrary,
 }: ProductFormProps) {
   /*
    * Once the web address has been touched it stops following the name, and it
@@ -71,17 +77,19 @@ export function ProductForm({
    */
   const [slugLocked, setSlugLocked] = useState(!isNew)
 
+  const form = useForm<ProductFormInput, unknown, ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues,
+    mode: 'onBlur',
+  })
+
   const {
     register,
     handleSubmit,
     setValue,
     control,
     formState: { errors },
-  } = useForm<ProductFormInput, unknown, ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
-    defaultValues,
-    mode: 'onBlur',
-  })
+  } = form
 
   /*
    * `useWatch` rather than the `watch()` returned by `useForm`: watch cannot be
@@ -92,6 +100,18 @@ export function ProductForm({
    */
   const trackInventory = useWatch({ control, name: 'trackInventory' })
   const slugPreview = useWatch({ control, name: 'slug' })
+  const productType = useWatch({ control, name: 'type' })
+  const allowsMessage = useWatch({ control, name: 'allowsMessage' })
+
+  const isCake = productType === 'cake'
+
+  /*
+   * Zod reports array-item problems at `variants.3.price`, which React Hook
+   * Form nests. Flattening them to `{ 3: message }` lets each row render its
+   * own message without every row needing to know the error shape.
+   */
+  const variantPriceErrors = indexedErrors(errors.variants)
+  const flavourDeltaErrors = indexedErrors(errors.flavours, 'priceDelta')
 
   if (categories.length === 0) {
     return (
@@ -109,17 +129,42 @@ export function ProductForm({
   }
 
   return (
-    <form
-      className="product-form"
-      noValidate
-      onSubmit={(event) => {
-        void handleSubmit(async (values) => {
-          await onSubmit(values)
-        })(event)
-      }}
-    >
+    <FormProvider {...form}>
+      <form
+        className="product-form"
+        noValidate
+        onSubmit={(event) => {
+          void handleSubmit(async (values) => {
+            await onSubmit(values)
+          })(event)
+        }}
+      >
       <fieldset className="product-form__group" disabled={submitting}>
         <legend className="product-form__legend">Basics</legend>
+
+        {/*
+          The kind of product is chosen once and then shown as fixed text.
+          Turning a cake into a standard product would orphan its weights and
+          flavours; turning a standard product into a cake would leave it with
+          no price. Neither is a thing to do by accident from a dropdown, and
+          both are better served by creating the right kind and moving on.
+        */}
+        {isNew ? (
+          <Select label="Kind of product" required {...register('type')}>
+            <option value="standard">Standard — one price, one stock count</option>
+            <option value="cake">Cake — customer chooses a weight and a flavour</option>
+          </Select>
+        ) : (
+          <p className="product-form__fixed">
+            <span className="product-form__fixed-label">Kind of product</span>
+            <span className="product-form__fixed-value">
+              {isCake ? 'Cake — weights and flavours' : 'Standard — one price, one stock count'}
+            </span>
+            <span className="product-form__fixed-note">
+              This cannot be changed after the product is created.
+            </span>
+          </p>
+        )}
 
         <Input
           label="Name"
@@ -193,22 +238,26 @@ export function ProductForm({
       </fieldset>
 
       <fieldset className="product-form__group" disabled={submitting}>
-        <legend className="product-form__legend">Price and stock</legend>
+        <legend className="product-form__legend">
+          {isCake ? 'Weights and prices' : 'Price and stock'}
+        </legend>
 
         <div className="product-form__row">
-          <Input
-            label={`Price (${env.currency})`}
-            required
-            inputMode="decimal"
-            placeholder="12.50"
-            /* Dollars in, cents stored. The schema does the conversion, so the
-               field never holds a value in a unit nobody types in. */
-            {...register('price')}
-            {...(errors.price?.message !== undefined ? { error: errors.price.message } : {})}
-          />
+          {isCake ? null : (
+            <Input
+              label={`Price (${env.currency})`}
+              required
+              inputMode="decimal"
+              placeholder="12.50"
+              /* Dollars in, cents stored. The schema does the conversion, so
+                 the field never holds a value in a unit nobody types in. */
+              {...register('price')}
+              {...(errors.price?.message !== undefined ? { error: errors.price.message } : {})}
+            />
+          )}
 
           <Input
-            label="SKU"
+            label={isCake ? 'SKU for the cake overall' : 'SKU'}
             optional
             hint="Your own code for this product, if you use one."
             {...register('sku')}
@@ -217,32 +266,86 @@ export function ProductForm({
         </div>
 
         <Checkbox
-          label="Track stock for this product"
-          description="With this off, the product is always shown as available and the numbers below are ignored. Right for something baked to order."
+          label={isCake ? 'Track stock per weight' : 'Track stock for this product'}
+          description={
+            isCake
+              ? 'With this off, every weight is always shown as available. Right for cakes baked to order.'
+              : 'With this off, the product is always shown as available and the numbers below are ignored. Right for something baked to order.'
+          }
           {...register('trackInventory')}
         />
 
-        <div className="product-form__row">
-          <Input
-            label="Stock on hand"
-            inputMode="numeric"
-            disabled={!trackInventory}
-            {...register('stock')}
-            {...(errors.stock?.message !== undefined ? { error: errors.stock.message } : {})}
+        {isCake ? (
+          <CakeWeightRows
+            disabled={submitting}
+            trackStock={trackInventory}
+            priceErrors={variantPriceErrors}
+            {...(typeof errors.variants?.message === 'string'
+              ? { groupError: errors.variants.message }
+              : {})}
+          />
+        ) : (
+          <div className="product-form__row">
+            <Input
+              label="Stock on hand"
+              inputMode="numeric"
+              disabled={!trackInventory}
+              {...register('stock')}
+              {...(errors.stock?.message !== undefined ? { error: errors.stock.message } : {})}
+            />
+
+            <Input
+              label="Low-stock threshold"
+              inputMode="numeric"
+              disabled={!trackInventory}
+              hint="At or below this, the shop shows “Only a few left”."
+              {...register('lowStockThreshold')}
+              {...(errors.lowStockThreshold?.message !== undefined
+                ? { error: errors.lowStockThreshold.message }
+                : {})}
+            />
+          </div>
+        )}
+      </fieldset>
+
+      {isCake ? (
+        <fieldset className="product-form__group" disabled={submitting}>
+          <legend className="product-form__legend">Flavours</legend>
+
+          <CakeFlavourRows
+            library={flavourLibrary}
+            disabled={submitting}
+            deltaErrors={flavourDeltaErrors}
+            currency={env.currency}
+            {...(typeof errors.flavours?.message === 'string'
+              ? { groupError: errors.flavours.message }
+              : {})}
+          />
+        </fieldset>
+      ) : null}
+
+      {isCake ? (
+        <fieldset className="product-form__group" disabled={submitting}>
+          <legend className="product-form__legend">Message on the cake</legend>
+
+          <Checkbox
+            label="Let customers add a short message"
+            description="Piped onto the cake — “Happy Birthday Aanya”. Leave off for a cake with nowhere to put one."
+            {...register('allowsMessage')}
           />
 
           <Input
-            label="Low-stock threshold"
+            label="Longest message"
             inputMode="numeric"
-            disabled={!trackInventory}
-            hint="At or below this, the shop shows “Only a few left”."
-            {...register('lowStockThreshold')}
-            {...(errors.lowStockThreshold?.message !== undefined
-              ? { error: errors.lowStockThreshold.message }
+            disabled={!allowsMessage}
+            hint="Characters. Set what the bakehouse can actually pipe, not what would fit in the box."
+            {...register('messageMaxLength')}
+            {...(errors.messageMaxLength?.message !== undefined
+              ? { error: errors.messageMaxLength.message }
               : {})}
           />
-        </div>
-      </fieldset>
+        </fieldset>
+      ) : null}
 
       <fieldset className="product-form__group" disabled={submitting}>
         <legend className="product-form__legend">Details</legend>
@@ -335,14 +438,38 @@ export function ProductForm({
         </p>
       ) : null}
 
-      <div className="product-form__actions">
-        <Link to={cancelTo} className="product-form__cancel">
-          Cancel
-        </Link>
-        <Button type="submit" loading={submitting} loadingLabel="Saving">
-          {submitLabel}
-        </Button>
-      </div>
-    </form>
+        <div className="product-form__actions">
+          <Link to={cancelTo} className="product-form__cancel">
+            Cancel
+          </Link>
+          <Button type="submit" loading={submitting} loadingLabel="Saving">
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+    </FormProvider>
   )
+}
+
+/**
+ * Flattens React Hook Form's nested array errors to `{ rowIndex: message }`.
+ *
+ * Zod reports an array-item problem at a path like `variants.3.price`, which
+ * React Hook Form turns into a sparse array of objects. Rows should not each
+ * have to understand that shape, so it is unpacked once here.
+ */
+function indexedErrors(
+  arrayErrors: unknown,
+  key: 'price' | 'priceDelta' = 'price',
+): Record<number, string> {
+  if (!Array.isArray(arrayErrors)) return {}
+
+  const result: Record<number, string> = {}
+
+  for (const [index, entry] of arrayErrors.entries()) {
+    const message = (entry as Record<string, { message?: unknown }> | undefined)?.[key]?.message
+    if (typeof message === 'string') result[index] = message
+  }
+
+  return result
 }
