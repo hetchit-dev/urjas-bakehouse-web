@@ -36,6 +36,21 @@ export const adminRoutes: RouteObject[] = [
     },
   },
   {
+    // Before `:productId`, so "new" is not read as an id.
+    path: 'products/new',
+    lazy: async () => {
+      const { AdminProductNewPage } = await import('./pages/AdminProductNewPage')
+      return { Component: AdminProductNewPage }
+    },
+  },
+  {
+    path: 'products/:productId',
+    lazy: async () => {
+      const { AdminProductEditPage } = await import('./pages/AdminProductEditPage')
+      return { Component: AdminProductEditPage }
+    },
+  },
+  {
     path: 'categories',
     lazy: async () => {
       const { AdminCategoriesPage } = await import('./pages/AdminCategoriesPage')

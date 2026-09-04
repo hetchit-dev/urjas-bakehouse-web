@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { optionalColumn, optionalText, withDefault } from '@/lib/schema/appwriteColumns'
+
 import { CAKE_WEIGHTS_GRAMS } from './types'
 import type {
   CakeFlavour,
@@ -96,39 +98,6 @@ const rowSchema = z.object({
   $updatedAt: z.string(),
 })
 
-/**
- * Treats an empty string as absent.
- *
- * Appwrite returns `""` for a string column written as empty, and **`null`**
- * for one that was never written at all — which is every optional column on a
- * row created by hand in the console. Both mean "no value" here.
- */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .max(max)
-    .nullish()
-    .transform((value) =>
-      value === undefined || value === null || value.length === 0 ? undefined : value,
-    )
-
-/**
- * A column with a fallback, tolerant of Appwrite's `null`.
- *
- * `.default()` on its own is not enough. Zod applies a default only when the
- * input is `undefined`, but Appwrite sends `null` for a column that has no
- * value — and the live tables were provisioned without column-level defaults,
- * so `sortOrder` and `isActive` really do arrive as `null` on any row the admin
- * panel did not write. Without this, one unset checkbox makes the whole
- * catalogue throw at the parse boundary rather than rendering.
- */
-const withDefault = <T extends z.ZodType>(schema: T, fallback: z.infer<T>) =>
-  schema
-    .nullish()
-    .transform((value): z.infer<T> =>
-      value === undefined || value === null ? fallback : (value as z.infer<T>),
-    )
-
 /* -------------------------------------------------------------------------- */
 /*  Row schemas                                                               */
 /* -------------------------------------------------------------------------- */
@@ -153,7 +122,7 @@ export const productRowSchema = rowSchema.extend({
   categorySlug: withDefault(z.string().max(128), ''),
   type: withDefault(productTypeSchema, 'standard'),
   basePriceCents: centsSchema,
-  compareAtPriceCents: centsSchema.optional(),
+  compareAtPriceCents: optionalColumn(centsSchema),
   currency: withDefault(z.string().length(3), 'CAD'),
   sku: optionalText(64),
   stock: withDefault(z.int().min(0), 0),

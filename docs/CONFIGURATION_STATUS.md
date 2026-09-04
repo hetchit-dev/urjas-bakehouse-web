@@ -55,6 +55,7 @@ lives* — **never record the value itself**.
 | Customer authentication | ☑ | Signup, login, logout, session restore, forgot/reset password. `AuthProvider` + `RequireAuth`. Verified end to end against the live project. |
 | Customer profile rows | ☑ | Created at signup with owner permissions; `ensureProfile` heals a missing row on the next session restore. |
 | Email verification | ☐ | Accounts are usable unverified; nothing gates on `emailVerified`. Setup guide §8.4. |
+| Admin product management (standard) | ☑ | List with search and URL-backed filters, create, edit, show/hide, feature/unfeature, delete guarded by order history. React Hook Form + Zod. Cake fields deliberately absent. |
 | Admin category management | ☑ | List, create, edit, show/hide, reorder, delete. Image upload with required alt text, verified end to end against the live bucket. Deletion refused while products reference the category. |
 | Admin application shell | ☑ | Sidebar, header, mobile drawer, responsive content shell; seven sections routed and lazily loaded. `DataTable` and `StatusBadge` added to the design system. **No CRUD** — every section says so and lists what it will do. |
 | Admin dashboard data | ☐ | Deliberately blank. Metrics show an em dash and name their reason; the setup panel is computed from the real environment. No sample analytics anywhere — IMPLEMENTATION_PLAN §13.4. |
@@ -190,6 +191,9 @@ endpoints — rather than from the provisioning script.
 | Finding | Effect | Status |
 |---------|--------|--------|
 | `/preview` image transformations are blocked on the free plan | Every resized image URL returned **403 `storage_image_transformations_blocked`** — for anonymous visitors *and* for a privileged API key. The whole image pipeline built `/preview` URLs, and `AppImage` falls back to the placeholder on load failure, so the storefront would have shown placeholders forever while real photography sat in the bucket, with no visible error. Now serves `/view` and emits no `srcSet`. Set `VITE_APPWRITE_IMAGE_TRANSFORMS=true` after an upgrade. | ☑ handled |
+| Optional **non-text** columns also come back `null` | `compareAtPriceCents` is a plain optional integer, and `toProduct` threw on every product without a compare-at price — which is nearly all of them. The earlier fix covered optional *strings* and defaulted columns but not this. `lib/schema/appwriteColumns` now holds one definition of all three helpers, used by the catalogue and order schemas alike. | ☑ handled |
+| The same bug was present throughout `features/orders/schemas.ts` | It had never fired because nothing writes orders yet. It would have fired on the first order the `create-order` Function created with any optional column unset — on a receipt. | ☑ handled |
+| `products` prose columns are VARCHAR, not TEXT | `description` is `string(5000)`, `ingredients` `string(2000)`, `allergens`/`storageInfo`/`pickupInfo` `string(1000)`. Only `servingInfo` is TEXT. Workable, and the admin form caps each field to match. | ☐ |
 | `categories.description` is `string(500)`, not TEXT | The admin form caps descriptions at 500 characters to match. Harmless for a one-line description; the prose columns on `products` should still be checked before that screen is built. | ☐ |
 | No column has a database default | A row written without `sortOrder` or `isActive` stores **`null`**, not `0` / `true`. Verified live: a row created with only `name` and `slug` comes back with three nulls. | ☑ handled |
 

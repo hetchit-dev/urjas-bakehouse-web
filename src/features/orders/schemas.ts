@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { optionalColumn, optionalText, withDefault } from '@/lib/schema/appwriteColumns'
+
 import { ORDER_STATUSES, PAYMENT_STATUSES } from './types'
 import type { Order, OrderItem, OrderSummary } from './types'
 
@@ -11,6 +13,13 @@ import type { Order, OrderItem, OrderSummary } from './types'
  * the boundary, with a message naming the field. A cast would push the failure
  * into a component and surface it as `undefined` somewhere in the middle of a
  * receipt.
+ *
+ * Every optional and defaulted column goes through the shared helpers in
+ * `lib/schema/appwriteColumns`, which tolerate the `null` Appwrite returns for a
+ * column that was never written. Zod's own `.optional()` and `.default()` do
+ * not, and using them here would mean the first order ever created failed to
+ * parse if any optional column were left unset — on a receipt, which is the
+ * worst possible page for that.
  */
 
 const rowSchema = z.object({
@@ -18,14 +27,6 @@ const rowSchema = z.object({
   $createdAt: z.string(),
   $updatedAt: z.string(),
 })
-
-/** Treats Appwrite's empty string for an unset column as absent. */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .max(max)
-    .optional()
-    .transform((value) => (value === undefined || value.length === 0 ? undefined : value))
 
 const centsSchema = z.int().min(0).max(10_000_000)
 
@@ -35,17 +36,17 @@ export const orderRowSchema = rowSchema.extend({
   email: z.string().max(320),
   firstName: z.string().min(1).max(100),
   lastName: optionalText(100),
-  phone: z.string().max(32).default(''),
-  status: z.enum(ORDER_STATUSES).default('pending_payment'),
-  paymentStatus: z.enum(PAYMENT_STATUSES).default('unpaid'),
-  paymentMethod: z.enum(['stripe', 'pay_at_pickup']).optional(),
+  phone: withDefault(z.string().max(32), ''),
+  status: withDefault(z.enum(ORDER_STATUSES), 'pending_payment'),
+  paymentStatus: withDefault(z.enum(PAYMENT_STATUSES), 'unpaid'),
+  paymentMethod: optionalColumn(z.enum(['stripe', 'pay_at_pickup'])),
   subtotalCents: centsSchema,
-  pickupFeeCents: centsSchema.default(0),
-  taxCents: centsSchema.default(0),
-  discountCents: centsSchema.default(0),
+  pickupFeeCents: withDefault(centsSchema, 0),
+  taxCents: withDefault(centsSchema, 0),
+  discountCents: withDefault(centsSchema, 0),
   totalCents: centsSchema,
-  currency: z.string().length(3).default('CAD'),
-  itemCount: z.int().min(0).max(10_000).default(0),
+  currency: withDefault(z.string().length(3), 'CAD'),
+  itemCount: withDefault(z.int().min(0).max(10_000), 0),
   pickupDate: z.string(),
   pickupWindow: optionalText(64),
   pickupLocation: optionalText(300),
@@ -62,9 +63,9 @@ export const orderItemRowSchema = rowSchema.extend({
   productName: z.string().min(1).max(200),
   productSlug: optionalText(200),
   imageFileId: optionalText(64),
-  type: z.enum(['standard', 'cake']).default('standard'),
+  type: withDefault(z.enum(['standard', 'cake']), 'standard'),
   variantLabel: optionalText(64),
-  weightGrams: z.int().min(0).max(10_000).optional(),
+  weightGrams: optionalColumn(z.int().min(0).max(10_000)),
   flavourLabel: optionalText(64),
   message: optionalText(200),
   unitPriceCents: centsSchema,

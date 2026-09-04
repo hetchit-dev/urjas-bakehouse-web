@@ -1,0 +1,28 @@
+.admin-product-edit__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Set apart from the form and below it: an irreversible action should not sit
+   next to Save, where a mis-aimed click reaches it. */
+.admin-product-edit__danger {
+  max-width: 44rem;
+  margin-top: var(--space-7);
+  padding: var(--space-5);
+  background-color: var(--color-danger-surface);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 30%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.admin-product-edit__danger-heading {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-strong);
+}
+
+.admin-product-edit__danger-note {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}

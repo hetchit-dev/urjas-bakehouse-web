@@ -968,7 +968,49 @@ update and delete to `Team:admins`, evaluated server-side per request — alread
 verified by attempt (CONFIGURATION_STATUS §7). The repository's job is to report
 a refusal clearly, not to prevent one.
 
-### 13.6 Shared pieces this screen added
+### 13.6 Product management — standard products (built)
+
+`/admin/products`, `/admin/products/new`, `/admin/products/:productId`. Cakes are deliberately
+absent: they need `product_variants` and `product_flavours` rows alongside the product, which is a
+different editor with a different shape, and pretending one form does both is how you get a
+brownie with a weight. `type` is written as `standard` on create.
+
+**React Hook Form arrives here, and only here.** The sign-up form has three fields and is fine
+with `useState`. This one has seventeen, two of them long prose, and re-rendering all of them on
+every keystroke is the difference between a form that feels instant and one that lags while
+somebody writes an ingredients list. `zodResolver` means the schema doing the validating is the
+same one describing the shape. `useWatch` rather than the `watch()` from `useForm` — the latter
+cannot be memoized, so it re-runs on every render and defeats the point of an uncontrolled form.
+
+**An update writes only the columns this form owns.** `badges`, `dietaryTags`, `storageInfo`,
+`pickupInfo`, `compareAtPriceCents` and `isBestSeller` are not on it, so they are not sent —
+otherwise editing an SEO title would silently clear a product's dietary tags. Creation is the
+opposite: it writes *every* column with an explicit value, because the live table has no defaults
+and an omitted column is stored as `null`. Verified live: badges set outside the form survive an
+edit.
+
+**Money is entered in dollars and stored in cents**, converted by the schema so the field never
+holds a value in a unit nobody types in. The regex runs before the conversion, so `12.999` is
+rejected rather than quietly rounded — a third decimal is usually a typo, and turning it into
+$13.00 hides that. `Math.round` is still needed afterwards: `Number('19.99') * 100` is
+`1998.9999999999998`, and truncating prices the product a cent low.
+
+**Search is client-side**, matching name, slug and SKU together. The table carries a fulltext
+index on `name` alone, and the thing people paste into a product search is usually a SKU.
+Filtering the loaded list answers on every keystroke with no debounce. That is right for a
+bakehouse catalogue and wrong for ten thousand rows; when the list stops fitting in one fetch this
+moves server-side and gains pagination, and the index is already there. Filters live in
+`useSearchParams`, so a filtered list is a link somebody can send.
+
+**Deletion is refused once the product has been sold.** An order line snapshots the name and price
+it was bought at, so deleting the product does not corrupt a receipt — what it destroys is the
+bakehouse's own ability to ask what that product sold in, since `productId` becomes an id
+resolving to nothing. The dialog's primary action becomes "Hide it instead", and that path flips
+one column rather than resubmitting the form, so it cannot save half-finished edits sitting behind
+the dialog. Deleting an unsold product takes its `product_images` rows with it; the image *files*
+stay in storage, for the same reason category images do.
+
+### 13.7 Shared pieces this screen added
 
 - **`useDialogBehavior`** — the focus trap, Escape, scroll lock and focus return
   extracted from `Drawer`. Two hand-rolled focus traps is two chances to get one
@@ -980,7 +1022,7 @@ a refusal clearly, not to prevent one.
 - **`lib/forms/fieldErrors`** — `fieldErrors` and `errorProp` moved out of the
   auth feature, which is not their owner.
 
-### 13.7 Still to build
+### 13.8 Still to build
 
 - **Dashboard:** KPI cards (total orders, new, preparing, ready for pickup, today's revenue,
   low-stock count) and a recent-orders table. KPIs come from a `admin-metrics` query
@@ -989,10 +1031,12 @@ a refusal clearly, not to prevent one.
   customer contact, pickup slot, and a status transition control that enforces the legal
   lifecycle (no jumping from `pending_payment` to `completed`). Every transition writes an
   audit entry.
-- **Products:** table (product, category, price, stock, status, actions) with an editor split
-  into four tabs matching the blueprint — **Basic Info**, **Flavours & Weights**, **Images**,
-  **Details**. The Flavours & Weights tab is a repeatable grid (weight, price, SKU, stock,
-  active toggle) writing to `product_variants` / `product_flavours`.
+- **Products — cake editor:** the **Flavours & Weights** tab, a repeatable grid (weight, price,
+  SKU, stock, active toggle) writing to `product_variants` / `product_flavours`, plus the
+  piped-message settings. The standard-product editor is built (§13.6); this is what it stops
+  short of.
+- **Products — images:** the **Images** tab. `product_images` rows, upload, reordering, choosing
+  the primary. The standard editor manages no images today.
 - **Customers, Content, Settings:** CRUD over the corresponding collections.
 - Admin forms are zod-validated with the same schemas the storefront uses to read the data,
   so a malformed product cannot be saved.
