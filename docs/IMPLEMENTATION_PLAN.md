@@ -823,13 +823,20 @@ Three steps plus a confirmation screen, each a real route so refresh and back be
    signed-in users. Validated with zod; persisted to `sessionStorage` under `ub.checkout.v1`.
 2. **Pickup** — date + time-window picker sourced from the `pickup_slots` collection
    (capacity-aware; full slots are disabled). Pickup location and fee come from `site_settings`.
-3. **Payment** — Stripe (deferred, §14). Until Stripe is enabled, this step is built as a
-   fully working screen behind a `VITE_ENABLE_PAYMENTS` flag with a "Place order
-   (pay at pickup)" path so the end-to-end flow is testable.
-4. **Confirmation** — order number, pickup details, "confirmation email sent" notice.
+3. **Payment** — Stripe Checkout, or paying at the counter when no Stripe key is
+   configured. **The server decides which**, from its own configuration; there is no
+   build-time flag the browser could disagree with.
+4. **Confirmation** — order number, pickup details, what state the payment is actually in.
 
-**Not built yet.** The four screens above are the next phase. What exists today is
-everything underneath them.
+**Built, as one page rather than three.** Six fields do not need a wizard, and a
+single form with three fieldsets is fewer routes, fewer partial states and less to
+keep in step. The three screens *after* the form are separate routes, because they
+are genuinely different places: `/checkout/processing`, `/checkout/payment-failed`
+and `/checkout/confirmation`.
+
+All four are lazily loaded. They are the only part of the storefront that needs
+React Hook Form, and carrying it on every page load costs about 28 kB for a library
+most visitors never reach.
 
 ### 12.1 The order backend (built)
 
@@ -950,13 +957,117 @@ out of their account; the client mints a fresh token and retries once, and only 
 | `features/checkout/types.ts` | The wire format, and `CheckoutFailure` with `fields` and `lines` |
 | `features/checkout/schemas.ts` | zod parsing of the responses — against version skew, not against our own server |
 | `features/checkout/cartRequest.ts` | `buildQuoteLines`, the gate; `newIdempotencyKey` |
-| `features/checkout/api/checkoutClient.ts` | `requestCheckoutQuote`, `placeOrder` |
+| `features/checkout/formSchema.ts` | The form's rules, built from the quote's lead time and slots |
+| `features/checkout/orderParams.ts` | Reading `?order=…&t=…`, and what "settled" means |
+| `features/checkout/api/checkoutClient.ts` | `requestCheckoutQuote`, `placeOrder`, `lookupOrder`, `requestPaymentSession` |
+| `features/checkout/api/queries.ts` | Query keys and hooks; `staleTime: 0` throughout |
+| `features/checkout/pages/` | The form, processing, payment-failed, confirmation |
 
 Responses are parsed rather than cast because the browser is a cached bundle that may be
 days older than the deployed function, and the failure mode of a cast is a confirmation
 page with no order number on it.
 
-Nothing calls this yet — the four checkout screens are the next phase.
+---
+
+## 12A. Payment
+
+### 12A.1 Stripe Checkout, not Elements
+
+A session is created server-side and the customer is redirected to a page Stripe
+hosts. The earlier plan assumed Elements — a card form on our own page — which needs
+`@stripe/stripe-js` and a publishable key in the bundle.
+
+Checkout removes all of it: **no Stripe script, no card field, and no Stripe
+credential of any kind in the browser** — not even the publishable key. The page's
+entire job is `window.location.assign(url)`. It is a much smaller surface to get
+wrong, and it moves PCI scope onto Stripe rather than onto a bakery's website.
+
+The cost is a redirect away from our design, and a payment page we cannot style
+beyond a logo and a colour. For a shop this size that is a good trade.
+
+### 12A.2 The success redirect is not proof of anything
+
+This is the single most important property of the design, and the one a naive
+implementation gets wrong.
+
+Stripe sends the customer's browser to `success_url` when they finish. That
+establishes exactly one fact: **a browser followed a link.** The URL can be typed,
+shared, bookmarked and revisited next week, and somebody who abandoned payment
+reaches it as easily as somebody who completed it. Meanwhile a customer whose
+payment succeeded may never arrive at all, because they closed the tab.
+
+So nothing on the return path writes anything. `/checkout/processing` reads the
+order back from the database and waits for the state the **webhook** put it in. The
+confirmation page's heading is chosen from `paymentStatus`, so a customer who
+arrives unpaid is told they are unpaid and shown how to pay. "Thank you, your order
+is confirmed" appears only when a signature-verified webhook said the money arrived.
+
+The webhook and the redirect race, and usually the webhook wins by a wide margin —
+the processing screen is gone in about a second. When it does not, the page says it
+is waiting rather than guessing.
+
+### 12A.3 The webhook is the only writer of payment state
+
+`functions/stripe-webhook/`. Verifies the signature over the **raw** body, then
+dispatches six events. A missing or bad signature is a 400 — not a 500 — so Stripe
+stops rather than retrying a message that will never be accepted.
+
+**Idempotency by claim.** Stripe retries any non-2xx for up to three days and can
+deliver the same event more than once regardless. The event id is claimed in
+`webhook_events` before any work; `createRow` with an explicit row id is exclusive,
+so the second delivery does nothing. The claim is a **lock, not a receipt** — a
+failure deletes it so the retry can do the work properly.
+
+### 12A.4 Stock across a payment
+
+Reserved when the order is created, not when it is paid for, so two customers cannot
+both buy the last cake while one of them is typing a card number.
+
+The cost is a reservation to release when payment never happens. A Checkout session
+lives one hour — chosen against the bakehouse's interest, because the whole time it
+is open that cake is off the shelf for everybody else. `checkout.session.expired`
+releases the stock and cancels the order.
+
+Three guards stop a replay from inventing inventory: the `webhook_events` claim,
+`orders.stockReleasedAt` written in the same transaction as the increments, and
+`order_items.stockTaken` so only lines that actually took stock give any back. A
+**paid** order is never released, whatever event says otherwise.
+
+A refund deliberately returns nothing to stock: it can happen days later, after the
+thing was baked and handed over.
+
+### 12A.5 Retrying a payment
+
+`POST /checkout/pay` creates a fresh session for an order that is still
+`pending_payment`. Needed more often than it sounds — a card declined, a customer
+who pressed back, a session that timed out while they found their wallet. Without
+it the only way forward is to rebuild the basket while the order they already placed
+sits holding stock.
+
+It prices from the **order's own snapshots**, never from a fresh look at the
+catalogue. They have already agreed a price; re-pricing on the way to the card form
+would be indefensible whichever direction it moved.
+
+### 12A.6 Seeing your own order
+
+The confirmation screens need to read an order back, and most customers are guests —
+their order carries no row permission, because there is no account to grant one to.
+
+So an order gets an `accessToken` at creation: 32 bytes from `randomBytes`, carried
+in the confirmation URL. It is a **read capability for one order** — it cannot change
+anything, cannot list orders, and names no other record. A signed-in customer is
+authorised by their session instead and never needs it.
+
+`POST /checkout/lookup` answers the same way for "no such order" and "not yours".
+Order numbers are sequential, so distinguishing them would be a short walk from
+knowing how many orders the bakehouse has taken.
+
+### 12A.7 The basket is cleared last
+
+Not when the order is created — on the confirmation page, once the payment is
+settled. Clearing at submit would leave somebody whose card was declined with no
+basket *and* no paid order. Holding it means a failed payment can still be retried
+and an abandoned one leaves the basket exactly as it was.
 
 ---
 

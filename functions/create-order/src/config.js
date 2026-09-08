@@ -21,6 +21,7 @@ const TABLE_DEFAULTS = {
   cakeFlavours: 'cake_flavours',
   productImages: 'product_images',
   orders: 'orders',
+  webhookEvents: 'webhook_events',
   orderItems: 'order_items',
   pickupSlots: 'pickup_slots',
   siteSettings: 'site_settings',
@@ -34,6 +35,7 @@ const TABLE_ENV_KEYS = {
   cakeFlavours: 'CAKE_FLAVOURS_TABLE_ID',
   productImages: 'PRODUCT_IMAGES_TABLE_ID',
   orders: 'ORDERS_TABLE_ID',
+  webhookEvents: 'WEBHOOK_EVENTS_TABLE_ID',
   orderItems: 'ORDER_ITEMS_TABLE_ID',
   pickupSlots: 'PICKUP_SLOTS_TABLE_ID',
   siteSettings: 'SITE_SETTINGS_TABLE_ID',
@@ -60,6 +62,18 @@ export const LIMITS = {
   orderNumberAttempts: 5,
   /** Seconds. Long enough for a slow write, short enough to release locks. */
   transactionTtlSeconds: 60,
+  /**
+   * How long a Stripe Checkout session — and therefore the stock it is holding
+   * — stays alive.
+   *
+   * Stripe permits 30 minutes to 24 hours. An hour is chosen against the
+   * bakehouse's interest deliberately: the whole time a session is open, that
+   * cake is off the shelf for everybody else. Twenty-four hours of held stock
+   * for somebody who wandered off mid-payment would quietly close the shop.
+   */
+  checkoutSessionMinutes: 60,
+  /** Upcoming pickup slots offered at checkout. */
+  maxPickupSlots: 60,
 }
 
 function pick(env, key, fallback) {
@@ -100,6 +114,28 @@ export function readConfig(env) {
       tables,
       /** ISO 4217, upper case. Stamped on every order so a later change cannot rewrite one. */
       currency: pick(env, 'ORDER_CURRENCY', 'CAD').toUpperCase(),
+
+      /*
+       * The Stripe **secret** key. It lives here and in the webhook function's
+       * environment, and nowhere else — never in a `VITE_` variable, never in
+       * `.env.local`, never in the repository. With Stripe Checkout the browser
+       * needs no Stripe credential at all, not even the publishable one: the
+       * server creates a session and hands back a URL to redirect to.
+       *
+       * Its absence is not a misconfiguration. Unset simply means card payment
+       * is off and orders are settled at the counter, which is a working shop.
+       * That is why it is not in `missing` below.
+       */
+      stripeSecretKey: pick(env, 'STRIPE_SECRET_KEY', ''),
+
+      /*
+       * Where Stripe sends the customer back to. Must be an absolute URL on the
+       * real site; Stripe rejects a relative one, and getting it wrong strands
+       * people on a payment page with no way home. Card payment is treated as
+       * unconfigured without it, rather than creating sessions nobody can
+       * return from.
+       */
+      siteUrl: pick(env, 'SITE_URL', '').replace(/\/+$/, ''),
     },
     missing,
   }

@@ -68,7 +68,9 @@ lives* — **never record the value itself**.
 | Order data | ☐ | `orders` is empty and every customer correctly sees the empty state. The writer is deployed and working; the checkout screens in front of it are the next phase. |
 | Server-side order backend | ☑ | `functions/create-order/`, **deployed**. Prices every line from the catalogue, refuses a changed basket, reserves stock atomically, writes the order and its items in one transaction, `UB-YYYY-NNNNN` from an atomic counter, idempotent by key. Verified: 67 assertions in-process plus 10 over HTTPS against the deployed endpoint. |
 | Server-side price revalidation at checkout | ☑ | `POST /checkout/quote` re-prices every line and reports what changed. The request type has no price field, so the browser cannot send one. IMPLEMENTATION_PLAN §12.2. |
-| Checkout UI | ☐ | The three steps and the confirmation screen. `features/checkout/api/checkoutClient.ts` is written and typechecked but nothing calls it yet. |
+| Checkout UI | ☑ | One form (name, email, phone, pickup, notes) plus processing, payment-failed and confirmation screens. All four lazily loaded, so React Hook Form leaves the main bundle. **No shipping address anywhere.** |
+| Payment flow | ☑ | Stripe Checkout end to end: session → hosted page → webhook → order state → confirmation. The success redirect is never treated as proof; the confirmation heading comes from the stored `paymentStatus`. |
+| Confirmation email | ☐ | The `send-order-email` Function — §9. Until it exists the confirmation page deliberately promises no email; a page that says "we've emailed you" to somebody who never receives one turns a working order into a support call. |
 | Catalogue seed data | ☐ | Appwrite has 0 products and 0 categories. Until seeded, set `VITE_CATALOG_SOURCE=development` to review the pages. |
 | Homepage copy from the business | ☐ | Bracketed drafts in `src/features/home/content/homeContent.ts` await real copy. |
 | Real testimonials | ☐ | Demo placeholders shown with an on-page notice until real reviews exist. |
@@ -287,10 +289,10 @@ customer who forges admin state in their own browser reaches an admin panel wher
 
 | Function | Status | Needed by phase |
 |----------|--------|-----------------|
-| `create-order` | ☑ | **Deployed and verified live.** Function ID `create-order`, runtime `node-22`, spec `s-0.5vcpu-512mb`, execute `any`. Ten checks over HTTPS against the deployed endpoint: a tampered client price ignored, an order created, stock decremented, a replayed idempotency key returning the same order, lead time and stock enforced, a forged session token refused. |
-| `send-order-email` | ☐ | Phase 5. |
-| `stripe-payment-intent` | ⊘ | Phase 7 — deferred. |
-| `stripe-webhook` | ⊘ | Phase 7 — deferred. |
+| `create-order` | ☑ | **Deployed.** Runtime `node-22`, spec `s-0.5vcpu-512mb`, execute `any`. Now also creates the Stripe Checkout session, reads orders back for the confirmation screens, and issues fresh payment sessions. Needs `STRIPE_SECRET_KEY` + `SITE_URL` redeploying variables for card payment. |
+| `stripe-webhook` | ◐ | **Built and verified; not deployed.** `functions/stripe-webhook/`. Deploy with `appwrite push function --all --force`, then set its four variables — `docs/STRIPE_SETUP.md` §4 and §6. |
+| `send-order-email` | ☐ | Phase 5. Nothing sends email yet, and **the checkout copy does not claim otherwise** — it says the order is placed and where to find it. The email sentence gets added when there is an email. |
+| `stripe-payment-intent` | ⊘ | **Not needed.** Stripe Checkout replaced it; there is no PaymentIntent flow and no card form on this site. |
 | `admin-metrics` | ⊘ | Optional, when volume warrants. |
 | `guest-order-lookup` | ⊘ | Optional. |
 | Appwrite CLI configured for deploys | ☑ | CLI 27.3.0, logged in. `appwrite.config.json` at the **repository root** — the CLI cannot be run from inside a function's own directory. `appwrite push function --all --force`. |
@@ -302,18 +304,22 @@ customer who forges admin state in their own browser reaches an admin panel wher
 
 ## 10. Stripe
 
-**Deferred — do not implement until explicitly requested.**
+Code is built and verified. **Every remaining item needs a Stripe account** —
+exact steps in `docs/STRIPE_SETUP.md`.
 
 | Item | Status | Notes |
 |------|--------|-------|
+| Checkout integration built | ☑ | Stripe Checkout (hosted page). Session created in `create-order`; `stripe-webhook` is the only writer of payment state. |
+| No Stripe credential in the browser | ☑ | Not even the publishable key. The bundle has no Stripe script and no card field. `VITE_STRIPE_PUBLISHABLE_KEY` is a leftover and stays empty. |
 | Stripe account created | ☐ | |
-| Business verification | ☐ | Required before live payments. |
+| Business verification | ☐ | Required before live payments; test mode works immediately. |
 | CAD as settlement currency | ☐ | |
-| Test-mode publishable key in dev env | ☐ | Name only: `VITE_STRIPE_PUBLISHABLE_KEY`. |
-| Secret key in Function env | ☐ | Never in the frontend. |
-| Webhook endpoint registered | ☐ | Points at the `stripe-webhook` Function URL. |
-| Webhook signing secret in Function env | ☐ | |
-| Live keys swapped in at launch | ☐ | |
+| Test secret key in both Function envs | ☐ | `STRIPE_SECRET_KEY` on `create-order` and `stripe-webhook`. Never in the frontend. |
+| `SITE_URL` on `create-order` | ☐ | Absolute URL Stripe returns the customer to. Without it, card payment stays off. |
+| Webhook endpoint registered | ☐ | Points at the `stripe-webhook` domain. Six events — SETUP §5. |
+| Webhook signing secret in Function env | ☐ | `STRIPE_WEBHOOK_SECRET`. Per endpoint: test and live differ. |
+| End-to-end test with test cards | ☐ | Including the honest-behaviour checks in SETUP §7. |
+| Live keys and a live webhook endpoint at launch | ☐ | Live mode does not inherit test-mode endpoints. |
 
 ---
 

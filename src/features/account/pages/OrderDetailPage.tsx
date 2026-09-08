@@ -8,6 +8,7 @@ import { NoShippingIcon } from '@/components/icons'
 import { useOrder } from '@/features/orders/api/queries'
 import { OrderItemLine } from '@/features/orders/components/OrderItemLine'
 import { OrderProgress } from '@/features/orders/components/OrderProgress'
+import { OrderTotals } from '@/features/orders/components/OrderTotals'
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge'
 import {
   ORDER_STATUS_DESCRIPTIONS,
@@ -15,35 +16,10 @@ import {
 } from '@/features/orders/types'
 import type { Order } from '@/features/orders/types'
 import { formatDateTime } from '@/lib/format/date'
-import { formatMoney } from '@/lib/format/money'
 import { AccountPageHeader } from '../components/AccountPageHeader'
 
 import '../components/account.css'
 import './order-detail.css'
-
-/** A totals row. Rendered only when it carries a value worth showing. */
-function TotalRow({
-  label,
-  cents,
-  currency,
-  emphasis = false,
-  hideWhenZero = true,
-}: {
-  label: string
-  cents: number
-  currency: string
-  emphasis?: boolean
-  hideWhenZero?: boolean
-}) {
-  if (hideWhenZero && cents === 0) return null
-
-  return (
-    <div className={emphasis ? 'order-totals__row order-totals__row--total' : 'order-totals__row'}>
-      <dt>{label}</dt>
-      <dd>{formatMoney(cents, currency)}</dd>
-    </div>
-  )
-}
 
 function OrderDetail({ order }: { order: Order }) {
   return (
@@ -116,24 +92,7 @@ function OrderDetail({ order }: { order: Order }) {
           ))
         )}
 
-        <dl className="order-totals">
-          <TotalRow
-            label="Subtotal"
-            cents={order.subtotalCents}
-            currency={order.currency}
-            hideWhenZero={false}
-          />
-          <TotalRow label="Pickup fee" cents={order.pickupFeeCents} currency={order.currency} />
-          <TotalRow label="Tax" cents={order.taxCents} currency={order.currency} />
-          <TotalRow label="Discount" cents={order.discountCents} currency={order.currency} />
-          <TotalRow
-            label="Total"
-            cents={order.totalCents}
-            currency={order.currency}
-            emphasis
-            hideWhenZero={false}
-          />
-        </dl>
+        <OrderTotals totals={order} />
 
         <p className="order-detail__payment">
           Payment: {PAYMENT_STATUS_LABELS[order.paymentStatus]}

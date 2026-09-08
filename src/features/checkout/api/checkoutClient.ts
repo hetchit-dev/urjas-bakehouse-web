@@ -2,9 +2,22 @@ import { ExecutionMethod } from 'appwrite'
 
 import { appwriteConfig, getAccount, getFunctions } from '@/lib/appwrite'
 
-import { envelopeSchema, toCheckoutQuote, toPlacedOrder, toRejectedLines } from '../schemas'
+import {
+  envelopeSchema,
+  toCheckoutQuote,
+  toPaymentSession,
+  toPlacedOrder,
+  toPlacedOrderView,
+  toRejectedLines,
+} from '../schemas'
 import { CheckoutFailure } from '../types'
-import type { CheckoutQuote, PlaceOrderRequest, PlacedOrder, QuoteRequest } from '../types'
+import type {
+  CheckoutQuote,
+  PlaceOrderRequest,
+  PlacedOrder,
+  PlacedOrderView,
+  QuoteRequest,
+} from '../types'
 
 /**
  * Talking to the `create-order` Function.
@@ -25,6 +38,8 @@ import type { CheckoutQuote, PlaceOrderRequest, PlacedOrder, QuoteRequest } from
 
 const QUOTE_PATH = '/checkout/quote'
 const ORDER_PATH = '/checkout/order'
+const LOOKUP_PATH = '/checkout/lookup'
+const PAY_PATH = '/checkout/pay'
 
 /**
  * Proves who is asking, when anybody is.
@@ -175,4 +190,64 @@ export async function requestCheckoutQuote(request: QuoteRequest): Promise<Check
  */
 export async function placeOrder(request: PlaceOrderRequest): Promise<PlacedOrder> {
   return toPlacedOrder(await executeWithSession(ORDER_PATH, request))
+}
+
+/**
+ * Reads an order back from the server.
+ *
+ * **This is what makes the return from Stripe safe to render.** The success URL
+ * proves that a browser followed a link — nothing more. It can be typed by
+ * hand, bookmarked, shared, or reached by somebody who abandoned payment. So
+ * none of the confirmation screens display anything they were handed by the
+ * redirect: they call this, and show whatever state Stripe's *webhook* has left
+ * the order in.
+ *
+ * `token` is the order's own read capability, generated server-side and carried
+ * in the confirmation URL. A signed-in customer does not need it — their
+ * session owns the order — but sending it anyway keeps one code path for guests
+ * and account holders alike.
+ */
+export async function lookupOrder(
+  orderNumber: string,
+  token?: string,
+): Promise<PlacedOrderView> {
+  return toPlacedOrderView(
+    await executeWithSession(LOOKUP_PATH, {
+      orderNumber,
+      ...(token === undefined ? {} : { token }),
+    }),
+  )
+}
+
+/**
+ * Asks for a fresh payment page for an order that is still unpaid.
+ *
+ * Needed whenever the first attempt did not finish: a card declined, a customer
+ * who pressed back, a session that timed out while they found their wallet.
+ * Without it the only way forward is to rebuild the basket, while the order
+ * they already placed sits holding stock until it expires.
+ *
+ * The amount is **not** recalculated — the server charges what the order says.
+ */
+export async function requestPaymentSession(
+  orderNumber: string,
+  token?: string,
+): Promise<{ orderNumber: string; checkoutUrl: string | null }> {
+  return toPaymentSession(
+    await executeWithSession(PAY_PATH, {
+      orderNumber,
+      ...(token === undefined ? {} : { token }),
+    }),
+  )
+}
+
+/**
+ * Sends the customer to Stripe.
+ *
+ * `assign` rather than `replace`: the browser's back button should return them
+ * to our checkout, not skip past it to the basket. Stripe's page is a
+ * destination, not a redirect step.
+ */
+export function goToPayment(checkoutUrl: string): void {
+  window.location.assign(checkoutUrl)
 }

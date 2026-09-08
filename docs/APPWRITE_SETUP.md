@@ -414,12 +414,26 @@ cart, the checkout summary and the server-side `create-order` function all call.
 | `adminNote`             | String(1000)                                                                               | No       | —                 | No    |
 | `marketingOptIn`        | Boolean                                                                                    | No       | `false`           | No    |
 | `idempotencyKey`        | String(64)                                                                                 | Yes      | —                 | No    |
+| `accessToken`           | String(64)                                                                                 | No       | —                 | No    |
+| `stripeCheckoutSessionId` | String(255)                                                                              | No       | —                 | No    |
 | `stripePaymentIntentId` | String(64)                                                                                 | No       | —                 | No    |
 | `stripeChargeId`        | String(64)                                                                                 | No       | —                 | No    |
 | `confirmedAt`           | Datetime                                                                                   | No       | —                 | No    |
 | `readyAt`               | Datetime                                                                                   | No       | —                 | No    |
 | `completedAt`           | Datetime                                                                                   | No       | —                 | No    |
 | `cancelledAt`           | Datetime                                                                                   | No       | —                 | No    |
+| `stockReleasedAt`       | Datetime                                                                                   | No       | —                 | No    |
+
+`accessToken` is an unguessable handle for one order, generated at creation and
+carried in the confirmation URL. It is what lets a **guest** see the order they
+just placed — a guest order has no account to grant a row permission to, so
+without it there is no session anywhere that could read it. It is a **read**
+capability for exactly one order: it cannot change anything, cannot list orders,
+and names no other record.
+
+`stockReleasedAt` records when a reservation was given back. Its presence is one
+of the three guards that stop a replayed webhook from inflating stock — see
+`functions/stripe-webhook/README.md`.
 
 **Indexes**
 
@@ -464,9 +478,15 @@ product later — a price change must not rewrite history.
 | `quantity`       | Integer (min 1)                 | Yes      | —          | No    |
 | `lineTotalCents` | Integer (min 0)                 | Yes      | —          | No    |
 | `lineNumber`     | Integer (min 0)                 | No       | `0`        | No    |
+| `stockTaken`     | Boolean                         | No       | `false`    | No    |
 
 `sku` is the SKU **as it read at purchase**. A cake takes its variant's SKU, so
 the kitchen slip says which weight was sold, not which product.
+
+`stockTaken` records whether this line actually decremented a shelf when the
+order was created. Recorded rather than recomputed: an untracked product takes
+no stock, and `trackInventory` can be switched on afterwards — so asking the
+catalogue at release time could hand back stock that was never taken.
 
 `lineNumber` fixes the order of the lines on the receipt. Without it a read with
 no order clause returns rows in whatever order the database finds convenient,
@@ -698,6 +718,36 @@ the browser does not)_
 
 ---
 
+### 5.18 `webhook_events` — Collection ID: `webhook_events`
+
+What makes the Stripe webhook idempotent. **Server-only — no client role may
+read or write it.**
+
+| Attribute    | Type                          | Required | Default      | Array |
+| ------------ | ----------------------------- | -------- | ------------ | ----- |
+| `eventId`    | String(255)                   | Yes      | —            | No    |
+| `type`       | String(100)                   | Yes      | —            | No    |
+| `orderId`    | String(64)                    | No       | —            | No    |
+| `status`     | Enum[`processing`,`done`]     | No       | `processing` | No    |
+| `receivedAt` | Datetime                      | No       | —            | No    |
+| `note`       | String(500)                   | No       | —            | No    |
+
+**Indexes:** `idx_event` — Unique — `eventId` ASC; `idx_order` — Key — `orderId` ASC
+
+The row **id** is a SHA-256 of the Stripe event id, not the id itself: Appwrite
+allows 36 characters and Stripe's format is Stripe's to change. `createRow` with
+an explicit id is exclusive, so the second delivery of an event loses the race
+and does no work.
+
+Stripe retries any delivery that does not answer 2xx, for up to three days, and
+can deliver the same event more than once even when nothing failed — so this is
+the normal path, not an edge case.
+
+Permissions: **leave all four empty**, Document Security **off**. Only the server
+API key touches it.
+
+---
+
 ## 6. Permissions
 
 Set these on each collection: **Collection → Settings → Permissions**.
@@ -764,10 +814,14 @@ Document Security: **ON**. Each document is created with
 Document Security: **off**. (If the form attracts spam, move creation behind a Function with a
 rate limit / captcha.)
 
-### 6.5 `counters`
+### 6.5 `counters` and `webhook_events`
 
-Leave **all four permissions empty** and Document Security **off**. Only the server API key
-touches it.
+Leave **all four permissions empty** and Document Security **off** on both. Only
+the server API key touches them.
+
+`webhook_events` in particular must not be readable by anyone: it is the lock
+that stops a replayed Stripe delivery from being processed twice, and a client
+that could delete a row from it could make a webhook run again.
 
 ---
 
@@ -1198,7 +1252,11 @@ would be a second, divergent definition of the schema competing with
 `scripts/appwriteSchema.mjs` — with `appwrite push` able to overwrite the live
 database from a stale file. Tables stay with `npm run appwrite:setup`.
 
-`create-order` is built and deployed; the rest are later phases.
+`create-order` and `stripe-webhook` are built. The rest are later phases.
+
+**Stripe's own configuration — keys, the webhook endpoint, which events to
+subscribe to, test cards and going live — is `docs/STRIPE_SETUP.md`.** This
+section covers only the Appwrite side.
 
 ### 11.1 `create-order` — **built and deployed**
 
@@ -1303,26 +1361,50 @@ and being wrong means filing one customer's order under another account. No
 token is a guest order; an *invalid* token is a 401 rather than a silent
 downgrade to guest.
 
-### 11.2 `stripe-payment-intent` _(Stripe phase only)_
+### 11.2 Payment, and where it lives
 
-- Creates a Stripe PaymentIntent for the **server-computed** total in CAD, attaches
-  `orderId`/`orderNumber` as metadata, returns only `client_secret`.
-- The amount is already decided and already server-side: it is `totals.totalCents`
-  from `/checkout/quote` or `/checkout/order`. Both responses carry a `payment`
-  block — `{ required, provider, method, amountCents, currency, clientSecret }` —
-  whose `provider` and `clientSecret` are `null` today because none is connected.
-  A PaymentIntent is `{ amount: amountCents, currency: currency.toLowerCase() }`;
-  nothing about the total needs recomputing when Stripe lands.
-- **Env vars:** `STRIPE_SECRET_KEY`, `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, `ORDERS_COLLECTION_ID`.
+There is **no `stripe-payment-intent` function**, and there will not be. An
+earlier draft of this plan assumed Stripe Elements — a card form on our own page,
+backed by a PaymentIntent and a publishable key in the bundle. The build uses
+**Stripe Checkout** instead: `create-order` creates a session and returns a URL,
+and the browser redirects to a page Stripe hosts.
 
-### 11.3 `stripe-webhook` _(Stripe phase only)_
+That removes a function, a dependency (`@stripe/stripe-js`), a credential in the
+bundle, and every card field from this codebase. The browser needs **no Stripe
+key of any kind** — not even the publishable one.
 
-- **Trigger:** HTTP, called by Stripe. Verifies the signature with `STRIPE_WEBHOOK_SECRET`.
-- The **only** thing that marks an order paid: `payment_intent.succeeded` → `paymentStatus=paid`,
-  `status=confirmed`; `payment_intent.payment_failed` → `paymentStatus=failed`;
-  `charge.refunded` → `refunded`.
-- **Env vars:** `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `APPWRITE_API_KEY`,
-  `APPWRITE_DATABASE_ID`, `ORDERS_COLLECTION_ID`.
+Session creation therefore lives in `create-order` (`src/stripe.js`), where the
+authoritative total already is. It is created **after** the order commits: if
+Stripe is reachable and our database is not, a customer must not end up on a
+payment page for an order nobody recorded.
+
+### 11.3 `stripe-webhook` — **built**
+
+Source: `functions/stripe-webhook/`, and its README carries the event table and
+the idempotency reasoning.
+
+- **Trigger:** HTTP. **Execute access: role `any`** — Stripe's servers hold no
+  Appwrite session. The signature is the authentication; the ability to call the
+  URL is not meant to be a barrier.
+- **Runtime:** `node-22`. **Entrypoint:** `src/main.js`.
+- **The only thing that may mark an order paid.** Not the browser, not the URL
+  Stripe redirects to. A `paymentStatus` of `paid` means a signature-verified
+  event said so.
+- **Handles six events:** `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`,
+  `checkout.session.async_payment_failed`, `checkout.session.expired`,
+  `payment_intent.payment_failed`, `charge.refunded`. Anything else is answered
+  200 and ignored — a non-2xx tells Stripe to retry, and retrying an event nobody
+  will act on just fills the dashboard with meaningless failures.
+- **Idempotent by claim.** The event id is claimed in `webhook_events` before any
+  work starts; `createRow` with an explicit row id is exclusive, so a duplicate
+  delivery does nothing. The claim is a **lock, not a receipt**: if the work
+  fails it is deleted, so Stripe's retry can do it properly.
+- **Env vars:** `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`, `STRIPE_SECRET_KEY`,
+  `STRIPE_WEBHOOK_SECRET` — all four required, all four secret.
+
+Which events to subscribe to and where the signing secret comes from:
+`docs/STRIPE_SETUP.md` §5 and §6.
 
 ### 11.4 `send-order-email`
 
@@ -1382,13 +1464,24 @@ Create variable**. These are server-side only and are never exposed to the brows
 | `VITE_CURRENCY`                                                           | `CAD`                                                                                       |
 | `VITE_ENABLE_PAYMENTS`                                                    | `false` until the Stripe phase                                                              |
 
-### `create-order` Function environment (set in the Appwrite console, not in any file)
+### Function environments (set with the CLI or in the console, never in a file)
 
-`APPWRITE_API_KEY` (scopes `tables.read`, `rows.read`, `rows.write`),
-`APPWRITE_DATABASE_ID`, and optionally `ORDER_CURRENCY` and `ORDER_TIMEZONE`.
+**`create-order`** — `APPWRITE_API_KEY` (scopes `tables.read`,
+`documents.read`, `documents.write`), `APPWRITE_DATABASE_ID`, and for card
+payment `STRIPE_SECRET_KEY` and `SITE_URL`. Optionally `ORDER_CURRENCY` and
+`ORDER_TIMEZONE`.
+
+**`stripe-webhook`** — `APPWRITE_API_KEY`, `APPWRITE_DATABASE_ID`,
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+
 Appwrite injects `APPWRITE_FUNCTION_API_ENDPOINT` and
-`APPWRITE_FUNCTION_PROJECT_ID` itself. Full list in §11.1 and in
-`functions/create-order/README.md`.
+`APPWRITE_FUNCTION_PROJECT_ID` itself. Full lists in §11.1, §11.3 and each
+function's README.
+
+**No Stripe key is ever prefixed `VITE_`.** With Stripe Checkout the browser
+needs no Stripe credential at all — not even the publishable key. The
+`VITE_STRIPE_PUBLISHABLE_KEY` line in `.env.example` is a leftover from the
+earlier Elements plan and stays empty.
 
 `GET /health` on the deployed function reports which of these are missing, by
 name, and never reports what any of them is set to.

@@ -16,7 +16,6 @@ import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { SignupPage } from '@/features/auth/pages/SignupPage'
 import { CartPage } from '@/features/cart/pages/CartPage'
-import { CheckoutPage } from '@/features/checkout/pages/CheckoutPage'
 import { AboutPage } from '@/features/content/pages/AboutPage'
 import { ContactPage } from '@/features/content/pages/ContactPage'
 import { FaqPage } from '@/features/content/pages/FaqPage'
@@ -51,6 +50,54 @@ const AdminLayout = lazy(() =>
  * though the route was never registered; keeping it here lets the bundler drop
  * the branch, and the chunk with it, when DEV is statically false.
  */
+/**
+ * Checkout, split out of the main bundle.
+ *
+ * These four screens are the only part of the storefront that needs React Hook
+ * Form, and carrying it on every page load costs about 28 kB for a library most
+ * visitors never reach. Splitting here puts that cost on the one journey that
+ * uses it.
+ *
+ * The three screens after the form are reached by query string
+ * (`?order=…&t=…`) rather than a path parameter: Stripe's `success_url` and
+ * `cancel_url` are plain strings built server-side, and one shape that also
+ * works for an email link and a bookmark is worth more than a prettier URL.
+ */
+const checkoutRoutes: RouteObject[] = [
+  {
+    path: 'checkout',
+    lazy: async () => {
+      const { CheckoutPage } = await import('@/features/checkout/pages/CheckoutPage')
+      return { Component: CheckoutPage }
+    },
+  },
+  {
+    path: 'checkout/processing',
+    lazy: async () => {
+      const { PaymentProcessingPage } = await import(
+        '@/features/checkout/pages/PaymentProcessingPage'
+      )
+      return { Component: PaymentProcessingPage }
+    },
+  },
+  {
+    path: 'checkout/payment-failed',
+    lazy: async () => {
+      const { PaymentFailedPage } = await import('@/features/checkout/pages/PaymentFailedPage')
+      return { Component: PaymentFailedPage }
+    },
+  },
+  {
+    path: 'checkout/confirmation',
+    lazy: async () => {
+      const { OrderConfirmationPage } = await import(
+        '@/features/checkout/pages/OrderConfirmationPage'
+      )
+      return { Component: OrderConfirmationPage }
+    },
+  },
+]
+
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
@@ -87,7 +134,7 @@ export const router = createBrowserRouter([
 
       // Purchase
       { path: 'cart', element: <CartPage /> },
-      { path: 'checkout', element: <CheckoutPage /> },
+      ...checkoutRoutes,
 
       // Auth
       { path: 'login', element: <LoginPage /> },

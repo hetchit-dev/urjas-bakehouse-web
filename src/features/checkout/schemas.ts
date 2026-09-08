@@ -2,7 +2,14 @@ import { z } from 'zod'
 
 import { optionalColumn, optionalText } from '@/lib/schema/appwriteColumns'
 
-import type { CheckoutQuote, PlacedOrder, RejectedLine, RejectionReason } from './types'
+import { ORDER_STATUSES, PAYMENT_STATUSES } from './types'
+import type {
+  CheckoutQuote,
+  PlacedOrder,
+  PlacedOrderView,
+  RejectedLine,
+  RejectionReason,
+} from './types'
 
 /**
  * Parsing what the checkout function sends back.
@@ -31,13 +38,28 @@ const totalsSchema = z.object({
   currency: z.string().length(3),
 })
 
+const paymentMethodSchema = z.enum(['stripe', 'pay_at_pickup'])
+
 const paymentSchema = z.object({
   required: z.boolean(),
   provider: z.literal('stripe').nullable(),
-  method: z.literal('pay_at_pickup'),
+  method: paymentMethodSchema,
   amountCents: centsSchema,
   currency: z.string().length(3),
-  clientSecret: z.string().nullable(),
+  /*
+   * Stripe's hosted payment page. Validated as a URL rather than a string
+   * because this value is handed to `location.assign` — the one place in the
+   * app where a bad value from the network becomes a navigation.
+   */
+  checkoutUrl: z.url().nullable(),
+  paymentError: optionalText(64),
+})
+
+const pickupSlotSchema = z.object({
+  id: z.string().min(1).max(64),
+  date: z.string().min(1).max(64),
+  label: z.string().min(1).max(64),
+  remaining: z.int().min(0).max(1000),
 })
 
 const quotedLineSchema = z.object({
@@ -90,22 +112,78 @@ const quoteSchema = z.object({
   pickup: z.object({
     leadTimeHours: z.int().min(0).max(8760),
     location: optionalText(400),
+    slots: z.array(pickupSlotSchema).default([]),
   }),
   payment: paymentSchema,
 })
 
 const placedOrderSchema = z.object({
-  orderId: z.string().min(1).max(64),
   orderNumber: z.string().min(1).max(32),
+  accessToken: z.string().max(64),
   reused: z.boolean(),
-  status: z.literal('pending_payment'),
-  paymentStatus: z.literal('unpaid'),
+  status: z.enum(ORDER_STATUSES),
+  paymentStatus: z.enum(PAYMENT_STATUSES),
+  paymentMethod: paymentMethodSchema.nullable(),
+  canRetryPayment: z.boolean(),
   totals: totalsSchema,
   pickup: z.object({
     date: z.string().min(1).max(64),
     window: optionalText(64),
     location: optionalText(400),
   }),
+  payment: paymentSchema,
+})
+
+/*
+ * The read-back projection uses `null` where the order holds nothing, rather
+ * than omitting the key. That is a different convention from the request and
+ * quote shapes above, and deliberately so: this is a view of a stored row,
+ * where "we have no pickup window for this order" is a fact, not an absence.
+ */
+const nullableText = (max: number) => z.string().max(max).nullable()
+
+const placedOrderLineSchema = z.object({
+  lineNumber: z.int().min(0).max(1000),
+  productId: z.string().min(1).max(64),
+  productName: z.string().min(1).max(200),
+  productSlug: nullableText(200),
+  sku: nullableText(64),
+  imageFileId: nullableText(64),
+  type: z.enum(['standard', 'cake']),
+  variantLabel: nullableText(64),
+  weightGrams: z.int().min(0).max(10_000).nullable(),
+  flavourLabel: nullableText(64),
+  message: nullableText(200),
+  unitPriceCents: centsSchema,
+  quantity: z.int().min(1).max(1000),
+  lineTotalCents: centsSchema,
+})
+
+const placedOrderViewSchema = z.object({
+  orderNumber: z.string().min(1).max(32),
+  placedAt: z.string().min(1).max(64),
+  status: z.enum(ORDER_STATUSES),
+  paymentStatus: z.enum(PAYMENT_STATUSES),
+  paymentMethod: paymentMethodSchema.nullable(),
+  canRetryPayment: z.boolean(),
+  customer: z.object({
+    firstName: z.string().min(1).max(100),
+    lastName: nullableText(100),
+    email: z.string().max(320),
+    phone: nullableText(32),
+  }),
+  pickup: z.object({
+    date: z.string().min(1).max(64),
+    window: nullableText(64),
+    location: nullableText(400),
+  }),
+  note: nullableText(2000),
+  totals: totalsSchema,
+  lines: z.array(placedOrderLineSchema),
+})
+
+const paymentSessionSchema = z.object({
+  orderNumber: z.string().min(1).max(32),
   payment: paymentSchema,
 })
 
@@ -172,11 +250,25 @@ export function toCheckoutQuote(payload: unknown): CheckoutQuote {
     totals: parsed.totals,
     fulfillable: parsed.fulfillable,
     pickup: dropUndefined(parsed.pickup),
-    payment: parsed.payment,
+    payment: dropUndefined(parsed.payment),
   }
 }
 
 export function toPlacedOrder(payload: unknown): PlacedOrder {
   const parsed = placedOrderSchema.parse(payload)
-  return { ...parsed, pickup: dropUndefined(parsed.pickup) }
+  return {
+    ...parsed,
+    payment: dropUndefined(parsed.payment),
+    pickup: dropUndefined(parsed.pickup),
+  }
+}
+
+export function toPlacedOrderView(payload: unknown): PlacedOrderView {
+  return placedOrderViewSchema.parse(payload)
+}
+
+/** The reply to a request for a fresh payment session. */
+export function toPaymentSession(payload: unknown): { orderNumber: string; checkoutUrl: string | null } {
+  const parsed = paymentSessionSchema.parse(payload)
+  return { orderNumber: parsed.orderNumber, checkoutUrl: parsed.payment.checkoutUrl }
 }

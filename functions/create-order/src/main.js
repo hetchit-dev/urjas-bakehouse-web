@@ -5,6 +5,8 @@
  *
  *   POST /checkout/quote  — prices a basket. Writes nothing.
  *   POST /checkout/order  — prices a basket and creates a pending order.
+ *   POST /checkout/lookup — reads an order back, for the confirmation screens.
+ *   POST /checkout/pay    — a fresh payment session for an unpaid order.
  *   GET  /health          — whether the function is configured. No secrets.
  *
  * ## Why two routes and not one
@@ -32,17 +34,19 @@
 
 import { Client, TablesDB } from 'node-appwrite'
 
-import { loadCatalogue, loadSettings } from './catalog.js'
+import { loadCatalogue, loadPickupSlots, loadSettings } from './catalog.js'
 import { readConfig } from './config.js'
 import { CheckoutError, ERROR_CODES, newRequestId, sendError, sendOk } from './http.js'
 import { resolveIdentity } from './identity.js'
-import { parseOrderRequest, parseQuoteRequest } from './input.js'
+import { parseOrderReference, parseOrderRequest, parseQuoteRequest } from './input.js'
+import { canRetryPayment, linesForPayment, loadOrder, projectOrder, totalsOf } from './lookup.js'
 import {
   ReservationConflict,
   createPendingOrder,
   findOrderByIdempotencyKey,
   matchesRequester,
 } from './orders.js'
+import { createCheckoutSession, stripeConfigured } from './stripe.js'
 import { resolvePickup } from './pickup.js'
 import { priceBasket } from './pricing.js'
 
@@ -50,21 +54,29 @@ import { priceBasket } from './pricing.js'
 const TIME_ZONE = process.env.ORDER_TIMEZONE ?? 'America/Toronto'
 
 /**
- * The block Stripe will fill in.
+ * How this order can be paid for, and for how much.
  *
- * `provider: null` and `clientSecret: null` are not placeholders standing in
- * for something that exists — they say, truthfully, that no payment provider is
- * connected and this order is settled at the counter. When Stripe lands, the
- * amount is already here and already server-decided.
+ * **The server decides whether card payment exists**, by looking at its own
+ * configuration — not a `VITE_` flag the browser could flip. With no Stripe key
+ * set, `provider` is `null` and the only method is paying at the counter; the
+ * checkout page renders from this rather than from a build-time constant, so
+ * turning payments on is a function variable and a redeploy of nothing.
+ *
+ * `checkoutUrl` is where the customer is sent to pay. It is absent on a quote,
+ * because no session exists until there is an order to attach it to.
  */
-const paymentBlock = (totals) => ({
+const paymentBlock = (config, totals, extra = {}) => ({
   required: totals.totalCents > 0,
-  provider: null,
-  method: 'pay_at_pickup',
+  provider: stripeConfigured(config) ? 'stripe' : null,
+  method: stripeConfigured(config) ? 'stripe' : 'pay_at_pickup',
   amountCents: totals.totalCents,
   currency: totals.currency,
-  clientSecret: null,
+  checkoutUrl: null,
+  ...extra,
 })
+
+/** Drops the internal bookkeeping `priceBasket` carries on a line. */
+const publicLine = ({ stockTracked: _stockTracked, ...line }) => line
 
 async function priceRequest(tables, config, lines) {
   const [catalogue, settings] = await Promise.all([
@@ -80,10 +92,13 @@ async function priceRequest(tables, config, lines) {
 
 async function handleQuote(tables, config, body) {
   const request = parseQuoteRequest(body)
-  const { settings, priced } = await priceRequest(tables, config, request.lines)
+  const [{ settings, priced }, slots] = await Promise.all([
+    priceRequest(tables, config, request.lines),
+    loadPickupSlots(tables, config),
+  ])
 
   return {
-    lines: priced.lines,
+    lines: priced.lines.map(publicLine),
     rejected: priced.rejected,
     totals: priced.totals,
     /** True when this basket could be ordered exactly as it stands. */
@@ -91,8 +106,13 @@ async function handleQuote(tables, config, body) {
     pickup: {
       leadTimeHours: settings.leadTimeHours ?? 48,
       ...(settings.pickupLocation.length > 0 ? { location: settings.pickupLocation } : {}),
+      /*
+       * Empty when the bakehouse publishes no windows, which is a normal state
+       * and not a failure — the form then asks for a date and time instead.
+       */
+      slots,
     },
-    payment: paymentBlock(priced.totals),
+    payment: paymentBlock(config, priced.totals),
   }
 }
 
@@ -100,7 +120,44 @@ async function handleQuote(tables, config, body) {
 /*  POST /checkout/order                                                      */
 /* -------------------------------------------------------------------------- */
 
-async function handleCreate(tables, config, body, headers) {
+/**
+ * Attaches a Stripe Checkout session to an order that already exists.
+ *
+ * Deliberately after the commit, never before. If Stripe is reachable and our
+ * database is not, a customer must not end up on a payment page for an order
+ * nobody recorded — a charge with no order behind it is the one failure that
+ * cannot be cleaned up from a log file.
+ *
+ * A failure here therefore does **not** fail the request. The order is real and
+ * the stock is held; the customer is sent to the payment-failure screen, where
+ * "Try payment again" creates a fresh session against the same order.
+ */
+async function attachPayment(tables, config, { order, lines, totals, customer }, log) {
+  try {
+    const session = await createCheckoutSession(config, { order, lines, totals, customer })
+
+    /*
+     * Stored for support and for the admin queue. Nothing depends on the write
+     * succeeding: the webhook finds the order through `client_reference_id`,
+     * which travels with the session itself.
+     */
+    await tables
+      .updateRow({
+        databaseId: config.databaseId,
+        tableId: config.tables.orders,
+        rowId: order.orderId,
+        data: { stripeCheckoutSessionId: session.id },
+      })
+      .catch(() => undefined)
+
+    return { checkoutUrl: session.url }
+  } catch (error) {
+    log(`payment session failed for ${order.orderNumber}: ${error?.message ?? String(error)}`)
+    return { checkoutUrl: null, paymentError: 'session_unavailable' }
+  }
+}
+
+async function handleCreate(tables, config, body, headers, log) {
   const request = parseOrderRequest(body)
   const identity = await resolveIdentity(config, headers)
   const forMatching = {
@@ -121,7 +178,22 @@ async function handleCreate(tables, config, body, headers) {
         'That order could not be placed. Please start checkout again.',
       )
     }
-    return describeOrder(existing, { reused: true })
+    return describeOrder(config, existing, { reused: true })
+  }
+
+  /*
+   * The browser may ask for card payment; whether it gets it is the server's
+   * call. Asked for when no key is configured, this is a misconfiguration on
+   * our side rather than a mistake on theirs, so it is refused loudly instead
+   * of quietly downgraded to "pay at the counter" — which would have somebody
+   * collect a cake they think they have already paid for.
+   */
+  const wantsCard = request.paymentMethod === 'stripe'
+  if (wantsCard && !stripeConfigured(config)) {
+    throw new CheckoutError(
+      ERROR_CODES.misconfigured,
+      'Card payment is not available right now. Please try again shortly.',
+    )
   }
 
   const { settings, priced } = await priceRequest(tables, config, request.lines)
@@ -167,19 +239,38 @@ async function handleCreate(tables, config, body, headers) {
     throw await explainConflict(tables, config, request, settings)
   }
 
+  const payment = wantsCard
+    ? await attachPayment(
+        tables,
+        config,
+        { order: written, lines: priced.lines, totals: priced.totals, customer: request.customer },
+        log,
+      )
+    : {}
+
   return {
-    orderId: written.orderId,
     orderNumber: written.orderNumber,
+    /*
+     * The guest's read capability for this one order, put straight into the
+     * confirmation URL. A signed-in customer does not need it and gets it
+     * anyway, so the browser has one code path rather than two.
+     */
+    accessToken: written.accessToken,
     reused: written.reused,
-    status: 'pending_payment',
+    status: wantsCard ? 'pending_payment' : 'confirmed',
     paymentStatus: 'unpaid',
+    paymentMethod: request.paymentMethod,
+    canRetryPayment: wantsCard,
     totals: priced.totals,
     pickup: {
       date: pickup.pickupDate,
       ...(pickup.pickupWindow === undefined ? {} : { window: pickup.pickupWindow }),
       ...(pickup.pickupLocation === undefined ? {} : { location: pickup.pickupLocation }),
     },
-    payment: paymentBlock(priced.totals),
+    payment: paymentBlock(config, priced.totals, {
+      method: request.paymentMethod,
+      ...payment,
+    }),
   }
 }
 
@@ -221,7 +312,7 @@ async function explainConflict(tables, config, request, settings) {
 }
 
 /** The reply for an order this request did not create — a retried submission. */
-function describeOrder(row, { reused }) {
+function describeOrder(config, row, { reused }) {
   const totals = {
     subtotalCents: row.subtotalCents,
     pickupFeeCents: row.pickupFeeCents ?? 0,
@@ -233,18 +324,117 @@ function describeOrder(row, { reused }) {
   }
 
   return {
-    orderId: row.$id,
     orderNumber: row.orderNumber,
+    accessToken: row.accessToken ?? '',
     reused,
     status: row.status ?? 'pending_payment',
     paymentStatus: row.paymentStatus ?? 'unpaid',
+    paymentMethod: row.paymentMethod ?? null,
+    canRetryPayment: canRetryPayment(row),
     totals,
     pickup: {
       date: row.pickupDate,
       ...(row.pickupWindow ? { window: row.pickupWindow } : {}),
       ...(row.pickupLocation ? { location: row.pickupLocation } : {}),
     },
-    payment: paymentBlock(totals),
+    /*
+     * No `checkoutUrl`. The session this order's first attempt created may have
+     * expired, and handing back a dead payment link is worse than handing back
+     * none: the browser sends the customer to the payment screen, which asks
+     * for a fresh session.
+     */
+    payment: paymentBlock(config, totals, { method: row.paymentMethod ?? 'pay_at_pickup' }),
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  POST /checkout/lookup                                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Reads an order back, for the confirmation and payment screens.
+ *
+ * This is the route that makes "never trust the success redirect" possible.
+ * Coming back from Stripe proves only that a browser followed a URL; what the
+ * customer is shown comes from the database, in whatever state the **webhook**
+ * has put it. A customer who types the success URL by hand sees an unpaid
+ * order, because that is what it is.
+ */
+async function handleLookup(tables, config, body, headers) {
+  const request = parseOrderReference(body)
+  const identity = await resolveIdentity(config, headers)
+  const { order, items } = await loadOrder(tables, config, { ...request, identity })
+
+  return projectOrder(order, items)
+}
+
+/* -------------------------------------------------------------------------- */
+/*  POST /checkout/pay                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A fresh payment session for an order that is still waiting for one.
+ *
+ * Needed more often than it sounds: a customer who backs out of Stripe's page,
+ * a card that is declined, a session that timed out while they found their
+ * wallet. Without this the only way back is to rebuild the basket, and the
+ * order they already placed sits pending until it expires.
+ *
+ * The amount comes from the **order**, not from a fresh look at the catalogue.
+ * They have already agreed a price; quietly re-pricing it on the way to the
+ * card form would be indefensible whichever direction it moved.
+ */
+async function handlePay(tables, config, body, headers, log) {
+  const request = parseOrderReference(body)
+  const identity = await resolveIdentity(config, headers)
+  const { order, items } = await loadOrder(tables, config, { ...request, identity })
+
+  if (!stripeConfigured(config)) {
+    throw new CheckoutError(
+      ERROR_CODES.misconfigured,
+      'Card payment is not available right now. Please get in touch and we will sort it out.',
+    )
+  }
+
+  if (!canRetryPayment(order)) {
+    const paid = order.paymentStatus === 'paid'
+    throw new CheckoutError(
+      ERROR_CODES.conflict,
+      paid
+        ? 'This order is already paid for. Nothing further is needed.'
+        : 'This order is no longer waiting for payment, so it cannot be paid for now. Please place a new order.',
+    )
+  }
+
+  const totals = totalsOf(order)
+  const session = await createCheckoutSession(config, {
+    order: {
+      orderId: order.$id,
+      orderNumber: order.orderNumber,
+      accessToken: order.accessToken ?? '',
+    },
+    lines: linesForPayment(items),
+    totals,
+    customer: { email: order.email },
+  })
+
+  await tables
+    .updateRow({
+      databaseId: config.databaseId,
+      tableId: config.tables.orders,
+      rowId: order.$id,
+      data: { stripeCheckoutSessionId: session.id },
+    })
+    .catch(() => undefined)
+
+  log(`new payment session for ${order.orderNumber}`)
+
+  return {
+    orderNumber: order.orderNumber,
+    payment: paymentBlock(config, totals, {
+      method: 'stripe',
+      checkoutUrl: session.url,
+    }),
   }
 }
 
@@ -264,6 +454,12 @@ export default async ({ req, res, log, error }) => {
       database: config.databaseId,
       currency: config.currency,
       timeZone: TIME_ZONE,
+      /*
+       * Whether card payment is switched on, and nothing about the key itself.
+       * Useful for confirming a deploy without opening the console; useless to
+       * anybody trying to learn a credential.
+       */
+      payments: stripeConfigured(config) ? 'stripe' : 'pay_at_pickup',
     })
   }
 
@@ -293,9 +489,24 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (req.method === 'POST' && path === '/checkout/order') {
-      const data = await handleCreate(tables, config, body, req.headers ?? {})
+      const data = await handleCreate(tables, config, body, req.headers ?? {}, (message) =>
+        log(`[${requestId}] ${message}`),
+      )
       log(`[${requestId}] order ${data.orderNumber} ${data.reused ? '(reused)' : 'created'} total ${String(data.totals.totalCents)}`)
       return sendOk(res, requestId, data, data.reused ? 200 : 201)
+    }
+
+    if (req.method === 'POST' && path === '/checkout/lookup') {
+      const data = await handleLookup(tables, config, body, req.headers ?? {})
+      log(`[${requestId}] lookup ${data.orderNumber}: ${data.status}/${data.paymentStatus}`)
+      return sendOk(res, requestId, data)
+    }
+
+    if (req.method === 'POST' && path === '/checkout/pay') {
+      const data = await handlePay(tables, config, body, req.headers ?? {}, (message) =>
+        log(`[${requestId}] ${message}`),
+      )
+      return sendOk(res, requestId, data)
     }
 
     return sendError(

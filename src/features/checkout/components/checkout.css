@@ -1,0 +1,308 @@
+/*
+ * Checkout.
+ *
+ * Deliberately the quietest page on the storefront. Everywhere else is warm and
+ * playful; here the customer is entering a phone number and agreeing to an
+ * amount, and decoration competing with those is decoration in the way. The
+ * brand stays in the type and the cream ground — the rest steps back.
+ */
+
+.checkout-page {
+  padding-block: var(--space-8) var(--space-12);
+}
+
+.checkout-page__title {
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  color: var(--color-text-strong);
+}
+
+.checkout-layout {
+  display: grid;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+@media (min-width: 60rem) {
+  .checkout-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: var(--space-10);
+  }
+
+  /* The summary follows the form down a long page — the amount being agreed to
+     should never be scrolled off the screen. */
+  .checkout-layout__aside {
+    position: sticky;
+    top: var(--space-6);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Form                                                                      */
+/* -------------------------------------------------------------------------- */
+
+.checkout-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.checkout-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkout-fieldset__legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.checkout-pickup__where {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.checkout-pickup__icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1em;
+  color: var(--color-accent);
+}
+
+.checkout-form__submit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.checkout-form__reassurance {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Summary                                                                   */
+/* -------------------------------------------------------------------------- */
+
+.checkout-summary {
+  padding: var(--space-5);
+  border: var(--border-width-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.checkout-summary__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-text-strong);
+}
+
+.checkout-summary__lines {
+  display: flex;
+  flex-direction: column;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Basket changes                                                            */
+/* -------------------------------------------------------------------------- */
+
+.checkout-changes {
+  margin-bottom: var(--space-8);
+  padding: var(--space-5);
+  border: var(--border-width-hairline) solid var(--color-warning-border, var(--color-border));
+  border-left-width: 3px;
+  border-left-color: var(--color-gold);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.checkout-changes__title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-text-strong);
+}
+
+.checkout-changes__list {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.checkout-changes__list li + li {
+  margin-top: var(--space-1);
+}
+
+.checkout-changes__note {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Status screens: processing, failed, confirmation                          */
+/* -------------------------------------------------------------------------- */
+
+.checkout-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 42rem;
+  margin-inline: auto;
+  padding-block: var(--space-12);
+  text-align: center;
+}
+
+.checkout-status--start {
+  align-items: stretch;
+  max-width: 48rem;
+  text-align: left;
+}
+
+.checkout-status__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  color: var(--color-text-strong);
+}
+
+.checkout-status__body {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--leading-relaxed);
+}
+
+.checkout-status__meta,
+.checkout-status__status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.checkout-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.checkout-status__spinner {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: var(--radius-full);
+  animation: checkout-spin 900ms linear infinite;
+}
+
+@keyframes checkout-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * A payment page is exactly where a vestibular trigger is least welcome, and
+ * the spinner is not carrying information a static ring does not — the text
+ * already says what is happening.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .checkout-status__spinner {
+    animation: none;
+    border-top-color: var(--color-border);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Receipt                                                                   */
+/* -------------------------------------------------------------------------- */
+
+.order-receipt {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+@media (min-width: 48rem) {
+  .order-receipt {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.order-receipt__panel {
+  padding: var(--space-5);
+  border: var(--border-width-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.order-receipt__heading {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-text-strong);
+}
+
+.order-receipt__subheading {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.order-receipt__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.order-receipt__fact dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.order-receipt__fact dd {
+  margin: 0;
+  color: var(--color-text-strong);
+}
+
+.order-receipt__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  white-space: pre-wrap;
+}
+
+.order-receipt__lines {
+  display: flex;
+  flex-direction: column;
+}

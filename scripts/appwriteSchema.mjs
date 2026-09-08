@@ -274,8 +274,24 @@ const ORDER_TABLES = [
       { key: 'marketingOptIn', type: 'boolean', default: false },
       // Required so the unique index below cannot collide across empty values.
       { key: 'idempotencyKey', type: 'varchar', size: 64, required: true },
+      /*
+       * An unguessable handle for one order, generated at creation and put in
+       * the confirmation URL. It is what lets a **guest** see the order they
+       * just placed: a guest order carries no per-row permission, so there is
+       * no session that could read it otherwise. Signed-in customers never need
+       * it — their own row permission is enough.
+       */
+      { key: 'accessToken', type: 'varchar', size: 64 },
+      { key: 'stripeCheckoutSessionId', type: 'varchar', size: 255 },
       { key: 'stripePaymentIntentId', type: 'varchar', size: 64 },
       { key: 'stripeChargeId', type: 'varchar', size: 64 },
+      /*
+       * When the reserved stock was given back. Set once, by the webhook, when
+       * a checkout session expires. Its presence is what stops a replayed or
+       * duplicated event from inflating the shelf a second time — belt and
+       * braces alongside the `webhook_events` claim.
+       */
+      { key: 'stockReleasedAt', type: 'datetime' },
       { key: 'confirmedAt', type: 'datetime' },
       { key: 'readyAt', type: 'datetime' },
       { key: 'completedAt', type: 'datetime' },
@@ -324,6 +340,13 @@ const ORDER_TABLES = [
       // promised to be stable — a receipt that reshuffles between two loads
       // looks like a different order.
       { key: 'lineNumber', type: 'integer', min: 0, max: 1000, default: 0 },
+      /*
+       * Whether this line decremented a shelf when the order was created.
+       * Recorded rather than recomputed: an untracked product takes no stock,
+       * and `trackInventory` can be switched on afterwards — so asking the
+       * catalogue at release time could hand back stock that was never taken.
+       */
+      { key: 'stockTaken', type: 'boolean', default: false },
     ],
     indexes: [
       { key: 'idx_order', type: 'key', attributes: ['orderId'], orders: ['ASC'] },
@@ -504,6 +527,33 @@ const CONTENT_TABLES = [
       { key: 'source', type: 'varchar', size: 64, default: 'contact_form' },
     ],
     indexes: [{ key: 'idx_status', type: 'key', attributes: ['status'], orders: ['ASC'] }],
+  },
+
+  {
+    id: 'webhook_events',
+    name: 'Webhook Events',
+    group: 'system',
+    /*
+     * Server-only. This table is what makes the Stripe webhook idempotent:
+     * the row id is derived from the Stripe event id, and `createRow` with an
+     * explicit id is exclusive, so the second delivery of an event loses the
+     * race and does no work. Stripe retries on any non-2xx and can deliver the
+     * same event more than once even when it does not, so this is not an edge
+     * case — it is the normal path.
+     */
+    permissions: P.SERVER_ONLY,
+    columns: [
+      { key: 'eventId', type: 'varchar', size: 255, required: true },
+      { key: 'type', type: 'varchar', size: 100, required: true },
+      { key: 'orderId', type: 'varchar', size: 64 },
+      { key: 'status', type: 'enum', elements: ['processing', 'done'], default: 'processing' },
+      { key: 'receivedAt', type: 'datetime' },
+      { key: 'note', type: 'varchar', size: 500 },
+    ],
+    indexes: [
+      { key: 'idx_event', type: 'unique', attributes: ['eventId'], orders: ['ASC'] },
+      { key: 'idx_order', type: 'key', attributes: ['orderId'], orders: ['ASC'] },
+    ],
   },
 
   {

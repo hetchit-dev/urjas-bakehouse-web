@@ -12,6 +12,8 @@
 
 import { Query } from 'node-appwrite'
 
+import { LIMITS } from './config.js'
+
 /** Appwrite returns 25 rows by default and 100 at most, so every read pages. */
 const PAGE_SIZE = 100
 
@@ -138,3 +140,42 @@ export async function loadSettings(tables, config) {
 }
 
 export { listAll }
+
+/**
+ * The pickup windows a customer can actually choose.
+ *
+ * Returned with the quote so the checkout page makes one request rather than
+ * three. Slots are optional by design — `pickup_slots` may be empty, and a shop
+ * with none published should still take orders — so an empty list is a normal
+ * answer, and the form falls back to asking for a date and time directly.
+ *
+ * Full slots are filtered out here rather than shown disabled: a window with no
+ * capacity left is not a choice, and the booking guard would refuse it anyway.
+ */
+export async function loadPickupSlots(tables, config, now = new Date()) {
+  const rows = await listAll(tables, config.databaseId, config.tables.pickupSlots, [
+    Query.equal('isActive', true),
+    Query.greaterThanEqual('date', now.toISOString()),
+    Query.orderAsc('date'),
+  ])
+
+  const int = (value, fallback) => (Number.isInteger(value) ? value : fallback)
+
+  return rows
+    .map((row) => {
+      const capacity = int(row.capacity, 0)
+      const booked = int(row.bookedCount, 0)
+
+      return {
+        id: row.$id,
+        date: row.date,
+        label:
+          typeof row.label === 'string' && row.label.trim().length > 0
+            ? row.label.trim()
+            : `${String(row.startTime ?? '')}–${String(row.endTime ?? '')}`,
+        remaining: Math.max(0, capacity - booked),
+      }
+    })
+    .filter((slot) => slot.remaining > 0)
+    .slice(0, LIMITS.maxPickupSlots)
+}

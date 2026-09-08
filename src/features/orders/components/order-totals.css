@@ -1,0 +1,48 @@
+/*
+ * The money breakdown on a receipt, a checkout summary and a confirmation.
+ *
+ * Shared rather than repeated: the three surfaces show the same figures for the
+ * same purchase, and a total that is set differently in one of them reads as a
+ * different number even when it is not.
+ */
+
+.order-totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-4);
+  border-top: var(--border-width-hairline) solid var(--color-border);
+}
+
+.order-totals--flush {
+  margin-top: 0;
+}
+
+.order-totals__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.order-totals__row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-totals__row--total {
+  padding-top: var(--space-2);
+  border-top: var(--border-width-hairline) solid var(--color-border);
+  color: var(--color-text-strong);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.order-totals__row--total dd {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}

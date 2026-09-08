@@ -254,12 +254,15 @@ export function parseOrderRequest(body) {
   const note = readString(body, 'note', 'note', errors, { max: 1000 })
 
   /*
-   * One accepted value. Stripe is a later phase, and an order that claims to be
-   * paid by a provider that is not connected is worse than one that is refused.
+   * The set of values is fixed here; whether the chosen one is *available* is
+   * decided in `main.js` from the server's own configuration. A browser asking
+   * to pay by card when no Stripe key is set must be refused, not believed —
+   * an order that claims to be paid through a provider nobody connected is
+   * worse than one that never got placed.
    */
   const paymentMethod = body.paymentMethod ?? 'pay_at_pickup'
-  if (paymentMethod !== 'pay_at_pickup') {
-    errors.add('paymentMethod', 'Card payment is not available yet. Orders are paid at pickup.')
+  if (paymentMethod !== 'pay_at_pickup' && paymentMethod !== 'stripe') {
+    errors.add('paymentMethod', 'Choose how you would like to pay.')
   }
 
   if (!errors.empty) {
@@ -274,4 +277,34 @@ export function parseOrderRequest(body) {
     paymentMethod,
     ...(note === undefined ? {} : { note }),
   }
+}
+
+/**
+ * `POST /checkout/lookup` and `POST /checkout/pay` — naming one existing order.
+ *
+ * The token is the guest's read capability for that order (see `lookup.js`). It
+ * is optional because a signed-in customer proves ownership with their session
+ * instead; supplying neither simply means the order will not be found, which is
+ * the same answer as naming one that does not exist.
+ */
+export function parseOrderReference(body) {
+  if (!isPlainObject(body)) throw badRequest('The request body was not valid JSON.')
+
+  const errors = new FieldErrors()
+  const orderNumber = readString(body, 'orderNumber', 'orderNumber', errors, {
+    required: true,
+    max: 32,
+  })
+  const token = readString(body, 'token', 'token', errors, { max: 64 })
+
+  if (orderNumber !== undefined && !/^[A-Za-z0-9-]{3,32}$/.test(orderNumber)) {
+    errors.add('orderNumber', 'That order number is not valid.')
+  }
+  if (token !== undefined && !/^[a-f0-9]{16,64}$/.test(token)) {
+    errors.add('token', 'That link is not valid.')
+  }
+
+  if (!errors.empty) throw badRequest('We could not read that order reference.', { fields: errors.fields })
+
+  return { orderNumber, ...(token === undefined ? {} : { token }) }
 }

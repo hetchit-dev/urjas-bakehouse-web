@@ -341,9 +341,14 @@ export function priceBasket({ lines, catalogue, settings }) {
   const totalCents = Math.max(0, subtotalCents + pickupFeeCents + taxCents - discountCents)
 
   return {
-    // `stock` was scaffolding for the two passes above; it is not part of a
-    // priced line and must not reach the caller.
-    lines: available.map(({ stock: _stock, ...line }) => line),
+    /*
+     * `stock` was scaffolding for the two passes above and does not belong on a
+     * priced line. One bit of it survives: whether this line will actually
+     * decrement a shelf. That has to be written onto the order item, because
+     * releasing a reservation later must give back exactly what was taken —
+     * and `trackInventory` can be switched on between the two moments.
+     */
+    lines: available.map(({ stock, ...line }) => ({ ...line, stockTracked: stock.tracked })),
     rejected,
     reservations,
     totals: {

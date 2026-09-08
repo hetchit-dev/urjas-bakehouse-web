@@ -9,6 +9,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "node-appwrite": "^29.0.0"
+    "node-appwrite": "^29.0.0",
+    "stripe": "^22.6.1"
   }
 }

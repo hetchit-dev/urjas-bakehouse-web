@@ -33,6 +33,16 @@ export interface CheckoutPickupRequest {
   slotId?: string
 }
 
+/** A published collection window with room left in it. */
+export interface PickupSlot {
+  id: string
+  /** ISO 8601. */
+  date: string
+  /** "Saturday morning", or "09:00–12:00" when the slot has no label. */
+  label: string
+  remaining: number
+}
+
 export interface CheckoutCustomer {
   firstName: string
   lastName?: string
@@ -56,7 +66,16 @@ export interface PlaceOrderRequest extends QuoteRequest {
   customer: CheckoutCustomer
   pickup: CheckoutPickupRequest
   note?: string
+  /**
+   * Which way to pay. Whether the chosen one is *available* is the server's
+   * decision — asking to pay by card when no Stripe key is configured is
+   * refused rather than quietly downgraded, because somebody would otherwise
+   * turn up to collect a cake they believe they have paid for.
+   */
+  paymentMethod: PaymentMethodChoice
 }
+
+export type PaymentMethodChoice = 'stripe' | 'pay_at_pickup'
 
 /* -------------------------------------------------------------------------- */
 /*  Responses                                                                 */
@@ -125,20 +144,28 @@ export interface CheckoutTotals {
 }
 
 /**
- * What a payment provider would need.
+ * How this order is to be paid for, and for how much.
  *
- * `provider` and `clientSecret` are `null` because none is connected: v1 is
- * paid at the counter. The amount is here, decided by the server, which is the
- * only part Stripe actually needs from us — a PaymentIntent is
- * `{ amount: amountCents, currency: currency.toLowerCase() }`.
+ * `provider` is what the **server** has configured, not what the browser was
+ * built with. A `null` provider means no payment processor is connected and the
+ * order is settled at the counter; `'stripe'` means card payment is live.
+ *
+ * `checkoutUrl` is Stripe's hosted payment page for this specific order. When
+ * it is present the browser's entire job is to navigate to it — there is no
+ * Stripe script, no publishable key and no card field anywhere in this
+ * application. When it is `null` on a card order, the session could not be
+ * created and the customer is sent to the payment-failure screen, which can ask
+ * for a fresh one.
  */
-export interface PaymentIntentSeam {
+export interface PaymentPlan {
   required: boolean
   provider: 'stripe' | null
-  method: 'pay_at_pickup'
+  method: PaymentMethodChoice
   amountCents: number
   currency: string
-  clientSecret: string | null
+  checkoutUrl: string | null
+  /** Set when a payment session could not be created. The order still exists. */
+  paymentError?: string
 }
 
 export interface CheckoutQuote {
@@ -147,20 +174,102 @@ export interface CheckoutQuote {
   totals: CheckoutTotals
   /** True when this basket could be ordered exactly as it stands. */
   fulfillable: boolean
-  pickup: { leadTimeHours: number; location?: string }
-  payment: PaymentIntentSeam
+  pickup: {
+    leadTimeHours: number
+    location?: string
+    /** Empty when the bakehouse publishes no windows — then ask for a date. */
+    slots: readonly PickupSlot[]
+  }
+  payment: PaymentPlan
 }
 
+export const ORDER_STATUSES = [
+  'pending_payment',
+  'confirmed',
+  'preparing',
+  'ready',
+  'completed',
+  'cancelled',
+  'refunded',
+] as const
+
+export type CheckoutOrderStatus = (typeof ORDER_STATUSES)[number]
+
+export const PAYMENT_STATUSES = ['unpaid', 'processing', 'paid', 'failed', 'refunded'] as const
+
+export type CheckoutPaymentStatus = (typeof PAYMENT_STATUSES)[number]
+
 export interface PlacedOrder {
-  orderId: string
   orderNumber: string
+  /**
+   * An unguessable read capability for this one order, used in the
+   * confirmation URL. It is what lets a **guest** — who has no account and
+   * therefore no row permission — see the order they just placed.
+   */
+  accessToken: string
   /** True when this response is a previous attempt's order, returned again. */
   reused: boolean
-  status: 'pending_payment'
-  paymentStatus: 'unpaid'
+  status: CheckoutOrderStatus
+  paymentStatus: CheckoutPaymentStatus
+  paymentMethod: PaymentMethodChoice | null
+  canRetryPayment: boolean
   totals: CheckoutTotals
   pickup: { date: string; window?: string; location?: string }
-  payment: PaymentIntentSeam
+  payment: PaymentPlan
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Reading an order back                                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One line of a placed order, exactly as it was recorded.
+ *
+ * A snapshot, not a live product: the name, the price and the options are what
+ * they were at purchase. A price change afterwards must not rewrite what
+ * somebody already bought.
+ */
+export interface PlacedOrderLine {
+  lineNumber: number
+  productId: string
+  productName: string
+  productSlug: string | null
+  sku: string | null
+  imageFileId: string | null
+  type: 'standard' | 'cake'
+  variantLabel: string | null
+  weightGrams: number | null
+  flavourLabel: string | null
+  message: string | null
+  unitPriceCents: number
+  quantity: number
+  lineTotalCents: number
+}
+
+/**
+ * An order read back from the server.
+ *
+ * The confirmation, payment-loading and payment-failure screens all render
+ * this — never anything held from before the redirect. Coming back from Stripe
+ * proves a browser followed a URL and nothing more, so what is shown is
+ * whatever state the **webhook** has left the order in.
+ *
+ * Fields use `null` rather than being optional because this is a projection of
+ * a stored row, where "we hold nothing for that" is a fact worth stating.
+ */
+export interface PlacedOrderView {
+  orderNumber: string
+  placedAt: string
+  status: CheckoutOrderStatus
+  paymentStatus: CheckoutPaymentStatus
+  paymentMethod: PaymentMethodChoice | null
+  /** Whether this order is still waiting for money it could be given. */
+  canRetryPayment: boolean
+  customer: { firstName: string; lastName: string | null; email: string; phone: string | null }
+  pickup: { date: string; window: string | null; location: string | null }
+  note: string | null
+  totals: CheckoutTotals
+  lines: readonly PlacedOrderLine[]
 }
 
 /* -------------------------------------------------------------------------- */

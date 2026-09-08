@@ -1,0 +1,15 @@
+{
+  "name": "urjas-bakehouse-stripe-webhook",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Verifies Stripe webhooks and is the only thing that may mark an order paid.",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "node-appwrite": "^29.0.0",
+    "stripe": "^22.6.1"
+  }
+}

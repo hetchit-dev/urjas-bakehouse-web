@@ -71,6 +71,19 @@ const isLimitRefusal = (error) =>
 const newOrderId = () => `ord-${randomBytes(12).toString('hex')}`
 const newItemId = () => `itm-${randomBytes(12).toString('hex')}`
 
+/**
+ * The handle that lets a guest see the order they just placed.
+ *
+ * A guest order carries no per-row read permission, because there is no account
+ * to grant one to — so without this there is no way to render a confirmation
+ * page for the majority of customers. 32 bytes from `randomBytes`, which is a
+ * cryptographic source; guessing one is not a thing that happens.
+ *
+ * It is a **read** capability for exactly one order and nothing else. It cannot
+ * change an order, cannot list orders, and names no other record.
+ */
+const newAccessToken = () => randomBytes(32).toString('hex').slice(0, 64)
+
 /** Appwrite rejects an explicit `undefined`; an absent column is what we mean. */
 const defined = (object) =>
   Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined))
@@ -106,10 +119,29 @@ export function matchesRequester(order, { userId, email }) {
   return typeof order.email === 'string' && order.email.toLowerCase() === email
 }
 
-function buildOrderRow({ orderNumber, idempotencyKey, identity, customer, pickup, totals, note, paymentMethod }) {
+function buildOrderRow({
+  orderNumber,
+  idempotencyKey,
+  accessToken,
+  identity,
+  customer,
+  pickup,
+  totals,
+  note,
+  paymentMethod,
+}) {
+  /*
+   * An order paid at the counter has nothing to wait for, so it is confirmed
+   * the moment it is placed. A card order is not: it stays `pending_payment`
+   * until Stripe's webhook says otherwise, and **only** the webhook may move
+   * it. Neither the browser nor the success redirect can.
+   */
+  const payAtPickup = paymentMethod === 'pay_at_pickup'
+
   return defined({
     orderNumber,
     idempotencyKey,
+    accessToken,
     userId: identity.userId,
     email: customer.email,
     firstName: customer.firstName,
@@ -120,7 +152,8 @@ function buildOrderRow({ orderNumber, idempotencyKey, identity, customer, pickup
      * arrives unpaid and unconfirmed; only a payment webhook or an
      * administrator moves it on from there.
      */
-    status: 'pending_payment',
+    status: payAtPickup ? 'confirmed' : 'pending_payment',
+    ...(payAtPickup ? { confirmedAt: new Date().toISOString() } : {}),
     paymentStatus: 'unpaid',
     paymentMethod,
     subtotalCents: totals.subtotalCents,
@@ -159,6 +192,7 @@ function buildItemRow(line, index, orderId, orderNumber) {
     quantity: line.quantity,
     lineTotalCents: line.lineTotalCents,
     lineNumber: index,
+    stockTaken: line.stockTracked === true,
   })
 }
 
@@ -177,6 +211,7 @@ const rowPermissions = (identity) =>
 
 async function writeOnce(tables, config, plan, orderNumber) {
   const orderId = newOrderId()
+  const accessToken = plan.accessToken
   const permissions = rowPermissions(plan.identity)
   const transaction = await tables.createTransaction({ ttl: LIMITS.transactionTtlSeconds })
   let committed = false
@@ -186,7 +221,7 @@ async function writeOnce(tables, config, plan, orderNumber) {
       databaseId: config.databaseId,
       tableId: config.tables.orders,
       rowId: orderId,
-      data: buildOrderRow({ ...plan, orderNumber }),
+      data: buildOrderRow({ ...plan, orderNumber, accessToken }),
       permissions,
       transactionId: transaction.$id,
     })
@@ -259,7 +294,7 @@ async function writeOnce(tables, config, plan, orderNumber) {
     }
   }
 
-  return { orderId, orderNumber }
+  return { orderId, orderNumber, accessToken }
 }
 
 /**
@@ -272,11 +307,13 @@ async function writeOnce(tables, config, plan, orderNumber) {
  * was taken, so a fresh one is claimed and the write is attempted again.
  */
 export async function createPendingOrder(tables, config, plan, { timeZone } = {}) {
+  const withToken = { ...plan, accessToken: plan.accessToken ?? newAccessToken() }
+
   for (let attempt = 0; attempt < LIMITS.orderNumberAttempts; attempt += 1) {
     const { orderNumber } = await claimOrderNumber(tables, config, { timeZone })
 
     try {
-      const written = await writeOnce(tables, config, plan, orderNumber)
+      const written = await writeOnce(tables, config, withToken, orderNumber)
       return { ...written, reused: false }
     } catch (error) {
       // A reservation conflict is not something a different order number
@@ -290,7 +327,12 @@ export async function createPendingOrder(tables, config, plan, { timeZone } = {}
         if (!matchesRequester(existing, plan.identity.forMatching)) {
           throw conflict('That order could not be placed. Please start checkout again.')
         }
-        return { orderId: existing.$id, orderNumber: existing.orderNumber, reused: true }
+        return {
+          orderId: existing.$id,
+          orderNumber: existing.orderNumber,
+          accessToken: existing.accessToken,
+          reused: true,
+        }
       }
       // Not the idempotency index, so it was the order number. Take another.
     }
