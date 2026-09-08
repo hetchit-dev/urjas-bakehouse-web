@@ -1176,17 +1176,39 @@ Needed by the Appwrite Functions in §11.
 
 ## 11. Functions
 
-Create under **Functions → Create function**, runtime **Node.js 20**, deployed from
-`functions/<name>/` in this repository via the Appwrite CLI. `create-order` is
-built and is the only one that exists; the rest are later phases.
+Deployed from `functions/<name>/` in this repository with the Appwrite CLI, driven
+from **the repository root** — the CLI reads `appwrite.config.json` there, which
+names the project and lists each function with its `path`. Running
+`appwrite push function` from inside a function's own directory fails with
+"Appwrite project configuration not found"; there is no config in there and there
+is not meant to be one.
 
-### 11.1 `create-order` — **built**
+```bash
+appwrite login
+appwrite push function --all --force     # from the repository root
+```
+
+**Runtime: `node-22`.** Appwrite Cloud offers Node 16.0, 18.0, 22, 25 and 26 —
+there is no Node 20 to pick. **Specification: `s-0.5vcpu-512mb`**, the only one
+the free plan offers.
+
+The root `appwrite.config.json` deliberately lists only the project and the
+functions. The CLI will pull all seventeen tables into it if asked, and that
+would be a second, divergent definition of the schema competing with
+`scripts/appwriteSchema.mjs` — with `appwrite push` able to overwrite the live
+database from a stale file. Tables stay with `npm run appwrite:setup`.
+
+`create-order` is built and deployed; the rest are later phases.
+
+### 11.1 `create-order` — **built and deployed**
 
 Source: `functions/create-order/`. Its README carries the deployment steps, the
 full request and response shapes and the file-by-file layout; this section is
 the configuration.
 
-- **Runtime:** Node.js 20. **Entrypoint:** `src/main.js`. **Build command:** `npm install`.
+- **Runtime:** `node-22`. **Entrypoint:** `src/main.js`. **Build command:** `npm install`.
+- **Function ID:** `create-order`. This is what the browser passes to
+  `createExecution` — not the deployment domain.
 - **Execute access:** role **Any**. Guest checkout has to work, and the function is
   the security boundary — not the ability to call it.
 - **Routes:** `POST /checkout/quote` (prices a basket, writes nothing),
@@ -1207,10 +1229,28 @@ a price in the request body is read by nothing.
 | -------------------------------- | -------------------------------------------------------- |
 | `APPWRITE_FUNCTION_API_ENDPOINT` | injected by Appwrite                                     |
 | `APPWRITE_FUNCTION_PROJECT_ID`   | injected by Appwrite                                     |
-| `APPWRITE_API_KEY`               | **required** — scopes `tables.read`, `rows.read`, `rows.write` |
+| `APPWRITE_API_KEY`               | **required**, set `--secret` — scopes below              |
 | `APPWRITE_DATABASE_ID`           | `bakehouse`                                              |
 | `ORDER_CURRENCY`                 | `CAD` (default)                                          |
 | `ORDER_TIMEZONE`                 | `America/Toronto` (default)                              |
+
+**The key needs exactly three scopes:** `tables.read`, `documents.read`,
+`documents.write`. The console labels row operations `documents.*`; `rows.*` is
+not a scope the picker offers. It needs no `files.*`, no `users.*`, no
+`buckets.*` and no `functions.*` — a key with more than those three can do more
+damage than this function ever needs to.
+
+Set both with the CLI rather than putting them in a file:
+
+```bash
+appwrite functions create-variable --function-id create-order \
+  --variable-id 'unique()' --key APPWRITE_API_KEY --value "<key>" --secret
+appwrite functions create-variable --function-id create-order \
+  --variable-id 'unique()' --key APPWRITE_DATABASE_ID --value bakehouse
+```
+
+`--secret` means nothing can read the value back afterwards — only the function
+can, at runtime.
 
 Table ids default to the ids in §5 and need setting only for a differently
 provisioned project — the README lists the ten variable names.

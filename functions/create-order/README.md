@@ -111,32 +111,60 @@ The number is not a secret. Nothing is reachable by order number alone.
 
 ## Deploying
 
-Requires the Appwrite CLI (`npm i -g appwrite-cli`) and an API key with
-`functions.read` / `functions.write`.
+The Appwrite CLI drives this from the **repository root**, not from this
+directory. It reads `appwrite.config.json` at the root, which names the project
+and lists this function with its `path`. Running `appwrite push function` from
+inside `functions/create-order/` fails with "Appwrite project configuration not
+found", because there is no config here and there is not meant to be one.
 
 ```bash
+npm i -g appwrite-cli          # if you do not have it
 appwrite login
-appwrite init function          # runtime: Node.js 20, entrypoint: src/main.js
-appwrite push function
+cd <repository root>
+appwrite push function --all --force
 ```
 
-Or in the console: **Functions → Create function → Node.js 20**, entrypoint
-`src/main.js`, build command `npm install`, then upload this directory.
+That creates the function if it does not exist, uploads this directory, runs
+`npm install`, and activates the deployment. It prints the function's domain,
+which is what `curl` below talks to; the browser uses the **function ID**
+(`create-order`), not the domain.
 
-**Execute access:** role **Any**. Guest checkout has to work, and the function
-is the security boundary — not the ability to call it.
+**Runtime is `node-22`.** Appwrite Cloud offers Node 16.0, 18.0, 22, 25 and 26 —
+there is no Node 20 to pick, whatever an older draft of this file said. 22 is the
+LTS and satisfies this package's `engines` field.
 
-**Environment variables** (Functions → `create-order` → Settings → Environment
-variables). Appwrite injects the first two itself:
+**Specification is `s-0.5vcpu-512mb`**, the only one the free plan offers.
 
-| Variable                        | Value                                          |
-| ------------------------------- | ---------------------------------------------- |
-| `APPWRITE_FUNCTION_API_ENDPOINT` | injected                                       |
-| `APPWRITE_FUNCTION_PROJECT_ID`   | injected                                       |
-| `APPWRITE_API_KEY`               | **required** — `tables.read`, `rows.read`, `rows.write` |
-| `APPWRITE_DATABASE_ID`           | `bakehouse`                                    |
-| `ORDER_CURRENCY`                 | `CAD` (default)                                |
-| `ORDER_TIMEZONE`                 | `America/Toronto` (default)                    |
+**Execute access is role `any`.** Guest checkout has to work, and the function is
+the security boundary — not the ability to call it.
+
+### Environment variables
+
+Two are required and neither belongs in a file. Set them with the CLI (the key is
+marked `--secret`, so nothing can read it back afterwards — only the function
+can, at runtime):
+
+```bash
+appwrite functions create-variable --function-id create-order \
+  --variable-id 'unique()' --key APPWRITE_API_KEY --value "<key>" --secret
+appwrite functions create-variable --function-id create-order \
+  --variable-id 'unique()' --key APPWRITE_DATABASE_ID --value bakehouse
+```
+
+| Variable                         | Value                                       |
+| -------------------------------- | ------------------------------------------- |
+| `APPWRITE_FUNCTION_API_ENDPOINT` | injected by Appwrite                        |
+| `APPWRITE_FUNCTION_PROJECT_ID`   | injected by Appwrite                        |
+| `APPWRITE_API_KEY`               | **required**, secret — scopes below         |
+| `APPWRITE_DATABASE_ID`           | `bakehouse`                                 |
+| `ORDER_CURRENCY`                 | `CAD` if unset                              |
+| `ORDER_TIMEZONE`                 | `America/Toronto` if unset                  |
+
+**The key needs exactly three scopes:** `tables.read`, `documents.read`,
+`documents.write`. (The console labels row operations `documents.*` — `rows.*` is
+not a scope you can pick.) It needs no `files.*`, no `users.*`, no `buckets.*`
+and no `functions.*`. A key with more than those three is a key that can do more
+damage than this function ever needs to.
 
 Table ids are optional and default to the ids in `docs/APPWRITE_SETUP.md` §5.
 Override them only for a differently-provisioned project:
@@ -145,17 +173,29 @@ Override them only for a differently-provisioned project:
 `ORDER_ITEMS_TABLE_ID`, `PICKUP_SLOTS_TABLE_ID`, `SITE_SETTINGS_TABLE_ID`,
 `COUNTERS_TABLE_ID`.
 
-Then put the function's id in the frontend's `.env.local` as
-`VITE_APPWRITE_FUNCTION_CREATE_ORDER` and restart the dev server.
+### Then point the site at it
 
-Confirm it is live:
+`VITE_APPWRITE_FUNCTION_CREATE_ORDER=create-order` in `.env.local`, and restart
+the dev server — Vite reads `.env` files only at startup. While it is blank,
+checkout says it is not available rather than failing obscurely.
+
+### Confirm it is live
 
 ```bash
 curl -s "https://<function-domain>/health"
 # {"ok":true,"requestId":"…","data":{"configured":true,"missing":[],…}}
 ```
 
-`configured: false` lists exactly which variables are missing, by name.
+`configured: false` lists exactly which variables are missing, by name, and never
+reports what any of them is set to.
+
+### A note on `appwrite.config.json`
+
+The root config deliberately contains **only** the project and this function. The
+CLI will happily pull all seventeen tables into it, and that would be a second,
+divergent definition of the schema competing with `scripts/appwriteSchema.mjs` —
+with `appwrite push` able to overwrite the live database from a stale file.
+Tables stay with `npm run appwrite:setup`; the CLI config is for functions.
 
 ## Layout
 

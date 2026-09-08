@@ -65,8 +65,8 @@ lives* — **never record the value itself**.
 | Admin authorization | ☑ | `RequireAdmin` + `checkAdminAccess` verify membership of the Appwrite `admins` team. The guard is a convenience; the enforcement is the collection permissions, verified live (§7). |
 | Customer account UI | ☑ | `/account`, `/account/profile`, `/account/orders`, `/account/orders/:orderId`. Profile view/edit saves to the Appwrite account **and** `customer_profiles`. |
 | Order list + detail UI | ☑ | Real queries against `orders` / `order_items`. All four states (loading, error, empty, populated) implemented and asserted. |
-| Order data | ☐ | `orders` is empty and every customer correctly sees the empty state. The only writer — the `create-order` Function — is built; the checkout screens in front of it are the next phase. |
-| Server-side order backend | ☑ | `functions/create-order/`. Prices every line from the catalogue, refuses a changed basket, reserves stock atomically, writes the order and its items in one transaction, `UB-YYYY-NNNNN` from an atomic counter, idempotent by key. Verified live: 67 assertions against `urjas-bakehouse-prod`. **Not deployed** — see §9. |
+| Order data | ☐ | `orders` is empty and every customer correctly sees the empty state. The writer is deployed and working; the checkout screens in front of it are the next phase. |
+| Server-side order backend | ☑ | `functions/create-order/`, **deployed**. Prices every line from the catalogue, refuses a changed basket, reserves stock atomically, writes the order and its items in one transaction, `UB-YYYY-NNNNN` from an atomic counter, idempotent by key. Verified: 67 assertions in-process plus 10 over HTTPS against the deployed endpoint. |
 | Server-side price revalidation at checkout | ☑ | `POST /checkout/quote` re-prices every line and reports what changed. The request type has no price field, so the browser cannot send one. IMPLEMENTATION_PLAN §12.2. |
 | Checkout UI | ☐ | The three steps and the confirmation screen. `features/checkout/api/checkoutClient.ts` is written and typechecked but nothing calls it yet. |
 | Catalogue seed data | ☐ | Appwrite has 0 products and 0 categories. Until seeded, set `VITE_CATALOG_SOURCE=development` to review the pages. |
@@ -287,14 +287,16 @@ customer who forges admin state in their own browser reaches an admin panel wher
 
 | Function | Status | Needed by phase |
 |----------|--------|-----------------|
-| `create-order` | ◐ | **Written and verified; not deployed.** Source in `functions/create-order/`. Deploying needs the Appwrite CLI and an API key with `functions.read`/`functions.write` — the current key has neither, so this is the one step of the phase that could not be completed from here. Steps: `functions/create-order/README.md`. |
+| `create-order` | ☑ | **Deployed and verified live.** Function ID `create-order`, runtime `node-22`, spec `s-0.5vcpu-512mb`, execute `any`. Ten checks over HTTPS against the deployed endpoint: a tampered client price ignored, an order created, stock decremented, a replayed idempotency key returning the same order, lead time and stock enforced, a forged session token refused. |
 | `send-order-email` | ☐ | Phase 5. |
 | `stripe-payment-intent` | ⊘ | Phase 7 — deferred. |
 | `stripe-webhook` | ⊘ | Phase 7 — deferred. |
 | `admin-metrics` | ⊘ | Optional, when volume warrants. |
 | `guest-order-lookup` | ⊘ | Optional. |
-| Appwrite CLI configured for deploys | ☐ | `npm i -g appwrite-cli`, then `appwrite login` and `appwrite push function`. |
-| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` set | ☐ | The deployed function's ID. Until it is set, checkout says it is unavailable rather than failing obscurely. |
+| Appwrite CLI configured for deploys | ☑ | CLI 27.3.0, logged in. `appwrite.config.json` at the **repository root** — the CLI cannot be run from inside a function's own directory. `appwrite push function --all --force`. |
+| `VITE_APPWRITE_FUNCTION_CREATE_ORDER` set | ☑ | `create-order`, in `.env.local` and `.env.prod`. |
+| `create-order` environment variables | ☑ | `APPWRITE_API_KEY` (secret) and `APPWRITE_DATABASE_ID`. `GET /health` reports `configured: true`. |
+| A key scoped only to what the function needs | ☐ | It currently uses `functions-server-key`, which also carries `users.write`, `files.write` and `buckets.write`. The function needs three scopes: `tables.read`, `documents.read`, `documents.write`. The CLI cannot create a long-lived key, so this is a console job. |
 
 ---
 

@@ -114,7 +114,7 @@ urjas-bakehouse-web/
 │   ├── IMPLEMENTATION_PLAN.md
 │   ├── APPWRITE_SETUP.md
 │   └── CONFIGURATION_STATUS.md
-├── functions/                  # Appwrite Functions (deployed separately, Node 20)
+├── functions/                  # Appwrite Functions (deployed separately, node-22)
 │   ├── create-order/
 │   ├── stripe-payment-intent/
 │   ├── stripe-webhook/
@@ -833,8 +833,8 @@ everything underneath them.
 
 ### 12.1 The order backend (built)
 
-`functions/create-order/` — an Appwrite Function, Node 20, plain ESM, no dependency but
-`node-appwrite`. Two routes over one pricing engine:
+`functions/create-order/` — an Appwrite Function on `node-22`, plain ESM, no dependency but
+`node-appwrite`, deployed and live. Two routes over one pricing engine:
 
 | Route | Does |
 | --- | --- |

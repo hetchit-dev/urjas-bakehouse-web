@@ -6,7 +6,7 @@
   "description": "Server-authoritative checkout for Urja's Bakehouse: prices a cart and creates a pending order.",
   "main": "src/main.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "node-appwrite": "^29.0.0"

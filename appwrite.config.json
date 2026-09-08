@@ -1,0 +1,23 @@
+{
+    "projectId": "urjas-bakehouse-prod",
+    "projectName": "urjas-bakehouse-prod",
+    "endpoint": "https://tor.cloud.appwrite.io/v1",
+    "functions": [
+        {
+            "$id": "create-order",
+            "name": "create-order",
+            "runtime": "node-22",
+            "path": "functions/create-order",
+            "entrypoint": "src/main.js",
+            "commands": "npm install",
+            "specification": "s-0.5vcpu-512mb",
+            "execute": ["any"],
+            "events": [],
+            "scopes": [],
+            "schedule": "",
+            "timeout": 30,
+            "enabled": true,
+            "logging": true
+        }
+    ]
+}
