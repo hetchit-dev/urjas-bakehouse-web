@@ -74,6 +74,20 @@ at the counter, and a browser that asks to pay by card anyway is **refused** —
 not quietly downgraded. Somebody turning up to collect a cake they believe they
 have already paid for is worse than an order that did not go through.
 
+### Setting a variable is not enough — redeploy
+
+**A function that is already running keeps the environment it started with.**
+Adding or changing a variable does not reach it; `/health` will go on reporting
+the old answer, and you will conclude the key is wrong when it is fine. Push the
+functions again after any variable change:
+
+```bash
+appwrite push function --all --force     # from the repository root
+```
+
+This costs about twenty seconds and is the difference between `payments:
+pay_at_pickup` and `payments: stripe`.
+
 Confirm:
 
 ```bash
@@ -153,6 +167,9 @@ the URL. Without it, marking orders paid would be a public endpoint.
 secrets. Using the wrong one fails every delivery with `invalid signature`, which
 looks identical to a forgery — because from inside the function it is.
 
+Then **redeploy** — see §3. A variable added to a running function does not
+reach it until the next push.
+
 Confirm:
 
 ```bash
@@ -161,6 +178,29 @@ curl -s "https://<webhook-domain>/health"
 ```
 
 `ok: false` lists the missing variables by name and never their values.
+
+---
+
+## 6a. What is configured right now
+
+The test-mode sandbox is wired up and verified. Recorded here so nobody wonders
+whether a step was skipped:
+
+| Thing | Value |
+| --- | --- |
+| Stripe account | `acct_1UDStk2NNqSMIliD` — "Urja's Bakehouse sandbox", CA, default currency CAD |
+| Webhook endpoint | `we_1UDT0x2NNqSMIliDHZnUGrAD` → `https://6aa045b60006d90a4020.appwrite.network`, enabled, the six events above |
+| `create-order` | `STRIPE_SECRET_KEY` (secret), `SITE_URL` |
+| `stripe-webhook` | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (both secret) |
+
+**`SITE_URL` is `http://localhost:5173`.** That is correct for developing against
+the test sandbox and wrong for anything else: it is where Stripe sends the
+customer after paying, so on a deployed site a real customer would be returned to
+a machine that is not theirs and see nothing. Change it at deploy — §8.
+
+The signing secret was read once at creation and stored straight into the
+function variable. Stripe will show it again under **Reveal**; it is not written
+down anywhere in this repository.
 
 ---
 
@@ -241,8 +281,12 @@ appwrite functions update-variable --function-id stripe-webhook \
 
 (`appwrite functions list-variables --function-id <fn>` gives the ids.)
 
-6. Set `SITE_URL` to the production domain.
-7. Place one real order with a real card, for a small amount, and refund it. Test
+6. Set `SITE_URL` to the production domain. It is `http://localhost:5173` today,
+   which on a deployed site would send every paying customer to their own
+   machine instead of the confirmation page.
+7. **Redeploy both functions** (§3) — none of the above reaches a running
+   function until you do.
+8. Place one real order with a real card, for a small amount, and refund it. Test
    mode does not exercise your bank, your account's payout settings, or 3-D
    Secure as your issuer implements it.
 

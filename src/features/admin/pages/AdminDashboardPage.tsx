@@ -89,8 +89,8 @@ function buildReadiness(): readonly ReadinessCheck[] {
         ? { label: 'Enabled', intent: 'success' }
         : { label: 'Off', intent: 'neutral' },
       detail: env.paymentsEnabled
-        ? 'Stripe checkout is switched on for this environment.'
-        : 'Stripe is deliberately switched off until the payments phase.',
+        ? 'This build expects card payment. Whether it actually works is decided by the create-order Function: it offers Stripe only when its own STRIPE_SECRET_KEY and SITE_URL are set, so a browser flag can never switch payment on by itself.'
+        : 'This build expects pay-at-pickup only. The create-order Function still has the final say — if its Stripe variables are set, checkout will offer card payment regardless of this flag.',
     },
     {
       label: 'Admin editing',

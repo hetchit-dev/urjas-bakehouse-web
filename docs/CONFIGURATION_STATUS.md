@@ -289,8 +289,8 @@ customer who forges admin state in their own browser reaches an admin panel wher
 
 | Function | Status | Needed by phase |
 |----------|--------|-----------------|
-| `create-order` | ☑ | **Deployed.** Runtime `node-22`, spec `s-0.5vcpu-512mb`, execute `any`. Now also creates the Stripe Checkout session, reads orders back for the confirmation screens, and issues fresh payment sessions. Needs `STRIPE_SECRET_KEY` + `SITE_URL` redeploying variables for card payment. |
-| `stripe-webhook` | ◐ | **Built and verified; not deployed.** `functions/stripe-webhook/`. Deploy with `appwrite push function --all --force`, then set its four variables — `docs/STRIPE_SETUP.md` §4 and §6. |
+| `create-order` | ☑ | **Deployed.** Runtime `node-22`, spec `s-0.5vcpu-512mb`, execute `any`. Now also creates the Stripe Checkout session, reads orders back for the confirmation screens, and issues fresh payment sessions. `STRIPE_SECRET_KEY` and `SITE_URL` are set, so `/health` reports `payments: "stripe"`. |
+| `stripe-webhook` | ☑ | **Deployed and receiving real Stripe deliveries** at `https://6aa045b60006d90a4020.appwrite.network`. All four variables set; `/health` reports `ok: true`. |
 | `send-order-email` | ☐ | Phase 5. Nothing sends email yet, and **the checkout copy does not claim otherwise** — it says the order is placed and where to find it. The email sentence gets added when there is an email. |
 | `stripe-payment-intent` | ⊘ | **Not needed.** Stripe Checkout replaced it; there is no PaymentIntent flow and no card form on this site. |
 | `admin-metrics` | ⊘ | Optional, when volume warrants. |
@@ -304,22 +304,28 @@ customer who forges admin state in their own browser reaches an admin panel wher
 
 ## 10. Stripe
 
-Code is built and verified. **Every remaining item needs a Stripe account** —
-exact steps in `docs/STRIPE_SETUP.md`.
+**Test mode is live and verified end to end.** `create-order` reports
+`payments: "stripe"`; `stripe-webhook` reports `ok: true`. Exact steps and the
+recorded configuration are in `docs/STRIPE_SETUP.md` §6a.
 
 | Item | Status | Notes |
 |------|--------|-------|
 | Checkout integration built | ☑ | Stripe Checkout (hosted page). Session created in `create-order`; `stripe-webhook` is the only writer of payment state. |
-| No Stripe credential in the browser | ☑ | Not even the publishable key. The bundle has no Stripe script and no card field. `VITE_STRIPE_PUBLISHABLE_KEY` is a leftover and stays empty. |
-| Stripe account created | ☐ | |
-| Business verification | ☐ | Required before live payments; test mode works immediately. |
-| CAD as settlement currency | ☐ | |
-| Test secret key in both Function envs | ☐ | `STRIPE_SECRET_KEY` on `create-order` and `stripe-webhook`. Never in the frontend. |
-| `SITE_URL` on `create-order` | ☐ | Absolute URL Stripe returns the customer to. Without it, card payment stays off. |
-| Webhook endpoint registered | ☐ | Points at the `stripe-webhook` domain. Six events — SETUP §5. |
-| Webhook signing secret in Function env | ☐ | `STRIPE_WEBHOOK_SECRET`. Per endpoint: test and live differ. |
-| End-to-end test with test cards | ☐ | Including the honest-behaviour checks in SETUP §7. |
+| No Stripe credential in the browser | ☑ | Not even the publishable key. The bundle has no Stripe script and no card field. `VITE_STRIPE_PUBLISHABLE_KEY` is set in `.env.local` but read by nothing. |
+| Stripe account created | ☑ | `acct_1UDStk2NNqSMIliD`, sandbox, country CA, default currency CAD. |
+| Business verification | ☐ | Required before live payments; `charges_enabled` is still `false`. Test mode works regardless. |
+| CAD as settlement currency | ☑ | Account default is `cad`; sessions are created in CAD and verified as such. |
+| Test secret key in both Function envs | ☑ | `STRIPE_SECRET_KEY`, marked secret, on `create-order` and `stripe-webhook`. Never in the frontend. |
+| `SITE_URL` on `create-order` | ◐ | Set to `http://localhost:5173`. Correct for local test-mode work, **wrong for any deployed site** — change it at deploy. |
+| Webhook endpoint registered | ☑ | `we_1UDT0x2NNqSMIliDHZnUGrAD` → the `stripe-webhook` domain, enabled, exactly the six events. |
+| Webhook signing secret in Function env | ☑ | `STRIPE_WEBHOOK_SECRET`, marked secret. Per endpoint: test and live differ. |
+| End-to-end test, automated | ☑ | 30 assertions against live Stripe: real session, real signed `checkout.session.expired` delivery, stock reserved then released, one idempotency claim, `pending_webhooks` back to 0. |
+| End-to-end test with a test card | ☐ | The paid leg needs a human to type `4242 4242 4242 4242` on Stripe's page — no API can complete a Checkout Session. SETUP §7. |
 | Live keys and a live webhook endpoint at launch | ☐ | Live mode does not inherit test-mode endpoints. |
+
+**Function variables do not reach a running function.** After adding or changing
+one, `appwrite push function --all --force`. Skipping it is why `/health` can go
+on reporting `pay_at_pickup` with a perfectly good key in place.
 
 ---
 
@@ -360,9 +366,9 @@ names — a misspelling is a compile error, not a silent `undefined`.
 | `VITE_APPWRITE_FUNCTION_CREATE_ORDER` | ⊘ | ⊘ | ⊘ | Blank until the Function is deployed (Phase 5) |
 | `VITE_SITE_URL` | ⊘ | ☐ | ☐ | Blank locally — defaults to `http://localhost:5173`. Set the real origin per deploy. |
 | `VITE_CURRENCY` | ☑ | ☐ | ☐ | `CAD` |
-| `VITE_ENABLE_PAYMENTS` | ☑ | ☐ | ☐ | `false` until the Stripe phase |
+| `VITE_ENABLE_PAYMENTS` | ☑ | ☐ | ☐ | `true`. Display only — it drives one admin dashboard tile. It cannot switch payment on or off; the `create-order` Function decides that from its own variables. |
 | `VITE_CATALOG_SOURCE` | ☑ | ⊘ | ⊘ | `development` locally while the catalogue is empty. **Leave blank in every deploy** — blank means "use Appwrite". |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | ⊘ | ⊘ | ⊘ | Deferred to the Stripe phase |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | ⊘ | ⊘ | ⊘ | **Not used by any code.** Stripe Checkout is a hosted page, so the browser needs no Stripe credential at all. Harmless to leave set. |
 
 Every collection ID above equals the default in `src/lib/appwrite/config.ts`, so each could be
 left blank. They are set explicitly so the file documents the live project rather than relying on
