@@ -43,10 +43,16 @@
   margin-top: 2px;
   background-color: var(--color-surface);
   border: var(--border-width-base) solid var(--color-border-strong);
+  box-shadow: var(--shadow-xs);
   color: var(--color-text-on-accent);
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.choice__input:checked + .choice__box {
+  box-shadow: var(--shadow-accent-sm);
 }
 
 .choice--checkbox .choice__box {
@@ -102,8 +108,18 @@
   border-color: var(--color-accent);
 }
 
+/*
+ * `:indeterminate` is scoped to checkboxes on purpose.
+ *
+ * For a RADIO, `:indeterminate` matches every button in a group where nothing
+ * is selected yet — that is what the selector means, not "half-checked". An
+ * unscoped rule therefore painted all five cake weights solid pink before the
+ * customer had chosen anything, so the group looked entirely selected and the
+ * real selection was invisible. Only a checkbox can be meaningfully
+ * indeterminate, so only a checkbox is styled for it.
+ */
 .choice__input:checked + .choice__box,
-.choice__input:indeterminate + .choice__box {
+.choice--checkbox .choice__input:indeterminate + .choice__box {
   background-color: var(--color-accent);
   border-color: var(--color-accent);
 }
@@ -113,11 +129,11 @@
   opacity: 1;
 }
 
-.choice__input:indeterminate + .choice__box .choice__tick {
+.choice--checkbox .choice__input:indeterminate + .choice__box .choice__tick {
   opacity: 0;
 }
 
-.choice__input:indeterminate + .choice__box .choice__dash {
+.choice--checkbox .choice__input:indeterminate + .choice__box .choice__dash {
   opacity: 1;
 }
 

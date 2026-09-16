@@ -7,14 +7,20 @@
   width: 100%;
   padding-inline: var(--space-4);
   background-color: var(--color-surface);
-  border: var(--border-width-base) solid var(--color-border-strong);
+  /*
+   * A hairline plus an inset shadow, rather than a 2px outline. The heavy
+   * border made every form read as a grid of boxes; this way the field reads as
+   * a recess in the page and the eye goes to the label instead.
+   */
+  border: var(--border-width-hairline) solid var(--color-border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-inset);
   color: var(--color-text);
   font-family: var(--font-sans);
   transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    background-color var(--transition-fast);
+    border-color var(--transition-base),
+    box-shadow var(--transition-base),
+    background-color var(--transition-base);
 }
 
 .control::placeholder {
@@ -25,8 +31,15 @@
   border-color: var(--color-border-accent);
 }
 
+/*
+ * Focus keeps the shared 3px ring — it is the one thing a keyboard user
+ * navigates by — and adds a soft pink halo so a focused field is obvious to
+ * everyone else too.
+ */
 .control:focus {
+  background-color: var(--color-white-warm);
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-pink-wall) 60%, transparent);
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 1px;
 }
@@ -40,6 +53,11 @@
 .control[aria-invalid='true'] {
   border-color: var(--color-danger);
   background-color: var(--color-danger-surface);
+  box-shadow: none;
+}
+
+.control[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-danger) 18%, transparent);
 }
 
 .control[readonly] {

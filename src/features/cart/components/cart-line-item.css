@@ -7,13 +7,22 @@
 }
 
 .cart-line--compact {
-  grid-template-columns: 4rem minmax(0, 1fr) auto;
-  gap: var(--space-3);
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
 }
 
+/*
+ * A hairline ring around the thumbnail. Most of these are placeholders today,
+ * and an unbordered pale square on a pale panel reads as a hole in the layout
+ * rather than as a picture that has not arrived.
+ */
 .cart-line__media {
   display: block;
+  overflow: hidden;
+  border: var(--border-width-hairline) solid var(--color-rule);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
 }
 
 .cart-line__body {
@@ -26,9 +35,10 @@
 .cart-line__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-snug);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
 .cart-line__name a {
@@ -45,9 +55,10 @@
 .cart-line__details {
   display: flex;
   flex-direction: column;
-  gap: var(--space-px);
+  gap: var(--space-1);
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
 }
 
 .cart-line__detail {
@@ -58,6 +69,7 @@
 
 .cart-line__detail dt {
   color: var(--color-text-subtle);
+  font-weight: var(--weight-medium);
 }
 
 .cart-line__detail dt::after {
@@ -77,13 +89,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Options and unit price sit closer to the name than to the controls, so the
+   line reads as "what it is" then "how many, how much". */
+.cart-line__body {
+  gap: var(--space-1);
+}
+
+.cart-line__body .cart-line__unit {
+  margin-top: var(--space-1);
+}
+
 .cart-line__controls {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  margin-top: var(--space-1);
+  margin-top: var(--space-3);
 }
 
 .cart-line__quantity {
@@ -92,24 +114,34 @@
   border: var(--border-width-hairline) solid var(--color-border-strong);
   border-radius: var(--radius-pill);
   background-color: var(--color-surface);
+  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 
+/* 2.125rem ≈ 34px. Below about 32px a stepper becomes a fiddly target on a
+   phone, which is where a cart drawer is used most. */
 .cart-line__step {
-  width: 2rem;
-  min-height: 2rem;
+  width: 2.125rem;
+  min-height: 2.125rem;
   border: 0;
   background: none;
   color: var(--color-text-strong);
   font-size: var(--text-base);
   line-height: 1;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base);
 }
 
 .cart-line__step:hover {
   background-color: var(--color-pink-soft);
   color: var(--color-accent);
+}
+
+.cart-line__step:disabled {
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
 }
 
 .cart-line__count {
@@ -123,17 +155,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The line total is the number people scan down the column, so it is set in
+   the display face and aligned by tabular figures. */
 .cart-line__total {
   margin: 0;
   color: var(--color-text-strong);
-  font-weight: var(--weight-semibold);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
 }
 
+/* Quiet until wanted: removing a line is not the job the cart is open for. */
 .cart-line__remove {
   margin-top: calc(var(--space-1) * -1);
+  color: var(--color-text-subtle);
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base);
+}
+
+.cart-line__remove:hover {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .cart-line + .cart-line {
-  border-top: var(--border-width-hairline) solid var(--color-border);
+  border-top: var(--border-width-hairline) solid var(--color-rule);
 }

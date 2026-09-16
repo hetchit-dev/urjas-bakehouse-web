@@ -68,6 +68,17 @@
   --color-surface-muted: var(--color-pink-wall);
   --color-surface-soft: var(--color-pink-soft);
 
+  /*
+   * A neutral warm ground between cream and warm white. Without it the page
+   * alternates cream / white / pink and every third section is pink, which
+   * makes the pink stop meaning anything. This one carries no brand signal, so
+   * it can sit between two pink sections without competing.
+   */
+  --color-surface-linen: color-mix(in srgb, var(--color-cream) 58%, var(--color-white-warm));
+
+  /* A quiet hairline used to separate stacked bands of the same family. */
+  --color-rule: color-mix(in srgb, var(--color-outline) 8%, transparent);
+
   --color-text: var(--color-brown);
   --color-text-strong: var(--color-chocolate);
   --color-text-muted: color-mix(in srgb, var(--color-brown) 68%, var(--color-cream));
@@ -93,16 +104,33 @@
   --color-danger-surface: var(--color-danger-soft);
 
   --color-focus: var(--color-blue);
-  --color-overlay: color-mix(in srgb, var(--color-outline) 45%, transparent);
+  /*
+   * 38%, not 45%. The drawer and modal scrims now blur what is behind them as
+   * well as darkening it, and the two together at the old opacity turned the
+   * page a muddy olive instead of simply pushing it back.
+   */
+  --color-overlay: color-mix(in srgb, var(--color-outline) 38%, transparent);
 
   /* =========================================================================
      2. Typography
 
-     A rounded display face and a body face will be self-hosted at the brand
-     phase. Until the licences are settled both stacks resolve to system fonts
-     so the app makes no external font request.
+     A licensed display face will be self-hosted at the brand phase. Until then
+     every stack resolves to fonts already on the machine, so the app makes no
+     external font request and has no flash of unstyled text.
+
+     `--font-display` is a warm old-style SERIF. A bakery's headings are the
+     one place the brand can sound handmade rather than shipped, and a serif
+     does that at zero cost — where a rounded sans reads friendly-but-generic,
+     Iowan Old Style and Palatino read like a printed menu. Body copy stays on
+     the system sans, which is what actually keeps long text readable.
+
+     Swapping this one token reverts the whole site to the previous rounded
+     look; nothing else depends on the face being a serif.
      ========================================================================= */
-  --font-display: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display:
+    'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman',
+    serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
@@ -117,7 +145,19 @@
   --text-4xl: 3rem; /* 48px */
   --text-5xl: 3.75rem; /* 60px */
 
+  /*
+   * Fluid display sizes. The static scale above still steps at breakpoints,
+   * which leaves headings visibly too large just below one and too small just
+   * above it. These interpolate instead, so a title is the right size at every
+   * width rather than at five of them.
+   */
+  --text-display-sm: clamp(1.375rem, 1.2rem + 0.9vw, 1.75rem);
+  --text-display-md: clamp(1.75rem, 1.35rem + 2vw, 2.5rem);
+  --text-display-lg: clamp(2.125rem, 1.5rem + 3.1vw, 3.25rem);
+  --text-display-xl: clamp(2.5rem, 1.5rem + 4.8vw, 4.25rem);
+
   --leading-none: 1;
+  --leading-display: 1.08;
   --leading-tight: 1.15;
   --leading-snug: 1.35;
   --leading-normal: 1.6;
@@ -128,6 +168,7 @@
   --weight-semibold: 600;
   --weight-bold: 700;
 
+  --tracking-tighter: -0.022em;
   --tracking-tight: -0.01em;
   --tracking-normal: 0;
   --tracking-wide: 0.04em;
@@ -178,13 +219,29 @@
      6. Shadows — light and soft only. Never dramatic or high-contrast.
      ========================================================================= */
   --shadow-color: 57 45 42; /* --color-outline as an RGB triplet */
+  --shadow-accent: 233 120 139; /* --color-pink as an RGB triplet */
+
+  /*
+   * Two layers, not one: a tight contact shadow that grounds the element plus a
+   * wide soft one that lifts it. A single blur at low opacity reads as a grey
+   * smudge; the pair reads as an object on a surface. The tint is the outline
+   * brown rather than black, so shadows stay warm against cream.
+   */
   --shadow-none: none;
   --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 5%);
-  --shadow-sm: 0 2px 6px rgb(var(--shadow-color) / 6%);
-  --shadow-md: 0 4px 14px rgb(var(--shadow-color) / 8%);
-  --shadow-lg: 0 12px 32px rgb(var(--shadow-color) / 10%);
-  --shadow-xl: 0 20px 48px rgb(var(--shadow-color) / 12%);
+  --shadow-sm:
+    0 1px 2px rgb(var(--shadow-color) / 4%), 0 3px 8px rgb(var(--shadow-color) / 5%);
+  --shadow-md:
+    0 2px 4px rgb(var(--shadow-color) / 4%), 0 8px 20px rgb(var(--shadow-color) / 7%);
+  --shadow-lg:
+    0 4px 8px rgb(var(--shadow-color) / 5%), 0 18px 40px rgb(var(--shadow-color) / 10%);
+  --shadow-xl:
+    0 8px 18px rgb(var(--shadow-color) / 6%), 0 32px 64px rgb(var(--shadow-color) / 12%);
   --shadow-inset: inset 0 1px 2px rgb(var(--shadow-color) / 6%);
+
+  /* For pink fills, where a brown shadow would look like dirt under the colour. */
+  --shadow-accent-sm: 0 2px 8px rgb(var(--shadow-accent) / 28%);
+  --shadow-accent-md: 0 6px 18px rgb(var(--shadow-accent) / 34%);
 
   /* Focus ring — one definition, used everywhere. */
   --focus-ring-width: 3px;
@@ -216,10 +273,16 @@
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
+  --duration-slower: 480ms;
+  --duration-reveal: 640ms;
+
+  /* Decelerating hard at the end — movement that arrives rather than stops. */
+  --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
 
   --transition-fast: var(--duration-fast) var(--ease-soft);
   --transition-base: var(--duration-base) var(--ease-soft);
   --transition-slow: var(--duration-slow) var(--ease-out);
+  --transition-reveal: var(--duration-reveal) var(--ease-entrance);
 
   /* =========================================================================
      9. Z-index — a single ordered scale. Never write a raw z-index.
@@ -245,9 +308,24 @@
   --container-default: 1200px;
   --container-wide: 1400px;
   --container-max: var(--container-default); /* legacy alias */
-  --container-gutter: var(--space-4);
+
+  /*
+   * Fluid side gutter. Stepping from 16px to 32px at one breakpoint made the
+   * page visibly jump; interpolating keeps the margin proportional to the
+   * screen at every width, which is most of what "designed on mobile" means.
+   */
+  --container-gutter: clamp(1.125rem, 0.6rem + 2.2vw, 2rem);
 
   --header-height: 72px;
+
+  /*
+   * Section rhythm. Fluid rather than stepped: the gap between sections is the
+   * main thing that makes a page feel composed instead of stacked, and a fixed
+   * 48px is generous on a phone and cramped on a 27-inch monitor.
+   */
+  --section-space-sm: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+  --section-space-md: clamp(3rem, 2rem + 4vw, 5.5rem);
+  --section-space-lg: clamp(4rem, 2.4rem + 6.2vw, 7.5rem);
 
   /* Control sizing, shared by buttons and form fields so they line up. */
   --control-height-sm: 36px;
@@ -255,8 +333,4 @@
   --control-height-lg: 52px;
 }
 
-@media (min-width: 768px) {
-  :root {
-    --container-gutter: var(--space-6);
-  }
-}
+

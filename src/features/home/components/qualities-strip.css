@@ -1,12 +1,12 @@
 .qualities {
-  padding-block: var(--space-5);
+  padding-block: var(--section-space-sm);
   /*
    * Warm white, not wall pink: this strip sits between the pink "Who's Urja?"
    * band and a cream section, and a third pink ground in a row would erase the
    * boundary between them.
    */
   background-color: var(--color-surface);
-  border-block: var(--border-width-hairline) solid var(--color-border);
+  border-block: var(--border-width-hairline) solid var(--color-rule);
 }
 
 .qualities__list {
@@ -27,11 +27,19 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background-color: var(--color-surface-muted);
+  border: var(--border-width-hairline) solid
+    color-mix(in srgb, var(--color-pink-light) 55%, transparent);
   border-radius: var(--radius-circle);
+  box-shadow: var(--shadow-xs);
   color: var(--color-accent);
+  transition: transform var(--transition-base);
+}
+
+.qualities__item:hover .qualities__icon {
+  transform: translateY(-2px);
 }
 
 .qualities__icon svg {
@@ -47,8 +55,9 @@
 
 .qualities__label {
   color: var(--color-text-strong);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
 }
 
 .qualities__description {

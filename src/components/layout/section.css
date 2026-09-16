@@ -1,18 +1,33 @@
+/**
+ * Section padding and ground colour.
+ *
+ * Vertical space is fluid (see `--section-space-*` in tokens.css) because the
+ * gap between sections is what makes a long page read as composed rather than
+ * stacked, and a single fixed value cannot be right on both a phone and a wide
+ * monitor.
+ */
+
+.section {
+  position: relative;
+}
+
 .section--none {
   padding-block: 0;
 }
 
 .section--sm {
-  padding-block: var(--space-5);
+  padding-block: var(--section-space-sm);
 }
 
 .section--md {
-  padding-block: var(--space-7);
+  padding-block: var(--section-space-md);
 }
 
 .section--lg {
-  padding-block: var(--space-8);
+  padding-block: var(--section-space-lg);
 }
+
+/* ---------- Grounds ---------- */
 
 .section--surface {
   background-color: var(--color-surface);
@@ -24,4 +39,15 @@
 
 .section--soft {
   background-color: var(--color-surface-soft);
+}
+
+/*
+ * Where two sections of the same family end up adjacent, a hairline keeps the
+ * join from reading as one very tall band. It is drawn only between matching
+ * grounds, so it never appears where the colour change already does the work.
+ */
+.section--surface + .section--surface,
+.section--muted + .section--muted,
+.section--soft + .section--soft {
+  border-top: var(--border-width-hairline) solid var(--color-rule);
 }

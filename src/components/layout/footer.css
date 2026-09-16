@@ -4,10 +4,32 @@
    * margin here painted a stray band of page background between the last
    * section and the footer.
    */
-  padding-block: var(--space-7) var(--space-5);
+  position: relative;
+  padding-block: var(--section-space-md) var(--space-5);
   background-color: var(--color-surface-muted);
   border-top: var(--border-width-hairline) solid
     color-mix(in srgb, var(--color-pink-light) 60%, transparent);
+}
+
+/*
+ * A wash of warmth across the top edge, so the footer arrives as a change of
+ * light rather than as a flat pink rectangle butted against the last section.
+ */
+.site-footer::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 180px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-white-warm) 55%, transparent),
+    transparent
+  );
+  content: '';
+  pointer-events: none;
+}
+
+.site-footer > * {
+  position: relative;
 }
 
 .site-footer__grid {
@@ -65,11 +87,11 @@
 /* ---------- Link columns ---------- */
 
 .site-footer__heading {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   color: var(--color-text-strong);
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
@@ -77,20 +99,28 @@
 .site-footer__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0;
 }
 
+/*
+ * Links shift a couple of pixels toward the reader on hover instead of
+ * underlining. In a dense column of eight links, eight underlines appearing and
+ * vanishing is noisy; a small move is quieter and just as clear.
+ */
 .site-footer__link {
+  display: inline-block;
   color: var(--color-text);
   font-size: var(--text-sm);
   text-decoration: none;
-  transition: color var(--transition-fast);
+  transition:
+    color var(--transition-base),
+    transform var(--transition-base);
 }
 
 .site-footer__link:hover {
   color: var(--color-accent-hover);
-  text-decoration: underline;
+  transform: translateX(3px);
 }
 
 /* ---------- Social ---------- */
@@ -152,8 +182,8 @@ a.site-footer__social:hover {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
   border-top: var(--border-width-hairline) solid
     color-mix(in srgb, var(--color-outline) 12%, transparent);
 }
@@ -161,7 +191,8 @@ a.site-footer__social:hover {
 .site-footer__legal,
 .site-footer__note {
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  letter-spacing: 0.01em;
 }
 
 /* ---------- Responsive ---------- */

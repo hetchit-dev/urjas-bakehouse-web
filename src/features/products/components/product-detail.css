@@ -1,5 +1,5 @@
 .product-detail {
-  padding-block: var(--space-6) var(--space-9);
+  padding-block: var(--space-6) var(--section-space-lg);
 }
 
 .product-detail__crumbs {
@@ -43,9 +43,10 @@
 .product-detail__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(var(--text-2xl), 4vw, var(--text-4xl));
+  font-size: var(--text-display-lg);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tighter);
+  line-height: var(--leading-display);
   color: var(--color-text-strong);
 }
 
@@ -64,6 +65,12 @@
   padding-block: var(--space-2);
 }
 
+/* The headline price on a product page is a number people look for. */
+.product-detail__price-row .price {
+  font-size: var(--text-3xl);
+  letter-spacing: var(--tracking-tighter);
+}
+
 .product-detail__badges {
   display: flex;
   flex-wrap: wrap;
@@ -73,14 +80,21 @@
   list-style: none;
 }
 
+/*
+ * The buy panel is the one thing on the page that has to be found. It gets a
+ * warm-white ground and a real shadow so it lifts off the page rather than
+ * being another tinted block among several.
+ */
 .product-detail__buy {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-5);
-  border: var(--border-width-hairline) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-surface-soft);
+  padding: var(--space-6);
+  border: var(--border-width-hairline) solid
+    color-mix(in srgb, var(--color-pink-light) 55%, transparent);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
 .product-detail__unavailable {

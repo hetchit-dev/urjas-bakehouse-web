@@ -37,8 +37,47 @@
   color: var(--color-accent-hover);
 }
 
+
+/* ---------------------------------------------------------------------------
+   Scroll reveal — see the `reveal-up` / `reveal-group` block in styles/global.css.
+   Guarded there by @supports, prefers-reduced-motion and @media print, so this
+   opt-in can never leave content invisible.
+   --------------------------------------------------------------------------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .category-grid > li {
+      animation: reveal-up var(--duration-reveal) var(--ease-entrance) both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 55%;
+    }
+
+    .category-grid > li:nth-child(2) {
+      animation-range: entry 14% entry 59%;
+    }
+
+    .category-grid > li:nth-child(3) {
+      animation-range: entry 18% entry 63%;
+    }
+
+    .category-grid > li:nth-child(4) {
+      animation-range: entry 22% entry 67%;
+    }
+
+    .category-grid > li:nth-child(n + 5) {
+      animation-range: entry 26% entry 71%;
+    }
+  }
+}
+
 @media (min-width: 640px) {
+  /*
+   * `auto-fit`, not a fixed five columns. There are five categories planned but
+   * four in the database today, and a hard `repeat(5, 1fr)` left a whole empty
+   * column of dead space on the right. This fills the row with however many
+   * categories exist, and still gives five equal columns when the fifth lands.
+   */
   .category-grid {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   }
 }

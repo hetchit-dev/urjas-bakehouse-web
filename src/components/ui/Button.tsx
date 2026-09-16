@@ -67,7 +67,7 @@ export function Button({
       <span className="btn__label">{children}</span>
 
       {!loading && iconEnd ? (
-        <span className="btn__icon" aria-hidden="true">
+        <span className="btn__icon btn__icon--end" aria-hidden="true">
           {iconEnd}
         </span>
       ) : null}

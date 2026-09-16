@@ -11,31 +11,47 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
+  /* Common ligatures and proportional numerals suit the serif headings. */
+  font-feature-settings: 'liga' 1, 'kern' 1;
+  text-rendering: optimizeLegibility;
 }
 
+/*
+ * Headings are the serif. They are also optically tightened: a serif at display
+ * size needs negative tracking and shorter leading to hold together, where the
+ * same values at body size would look cramped.
+ */
 h1,
 h2,
 h3 {
   color: var(--color-text-strong);
   font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
 }
 
 h1 {
-  font-size: var(--text-3xl);
+  font-size: var(--text-display-lg);
+  letter-spacing: var(--tracking-tighter);
+  line-height: var(--leading-display);
 }
 
 h2 {
-  font-size: var(--text-2xl);
+  font-size: var(--text-display-md);
+  line-height: var(--leading-tight);
 }
 
 h3 {
-  font-size: var(--text-xl);
+  font-size: var(--text-display-sm);
+  line-height: var(--leading-tight);
 }
 
-@media (min-width: 768px) {
-  h1 {
-    font-size: var(--text-4xl);
-  }
+/*
+ * Long body copy gets a slightly looser measure than the reset's default. Text
+ * people actually read is the one place to spend line-height.
+ */
+p {
+  line-height: var(--leading-normal);
 }
 
 /* A single, consistent focus ring. Never remove it without a replacement. */
@@ -48,6 +64,118 @@ h3 {
 ::selection {
   background-color: var(--color-pink-wall);
   color: var(--color-text-strong);
+}
+
+/* ---------------------------------------------------------------------------
+   Scroll reveal
+
+   A shared entrance for content as it comes into view, with NO JavaScript and
+   no library: `animation-timeline: view()` drives the animation from the
+   element's own position in the viewport.
+
+   Three deliberate guards, because an invisible page is a far worse failure
+   than a page that does not animate:
+
+   1. `@supports` — browsers without scroll-driven animations (Firefox today)
+      never see `opacity: 0` at all. They get the finished layout.
+   2. `prefers-reduced-motion` — the whole block is skipped for anyone who has
+      asked for less movement.
+   3. `@media print` — paper does not scroll.
+
+   Opt in from a component's own stylesheet with `animation-name: reveal-up`.
+   Nothing reveals by default.
+   --------------------------------------------------------------------------- */
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reveal-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /*
+     * Any element that names one of the keyframes above gets the same timing.
+     * The range ends well before the element is centred, so content has settled
+     * by the time it is being read — a reveal still running under the reader's
+     * eye is the thing that makes scroll animation feel cheap.
+     */
+    .reveal {
+      animation-name: reveal-up;
+      animation-duration: var(--duration-reveal);
+      animation-timing-function: var(--ease-entrance);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 12% entry 62%;
+    }
+
+    /*
+     * A staggered group. Each child owns its own view timeline, so children in
+     * the same row are otherwise in perfect lockstep; shifting the range start
+     * is what turns a row of cards into a sequence.
+     */
+    .reveal-group > * {
+      animation-name: reveal-up;
+      animation-duration: var(--duration-reveal);
+      animation-timing-function: var(--ease-entrance);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 12% entry 62%;
+    }
+
+    .reveal-group > :nth-child(2) {
+      animation-range: entry 17% entry 67%;
+    }
+
+    .reveal-group > :nth-child(3) {
+      animation-range: entry 22% entry 72%;
+    }
+
+    .reveal-group > :nth-child(4) {
+      animation-range: entry 27% entry 77%;
+    }
+
+    .reveal-group > :nth-child(n + 5) {
+      animation-range: entry 30% entry 80%;
+    }
+  }
+}
+
+@media print {
+  .reveal,
+  .reveal-group > * {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* ---------------------------------------------------------------------------

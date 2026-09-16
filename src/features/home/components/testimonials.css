@@ -11,7 +11,7 @@
 
 .testimonials__list {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   grid-template-columns: 1fr;
   margin: 0;
 }
@@ -32,19 +32,28 @@
 
 .testimonial__mark {
   color: var(--color-pink-light);
+  /* Oversized and low-contrast — a printed mark, not an icon to be read. */
+  opacity: 0.7;
 }
 
 .testimonial__mark svg {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
 }
 
+/*
+ * The quote is set in the display serif. It is the only body copy on the site
+ * that is a voice rather than information, and the serif is what makes it read
+ * as someone speaking.
+ */
 .testimonial__quote {
   flex: 1;
   margin: 0;
-  color: var(--color-text);
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
   font-style: italic;
-  line-height: var(--leading-normal);
+  line-height: var(--leading-snug);
 }
 
 .testimonial__footer {

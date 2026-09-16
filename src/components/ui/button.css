@@ -7,17 +7,19 @@
   border-radius: var(--radius-pill);
   font-family: var(--font-sans);
   font-weight: var(--weight-semibold);
+  /* A touch of tracking stops a short pill label reading as one dense blob. */
+  letter-spacing: 0.01em;
   line-height: var(--leading-none);
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base),
+    box-shadow var(--transition-base),
+    transform var(--transition-base);
 }
 
 .btn:disabled,
@@ -26,9 +28,30 @@
   opacity: 0.55;
 }
 
-/* A small press response — enough to feel tactile, never bouncy. */
+/*
+ * Hover lifts, press returns. The lift is 1px — at 2px a row of buttons looks
+ * like it is being poked, and the point is to acknowledge the pointer, not to
+ * perform.
+ */
+.btn:not(:disabled):not([aria-disabled='true']):hover {
+  transform: translateY(-1px);
+}
+
 .btn:not(:disabled):active {
   transform: translateY(1px);
+  transition-duration: var(--duration-instant);
+}
+
+/*
+ * A trailing arrow steps forward on hover. Only the trailing one — an icon
+ * before the label is a noun ("basket"), an icon after it is a direction.
+ */
+.btn__icon--end {
+  transition: transform var(--transition-base);
+}
+
+.btn:not(:disabled):hover .btn__icon--end {
+  transform: translateX(3px);
 }
 
 /* ---------- Sizes ---------- */
@@ -47,7 +70,8 @@
 
 .btn--lg {
   min-height: var(--control-height-lg);
-  padding-inline: var(--space-6);
+  /* Wider than tall reads considered; square-ish reads like a default. */
+  padding-inline: var(--space-7);
   font-size: var(--text-lg);
 }
 
@@ -57,39 +81,48 @@
 
 /* ---------- Variants ---------- */
 
+/*
+ * The primary button's shadow is tinted pink rather than brown. A brown shadow
+ * under a pink fill reads as dirt; the tinted one reads as the colour glowing
+ * into the page.
+ */
 .btn--primary {
   background-color: var(--color-accent);
   color: var(--color-text-on-accent);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-accent-sm);
 }
 
 .btn--primary:not(:disabled):hover {
   background-color: var(--color-accent-hover);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-accent-md);
 }
 
 .btn--primary:not(:disabled):active {
   background-color: var(--color-accent-active);
+  box-shadow: var(--shadow-accent-sm);
 }
 
 .btn--secondary {
   background-color: var(--color-surface-muted);
   color: var(--color-text-strong);
+  box-shadow: var(--shadow-xs);
 }
 
 .btn--secondary:not(:disabled):hover {
   background-color: var(--color-pink-light);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn--outline {
-  background-color: transparent;
+  background-color: color-mix(in srgb, var(--color-white-warm) 60%, transparent);
   border-color: var(--color-border-strong);
   color: var(--color-text-strong);
 }
 
 .btn--outline:not(:disabled):hover {
-  background-color: var(--color-surface-soft);
+  background-color: var(--color-surface);
   border-color: var(--color-accent);
+  box-shadow: var(--shadow-sm);
   color: var(--color-accent-hover);
 }
 

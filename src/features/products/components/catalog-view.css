@@ -1,16 +1,19 @@
 .catalog-view {
-  padding-block: var(--space-7) var(--space-9);
+  padding-block: var(--section-space-md) var(--section-space-lg);
 }
 
 .catalog-view__header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   max-width: var(--width-prose);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-7);
 }
 
 .catalog-view__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
   color: var(--color-accent);
   font-size: var(--text-2xs);
@@ -19,14 +22,25 @@
   text-transform: uppercase;
 }
 
+.catalog-view__eyebrow::before {
+  width: 26px;
+  height: 2px;
+  flex-shrink: 0;
+  background-color: currentcolor;
+  border-radius: var(--radius-pill);
+  content: '';
+  opacity: 0.65;
+}
+
 .catalog-view__title {
   margin: 0;
   font-family: var(--font-display);
   /* Fluid rather than a fixed step, so the heading keeps its proportion to the
      page on everything from a narrow phone to a wide desktop. */
-  font-size: clamp(var(--text-3xl), 5vw, var(--text-5xl));
+  font-size: var(--text-display-xl);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tighter);
+  line-height: var(--leading-display);
   color: var(--color-text-strong);
 }
 
@@ -56,9 +70,9 @@
   gap: var(--space-3) var(--space-4);
   align-items: end;
   justify-content: space-between;
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
   padding-bottom: var(--space-4);
-  border-bottom: var(--border-width-hairline) solid var(--color-border);
+  border-bottom: var(--border-width-hairline) solid var(--color-rule);
 }
 
 .catalog-view__count {

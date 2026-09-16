@@ -1,5 +1,15 @@
 .story {
-  padding-block: var(--space-8);
+  /*
+   * `overflow: hidden` because `.story__media-shape` is deliberately drawn
+   * larger than the photograph it sits behind. On a narrow screen the media is
+   * full-width, so that bleed ran past the right edge of the viewport and gave
+   * the whole document a horizontal scrollbar — measured at 407px of content in
+   * a 390px viewport. Clipping at the section edge keeps the decoration and
+   * loses the scrollbar.
+   */
+  position: relative;
+  padding-block: var(--section-space-lg);
+  overflow: hidden;
 }
 
 .story--cream {
@@ -23,8 +33,17 @@
 
 /* ---------- Media ---------- */
 
+/*
+ * `width: 100%` matters more than it looks. `.story--image-end` right-aligns
+ * this with `margin-left: auto`, which makes a grid item shrink to its content
+ * — and the content is a ratio box with no intrinsic width, so the whole media
+ * column collapsed to 3px and the "About Urja's Bakehouse" photograph rendered
+ * invisible. An explicit width gives the box something to fill; `max-width`
+ * still caps it and the auto margin still pushes it right.
+ */
 .story__media {
   position: relative;
+  width: 100%;
   max-width: 460px;
 }
 
@@ -48,7 +67,7 @@
 .story__image {
   position: relative;
   z-index: var(--z-raised);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
 }
 
 /* ---------- Content ---------- */
@@ -57,29 +76,45 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-4);
   max-width: 56ch;
 }
 
+/* Matches the rule-and-caps eyebrow used by SectionHeading, so the editorial
+   sections and the listing sections open the same way. */
 .story__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   color: var(--color-accent);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
+}
+
+.story__eyebrow::before {
+  width: 26px;
+  height: 2px;
+  flex-shrink: 0;
+  background-color: currentcolor;
+  border-radius: var(--radius-pill);
+  content: '';
+  opacity: 0.65;
 }
 
 .story__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  letter-spacing: var(--tracking-tight);
+  font-size: var(--text-display-md);
+  letter-spacing: var(--tracking-tighter);
+  line-height: var(--leading-tight);
 }
 
 .story__lead {
-  color: var(--color-text);
+  color: var(--color-text-muted);
   font-size: var(--text-lg);
-  line-height: var(--leading-normal);
+  line-height: var(--leading-relaxed);
 }
 
 /*

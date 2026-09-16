@@ -1,7 +1,7 @@
 .product-grid {
   display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   margin: 0;
 }
 
@@ -23,6 +23,41 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4);
+}
+
+
+/* ---------------------------------------------------------------------------
+   Scroll reveal — see the `reveal-up` / `reveal-group` block in styles/global.css.
+   Guarded there by @supports, prefers-reduced-motion and @media print, so this
+   opt-in can never leave content invisible.
+   --------------------------------------------------------------------------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .product-grid > li {
+      animation: reveal-up var(--duration-reveal) var(--ease-entrance) both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 55%;
+    }
+
+    /*
+     * Stagger by column rather than by index. Every card in a row enters the
+     * viewport at the same moment, so an index-based delay would make the
+     * second row repeat the first row's sequence; keying off the column keeps
+     * the sweep left-to-right on every row.
+     */
+    .product-grid > li:nth-child(4n + 2) {
+      animation-range: entry 14% entry 59%;
+    }
+
+    .product-grid > li:nth-child(4n + 3) {
+      animation-range: entry 18% entry 63%;
+    }
+
+    .product-grid > li:nth-child(4n + 4) {
+      animation-range: entry 22% entry 67%;
+    }
+  }
 }
 
 @media (min-width: 900px) {

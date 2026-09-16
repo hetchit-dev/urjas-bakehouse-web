@@ -1,9 +1,15 @@
+/*
+ * The label is what is read before the field is filled, so it carries the
+ * weight of the pair. Small, dark and confident reads better than large and
+ * grey — and it lets the field itself recede.
+ */
 .form-label {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
   color: var(--color-text-strong);
   font-weight: var(--weight-semibold);
+  letter-spacing: 0.012em;
 }
 
 .form-label--sm {
